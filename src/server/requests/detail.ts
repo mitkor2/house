@@ -54,7 +54,7 @@ async function loadHistory(requestId: string, appointments: { id: string; starts
     db.requestEvent.findMany({ where: { requestId }, select: { id: true, actorId: true, fromStatus: true, toStatus: true, note: true, createdAt: true } }),
     db.callAttempt.findMany({ where: { requestId }, select: { id: true, actorId: true, outcome: true, callbackAt: true, note: true, createdAt: true } }),
     db.messageLog.findMany({ where: { requestId }, select: { id: true, channel: true, template: true, subject: true, status: true, createdAt: true } }),
-    db.auditLog.findMany({ where: { entity: 'request', entityId: requestId, action: { in: ['request.price_applied', 'request.keep_calling'] } }, select: { id: true, actorId: true, action: true, details: true, createdAt: true } }),
+    db.auditLog.findMany({ where: { entity: 'request', entityId: requestId, action: { in: ['request.price_applied', 'request.price_agreed', 'request.keep_calling'] } }, select: { id: true, actorId: true, action: true, details: true, createdAt: true } }),
   ])
   const ids = [...events, ...calls, ...prices].map((x) => x.actorId).concat(appointments.map((a) => a.createdById)).filter((x) => x !== null)
   const names = new Map((await db.user.findMany({ where: { id: { in: [...new Set(ids)] } }, select: { id: true, name: true } })).map((u) => [u.id, u.name]))
@@ -82,7 +82,7 @@ async function loadHistory(requestId: string, appointments: { id: string; starts
       const d = p.details as { fromGrossCents?: number | null; toGrossCents?: number | null }
       return {
         key: `a${p.id}`, at: p.createdAt, note: null, who: who(p.actorId),
-        title: p.action === 'request.price_applied' ? `Нова цена: ${money(d.toGrossCents)} (преди ${money(d.fromGrossCents)})` : 'Решение: продължаваме с обажданията',
+        title: p.action !== 'request.keep_calling' ? `${p.action === 'request.price_agreed' ? 'Договорена цена' : 'Нова цена'}: ${money(d.toGrossCents)} (преди ${money(d.fromGrossCents)})` : 'Решение: продължаваме с обажданията',
       }
     }),
   ]

@@ -4,7 +4,7 @@ import { parseChecklist } from '@/domain/checklist/schema'
 import type { AnswerRecord, InspectionContext, Room } from '@/domain/checklist/types'
 import { visibleScopes } from '@/domain/checklist/visibility'
 import { formatPhone, normalizePhone } from '@/domain/phone'
-import { quote } from '@/domain/pricing'
+import { grossFromNet, priceFromGross, quote } from '@/domain/pricing'
 import { formatEuro, formatMetres, parseArea, parseCentimetres, parseMetres } from '@/domain/units'
 import { checkTransition, type Role } from '@/domain/workflow'
 
@@ -40,6 +40,11 @@ describe('pricing', () => {
   ] as const
   it.each([['apartment', '150', 18_000], ['apartment', '150,01', 20_400], ['apartment', '151', 20_400], ['house', '250', 20_400], ['house', '251', 24_000]] as const)('%s %s', (t, area, gross) => {
     expect(quote([...rules], t, parseArea(area)!, 2000)?.grossCents).toBe(gross)
+  })
+  it('keeps an agreed total exactly and splits the VAT out of it', () => {
+    expect(priceFromGross(25_000, 2000)).toEqual({ netCents: 20_833, vatRateBp: 2000, grossCents: 25_000 })
+    expect(priceFromGross(18_000, 2000).netCents).toBe(15_000)
+    for (let g = 1; g < 30_000; g += 7) expect(grossFromNet(priceFromGross(g, 2000).netCents, 2000) - g).toBeOneOf([-1, 0, 1])
   })
   it('has no price without rules', () => expect(quote([], 'house', 100, 2000)).toBeNull())
 })

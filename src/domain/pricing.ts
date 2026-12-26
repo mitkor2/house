@@ -11,6 +11,12 @@ export function grossFromNet(netCents: number, vatRateBp: number): number {
   return netCents + Math.floor((netCents * vatRateBp + 5000) / 10_000)
 }
 
+/** The price a person agreed, VAT included. The total stays exactly as typed; the net part is rounded. */
+export function priceFromGross(grossCents: number, vatRateBp: number): Price {
+  const d = 10_000 + vatRateBp
+  return { netCents: Math.floor((grossCents * 10_000 * 2 + d) / (2 * d)), vatRateBp, grossCents }
+}
+
 /** Bounds: over < area <= upTo. Null when no rule matches ("По запитване"). */
 export function quote(
   rules: PriceRuleInput[],

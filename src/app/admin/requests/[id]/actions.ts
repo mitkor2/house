@@ -4,7 +4,7 @@ import { sofiaToUtc } from '@/domain/time'
 import { requireUser } from '@/server/auth/session'
 import { action } from '@/server/errors'
 import { cancelRequest, closeRequest, recordCall, resumeCalling, returnToCalling } from '@/server/requests/calls'
-import { applyPrice, updateDetails, updateInternal, type DetailsInput, type InternalInput } from '@/server/requests/update'
+import { applyPrice, setManualPrice, updateDetails, updateInternal, type DetailsInput, type InternalInput } from '@/server/requests/update'
 
 const id = z.uuid()
 const note = z.string().trim().max(1000, 'Най-много 1000 знака.')
@@ -58,6 +58,12 @@ export async function applyPriceAction(requestId: string, expectedGrossCents: nu
   return action(async () => {
     const actor = await requireUser('admin')
     await applyPrice({ requestId: id.parse(requestId), expectedGrossCents: z.number().int().nullable().parse(expectedGrossCents), actor })
+  })
+}
+export async function setManualPriceAction(requestId: string, price: string, expectedGrossCents: number | null) {
+  return action(async () => {
+    const actor = await requireUser('admin')
+    await setManualPrice({ requestId: id.parse(requestId), price: z.string().parse(price), expectedGrossCents: z.number().int().nullable().parse(expectedGrossCents), actor })
   })
 }
 export async function closeRequestAction(requestId: string) {

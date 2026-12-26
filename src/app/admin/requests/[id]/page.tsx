@@ -14,7 +14,7 @@ import { loadRequest, type RequestDetail } from '@/server/requests/detail'
 import { priceText, StatusBadge } from '../ui'
 import { CallPanel } from './call-panel'
 import { DetailsForm, InternalForm } from './details-form'
-import { ApplyPrice, CloseRequest, CopyButton, ReasonForm } from './small-actions'
+import { ApplyPrice, CloseRequest, CopyButton, ManualPrice, ReasonForm } from './small-actions'
 
 export const metadata: Metadata = { title: 'Заявка' }
 
@@ -133,7 +133,7 @@ function Facts({ r }: { r: RequestDetail }) {
   const slots = parseSlots(r.preferredSlots)
   const deadline = r.signingDeadline
   const left = deadline && daysTo(deadline)
-  const { agreed, current, missing, canApply } = r.price
+  const { agreed, current, missing, manual, canApply, canSetManual } = r.price
   const listing = safeUrl(p.listingUrl)
   const rows: [string, React.ReactNode][] = [
     ['Удобни интервали', slots.length || r.asap ? <>{r.asap && <strong className="block text-navy">Възможно най-скоро</strong>}{slots.map((s) => <span key={s.date + s.part} className="block">{toSofia(new Date(`${s.date}T12:00:00Z`)).toFormat('ccc')} {slotLabel(s)}</span>)}</> : 'Не са посочени'],
@@ -150,12 +150,19 @@ function Facts({ r }: { r: RequestDetail }) {
         <p className="text-sm">Цена с ДДС</p>
         <p className="text-3xl font-bold text-navy">{priceText(agreed?.grossCents ?? null)}</p>
         {missing && !agreed && <p className="text-sm">{missing === 'package' ? 'Изберете пакет, за да се изчисли.' : 'Попълнете площта, за да се изчисли.'}</p>}
-        {canApply && (
+        {manual && <p className="text-sm">Договорена по телефона.</p>}
+        {canApply && agreed && !current ? (
+          <div className="mt-3 space-y-3 border-l-4 border-sev-yellow bg-[#fdf6e3] px-4 py-3 text-navy">
+            <p>Пакетът или имотът е променен и за него няма обявена цена. Запишете договорената цена или върнете „По запитване“.</p>
+            <ApplyPrice requestId={r.id} grossCents={null} label="Приложи „По запитване“" />
+          </div>
+        ) : canApply && (
           <div className="mt-3 space-y-3 border-l-4 border-sev-yellow bg-[#fdf6e3] px-4 py-3 text-navy">
             <p>По сегашните данни и цени: <strong>{current ? priceText(current.grossCents) : 'по запитване'}</strong>. Цената в заявката не е променена.</p>
             <ApplyPrice requestId={r.id} grossCents={current?.grossCents ?? null} label={current ? `Приложи ${priceText(current.grossCents)}` : 'Приложи „По запитване“'} />
           </div>
         )}
+        {canSetManual && <ManualPrice key={`${agreed?.grossCents}-${manual}`} requestId={r.id} agreedCents={agreed?.grossCents ?? null} initial={manual ? formatScaled(agreed!.grossCents, 2, agreed!.grossCents % 100 ? 2 : 0) : ''} />}
       </div>
       <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
         {rows.map(([k, v]) => <div key={k}><dt className="text-sm">{k}</dt><dd className="font-semibold text-navy [overflow-wrap:anywhere]">{v}</dd></div>)}
