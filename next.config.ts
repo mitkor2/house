@@ -1,0 +1,33 @@
+import type { NextConfig } from 'next'
+
+const config: NextConfig = {
+  // Separate build dirs let several dev servers share one checkout.
+  distDir: process.env.NEXT_DIST_DIR ?? '.next',
+  poweredByHeader: false,
+  serverExternalPackages: ['@node-rs/argon2', 'sharp', 'pg', 'pg-boss', 'playwright', 'pino'],
+  experimental: { serverActions: { bodySizeLimit: '2mb' } },
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' },
+          { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
+        ],
+      },
+      // Personal links must neither be indexed nor leak through Referer.
+      ...['/r/:path*', '/z/:path*'].map((source) => ({
+        source,
+        headers: [
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'Cache-Control', value: 'private, no-store' },
+        ],
+      })),
+    ]
+  },
+}
+export default config

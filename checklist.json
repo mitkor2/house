@@ -1,0 +1,2325 @@
+{
+ "version": "1.0.0",
+ "source": "Чек-лист БДС v5",
+ "language": "bg",
+ "answers": {
+  "yes": "Да",
+  "no": "Не",
+  "na": "Неприложимо",
+  "not_checked": "Не е проверено"
+ },
+ "conventions": [
+  "„Да“ винаги значи, че е добре. „Не“ с onNo=finding създава констатация, с onNo=info само отбелязва липса.",
+  "„Неприложимо“ скрива реда. „Не е проверено“ изисква причина и отива в доклада.",
+  "src са номерата на точките в Excel файла. Не се показват на клиента.",
+  "proposed / draft = добавено извън чек-листа, чака одобрение от инженер.",
+  "severity е предложение. Инженерът винаги я потвърждава."
+ ],
+ "conditionScale": [
+  "Компрометирано",
+  "Задоволително",
+  "Добро",
+  "Много добро"
+ ],
+ "general": [
+  {
+   "key": "entry_door",
+   "title": "Входна врата",
+   "items": [
+    {
+     "key": "entry_size",
+     "src": [],
+     "label": "Светъл отвор: ширина × височина (м)",
+     "type": "dimensions2",
+     "withProject": true,
+     "rules": [
+      "size_tolerance",
+      "entry_door_min"
+     ]
+    },
+    {
+     "key": "entry_type",
+     "src": [
+      1
+     ],
+     "label": "Вид на вратата",
+     "type": "choice",
+     "options": [
+      "Блиндирана",
+      "Дървена",
+      "ПВЦ",
+      "Алуминиева"
+     ]
+    },
+    {
+     "key": "entry_ok",
+     "src": [
+      1
+     ],
+     "label": "Без повреди, прилепва и се отваря свободно",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "trim_in",
+     "src": [
+      2
+     ],
+     "label": "Первази от вътрешната страна: монтирани",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "trim_out",
+     "src": [
+      3
+     ],
+     "label": "Первази от външната страна: монтирани",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "lock_points",
+     "src": [
+      4
+     ],
+     "label": "Точки на заключване (бр.)",
+     "type": "count",
+     "withProject": true
+    },
+    {
+     "key": "keys",
+     "src": [
+      5
+     ],
+     "label": "Предадени ключове (бр.)",
+     "type": "count",
+     "onlyFor": "handover"
+    },
+    {
+     "key": "entry_note",
+     "src": [
+      6
+     ],
+     "label": "Забележки по вратата (повреди, луфт, ключалка)",
+     "type": "text"
+    },
+    {
+     "key": "trim_note",
+     "src": [
+      7
+     ],
+     "label": "Забележки по первазите",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "key": "panels",
+   "title": "Табла и електромер",
+   "items": [
+    {
+     "key": "panel",
+     "src": [
+      8
+     ],
+     "label": "Ел. табло: налично, с капак, чисто изпълнено",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "red"
+    },
+    {
+     "key": "rcd",
+     "src": [
+      9
+     ],
+     "label": "Диференциална (дефектнотокова) защита: налична",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "red"
+    },
+    {
+     "key": "labels",
+     "src": [
+      10
+     ],
+     "label": "Кръговете в таблото са надписани",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "pe",
+     "src": [
+      11
+     ],
+     "label": "Защитно заземяване (PE): изведено до таблото",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "red",
+     "extraAnswer": "Изисква допълнителна проверка",
+     "note": "Инженерът записа, че не знае как да го провери. Нужна е инструкция или уред."
+    },
+    {
+     "key": "breakers",
+     "src": [
+      12
+     ],
+     "label": "Автомати / модули в таблото (бр.)",
+     "type": "count",
+     "withProject": true
+    },
+    {
+     "key": "lv_panel",
+     "src": [
+      13
+     ],
+     "label": "Слаботоково табло (интернет, ТВ, домофон, СОТ): налично",
+     "type": "check",
+     "onNo": "info"
+    },
+    {
+     "key": "lv_place",
+     "src": [
+      14
+     ],
+     "label": "Слаботоково табло: достъпно, на място по проект",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow",
+     "showIf": {
+      "answer:lv_panel": "yes"
+     }
+    },
+    {
+     "key": "lv_space",
+     "src": [
+      15
+     ],
+     "label": "Слаботоково табло: място и ток за рутер",
+     "type": "check",
+     "onNo": "info",
+     "showIf": {
+      "answer:lv_panel": "yes"
+     }
+    },
+    {
+     "key": "lv_cables",
+     "src": [
+      16
+     ],
+     "label": "Слаботокови кабели: положени и надписани",
+     "type": "check",
+     "onNo": "info",
+     "showIf": {
+      "answer:lv_panel": "yes"
+     }
+    },
+    {
+     "key": "lv_count",
+     "src": [
+      17
+     ],
+     "label": "Брой изходящи слаботокови кабели",
+     "type": "count",
+     "removedInSource": true,
+     "enabled": false
+    },
+    {
+     "key": "meter_no",
+     "src": [
+      18
+     ],
+     "label": "Електромер: номер и показание",
+     "type": "text",
+     "internal": true
+    },
+    {
+     "key": "meter",
+     "src": [
+      19
+     ],
+     "label": "Електромер: монтиран и пломбиран",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    }
+   ]
+  },
+  {
+   "key": "plumbing",
+   "title": "ВиК",
+   "items": [
+    {
+     "key": "main_valve",
+     "src": [
+      20
+     ],
+     "label": "Главен спирателен кран: наличен и достъпен",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "riser_count",
+     "src": [],
+     "label": "Вертикални щрангове (бр.)",
+     "type": "count",
+     "proposed": true
+    },
+    {
+     "key": "wm_cold",
+     "src": [
+      21
+     ],
+     "label": "Водомер студена вода: монтиран и пломбиран (бр. в бележка)",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "wm_hot",
+     "src": [
+      22
+     ],
+     "label": "Водомер топла вода: монтиран и пломбиран",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "wm_numbers",
+     "src": [
+      23
+     ],
+     "label": "Номера и показания на водомерите",
+     "type": "text",
+     "removedInSource": true,
+     "enabled": false
+    },
+    {
+     "key": "hatches",
+     "src": [
+      24
+     ],
+     "label": "Ревизионни отвори към ВиК: достъпни",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "no_leaks",
+     "src": [
+      25
+     ],
+     "label": "Без видими течове, влага или петна по тръби и стени",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "red",
+     "reworded": "В източника е „Видими течове...“ и „ДА“ би значило проблем. Обърнато, за да е „ДА“ винаги добре."
+    }
+   ]
+  },
+  {
+   "key": "heating",
+   "title": "Отопление",
+   "items": [
+    {
+     "key": "heating",
+     "src": [
+      26
+     ],
+     "label": "Вид отопление",
+     "type": "multi",
+     "options": [
+      "ТЕЦ",
+      "Газ",
+      "Климатици",
+      "Ел. радиатори",
+      "Подово",
+      "Термопомпа",
+      "Друго"
+     ]
+    },
+    {
+     "key": "tec_place",
+     "src": [
+      27
+     ],
+     "label": "ТЕЦ: отклонението е на място по проект",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow",
+     "showIf": {
+      "answer:heating": [
+       "ТЕЦ"
+      ]
+     }
+    },
+    {
+     "key": "tec_access",
+     "src": [
+      28
+     ],
+     "label": "ТЕЦ: достъпно за обслужване",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow",
+     "showIf": {
+      "answer:heating": [
+       "ТЕЦ"
+      ]
+     }
+    },
+    {
+     "key": "tec_valves",
+     "src": [
+      29
+     ],
+     "label": "ТЕЦ: спирателни кранове на подаване и връщане",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow",
+     "showIf": {
+      "answer:heating": [
+       "ТЕЦ"
+      ]
+     }
+    },
+    {
+     "key": "tec_meter",
+     "src": [
+      30
+     ],
+     "label": "ТЕЦ: топломер / разпределители",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow",
+     "showIf": {
+      "answer:heating": [
+       "ТЕЦ"
+      ]
+     }
+    },
+    {
+     "key": "rad_positions",
+     "src": [
+      31
+     ],
+     "label": "Отоплителните тела са на място по проект",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow",
+     "showIf": {
+      "answer:heating": [
+       "ТЕЦ",
+       "Газ",
+       "Ел. радиатори",
+       "Термопомпа"
+      ]
+     }
+    },
+    {
+     "key": "rad_total",
+     "src": [
+      32
+     ],
+     "label": "Общ брой отоплителни тела",
+     "type": "auto",
+     "removedInSource": true,
+     "note": "Сумира се от помещенията."
+    }
+   ]
+  },
+  {
+   "key": "structure",
+   "title": "Конструкция и сграда",
+   "items": [
+    {
+     "key": "no_cracks",
+     "src": [
+      33
+     ],
+     "label": "Без видими пукнатини, деформации или корозия на арматурата",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "red",
+     "reworded": "Обърнато, за да е „ДА“ винаги добре."
+    },
+    {
+     "key": "roof_wp",
+     "src": [
+      34
+     ],
+     "label": "Без следи от течове по тавани под тераса или покрив",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "red"
+    },
+    {
+     "key": "facade_ins",
+     "src": [
+      35
+     ],
+     "label": "Топлоизолация на фасадата: налична, без видими топлинни мостове",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "plaster",
+     "src": [
+      36
+     ],
+     "label": "Мазилки по стени и тавани: без видими дефекти",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "screed",
+     "src": [
+      37
+     ],
+     "label": "Замазка на подовете: равна и годна за настилка",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    }
+   ]
+  },
+  {
+   "key": "building",
+   "title": "Общи части, документи, принадлежности",
+   "items": [
+    {
+     "key": "layout",
+     "src": [
+      39
+     ],
+     "label": "Разпределението съответства на проекта",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow",
+     "note": "Нужен е чертеж. Без чертеж: „Не е проверено“."
+    },
+    {
+     "key": "orientation",
+     "src": [
+      40
+     ],
+     "label": "Изложение",
+     "type": "multi",
+     "options": [
+      "С",
+      "СИ",
+      "И",
+      "ЮИ",
+      "Ю",
+      "ЮЗ",
+      "З",
+      "СЗ"
+     ]
+    },
+    {
+     "key": "lift",
+     "src": [
+      41
+     ],
+     "label": "Асансьор: наличен и работи",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow",
+     "showIf": {
+      "property.type": [
+       "apartment"
+      ],
+      "property.floor": ">1"
+     }
+    },
+    {
+     "key": "common",
+     "src": [
+      42
+     ],
+     "label": "Общи части: осветление, завършеност, чистота",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow",
+     "minPackage": "full"
+    },
+    {
+     "key": "intercom_type",
+     "src": [
+      43,
+      55
+     ],
+     "label": "Контролен панел",
+     "type": "choice",
+     "options": [
+      "Домофон",
+      "Видеофон",
+      "Няма"
+     ]
+    },
+    {
+     "key": "intercom_ok",
+     "src": [
+      43,
+      55
+     ],
+     "label": "Домофонът / видеофонът работи",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow",
+     "showIf": {
+      "answer:intercom_type": [
+       "Домофон",
+       "Видеофон"
+      ]
+     }
+    },
+    {
+     "key": "parking",
+     "src": [
+      44
+     ],
+     "label": "Паркомясто / гараж: отговаря на договора",
+     "type": "check",
+     "onNo": "info",
+     "extraAnswer": "Свободно паркиране"
+    },
+    {
+     "key": "basement",
+     "src": [
+      45
+     ],
+     "label": "Мазе / склад: отговаря на договора",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow",
+     "minPackage": "full"
+    },
+    {
+     "key": "act15",
+     "src": [
+      46
+     ],
+     "label": "Акт 15: наличен за преглед",
+     "type": "check",
+     "onNo": "info",
+     "showIf": {
+      "stage": [
+       "new"
+      ]
+     }
+    },
+    {
+     "key": "act16",
+     "src": [
+      47
+     ],
+     "label": "Акт 16 / разрешение за ползване: налично",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "energy",
+     "src": [
+      48
+     ],
+     "label": "Сертификат за енергийна ефективност: наличен",
+     "type": "check",
+     "onNo": "info"
+    },
+    {
+     "key": "area",
+     "src": [
+      49
+     ],
+     "label": "Обща площ (кв.м): по документ и измерена",
+     "type": "number",
+     "withProject": true,
+     "rules": [
+      "area_tolerance"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "all_doors",
+   "title": "Врати по помещения",
+   "items": [
+    {
+     "key": "door",
+     "src": [
+      57
+     ],
+     "label": "Врата",
+     "type": "repeater",
+     "fields": [
+      {
+       "key": "to",
+       "label": "Към кое помещение",
+       "type": "room_ref"
+      },
+      {
+       "key": "width",
+       "label": "Ширина на светлия отвор (м)",
+       "type": "number"
+      },
+      {
+       "key": "height",
+       "label": "Височина на светлия отвор (м)",
+       "type": "number"
+      },
+      {
+       "key": "material",
+       "label": "Вид",
+       "type": "choice",
+       "options": [
+        "Дървена",
+        "ПВЦ",
+        "Алуминиева",
+        "Стъклена",
+        "Друго",
+        "Няма врата / свод"
+       ]
+      },
+      {
+       "key": "condition",
+       "label": "Състояние",
+       "type": "choice",
+       "options": [
+        "Компрометирано",
+        "Задоволително",
+        "Добро",
+        "Много добро"
+       ]
+      },
+      {
+       "key": "trim",
+       "label": "Первази",
+       "type": "choice",
+       "options": [
+        "Компрометирано",
+        "Задоволително",
+        "Добро",
+        "Много добро",
+        "Няма"
+       ]
+      },
+      {
+       "key": "note",
+       "label": "Забележки",
+       "type": "text"
+      }
+     ],
+     "rules": [
+      "bad_condition"
+     ],
+     "note": "Отделна таблица за всички врати по стаи, по коментара в ред 88 на лист „Общо“. Една врата се въвежда веднъж."
+    }
+   ]
+  },
+  {
+   "key": "house_ext",
+   "title": "Къща: отвън и покрив",
+   "items": [
+    {
+     "key": "roof_cover",
+     "src": [],
+     "label": "Покривно покритие: без липсващи или счупени елементи",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "gutters",
+     "src": [],
+     "label": "Улуци и водосточни тръби: цели и отвеждат водата",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "attic_dry",
+     "src": [],
+     "label": "Подпокривно пространство: сухо, без следи от теч",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "red"
+    },
+    {
+     "key": "plinth",
+     "src": [],
+     "label": "Цокъл и основи (видима част): без пукнатини и влага",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "red"
+    },
+    {
+     "key": "facade_h",
+     "src": [],
+     "label": "Фасада: без пукнатини и подкожушване",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "yard_drain",
+     "src": [],
+     "label": "Теренът отвежда водата далеч от къщата",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "sewer",
+     "src": [],
+     "label": "Канализация",
+     "type": "choice",
+     "options": [
+      "Градска",
+      "Септична яма",
+      "Не е установено"
+     ]
+    },
+    {
+     "key": "cellar",
+     "src": [],
+     "label": "Мазе / сутерен: сухо",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "red"
+    }
+   ],
+   "showIf": {
+    "property.type": [
+     "house"
+    ]
+   },
+   "draft": true,
+   "minPackage": "full",
+   "note": "Няма го в чек-листа. Предложение, което инженер трябва да одобри преди първия оглед на къща."
+  }
+ ],
+ "blocks": {
+  "dimensions": {
+   "title": "Размери",
+   "items": [
+    {
+     "key": "room_size",
+     "src": [],
+     "label": "Дължина × широчина × височина (м)",
+     "type": "dimensions",
+     "withProject": true,
+     "rules": [
+      "size_tolerance",
+      "min_height"
+     ]
+    },
+    {
+     "key": "size_match",
+     "src": [
+      52,
+      97,
+      115,
+      131,
+      141,
+      151,
+      161,
+      184,
+      196
+     ],
+     "label": "Размерите съответстват на проекта",
+     "type": "auto",
+     "note": "Изчислява се от размерите. Не се пита.",
+     "removedInSource": true
+    },
+    {
+     "key": "height_ok",
+     "src": [
+      53,
+      98,
+      116,
+      132,
+      142,
+      152,
+      162,
+      185,
+      197
+     ],
+     "label": "Светла височина",
+     "type": "auto",
+     "note": "Изчислява се от размерите. Не се пита.",
+     "removedInSource": true
+    }
+   ]
+  },
+  "windows": {
+   "title": "Прозорци и балконски врати",
+   "items": [
+    {
+     "key": "window",
+     "src": [],
+     "label": "Прозорец / балконска врата",
+     "type": "repeater",
+     "fields": [
+      {
+       "key": "width",
+       "label": "Ширина (м)",
+       "type": "number"
+      },
+      {
+       "key": "height",
+       "label": "Височина (м)",
+       "type": "number"
+      },
+      {
+       "key": "sill",
+       "label": "От пода до перваз (м)",
+       "type": "number"
+      },
+      {
+       "key": "frame",
+       "label": "Дограма",
+       "type": "choice",
+       "options": [
+        "ПВЦ",
+        "Алуминий",
+        "Дърво",
+        "Друго"
+       ]
+      },
+      {
+       "key": "works",
+       "label": "Отваря се и затваря нормално",
+       "type": "check",
+       "onNo": "finding",
+       "severity": "yellow"
+      },
+      {
+       "key": "net",
+       "label": "Комарник",
+       "type": "choice",
+       "options": [
+        "Има",
+        "Няма"
+       ]
+      },
+      {
+       "key": "shutter",
+       "label": "Щори",
+       "type": "choice",
+       "options": [
+        "Няма",
+        "Ръчни",
+        "Електрически"
+       ]
+      },
+      {
+       "key": "shutter_ok",
+       "label": "Щорите работят",
+       "type": "check",
+       "onNo": "finding",
+       "severity": "yellow",
+       "showIf": {
+        "field:shutter": [
+         "Ръчни",
+         "Електрически"
+        ]
+       }
+      },
+      {
+       "key": "note",
+       "label": "Забележки",
+       "type": "text"
+      }
+     ],
+     "rules": [
+      "window_area_ratio"
+     ]
+    }
+   ]
+  },
+  "condition": {
+   "title": "Състояние на повърхностите",
+   "items": [
+    {
+     "key": "walls",
+     "src": [],
+     "label": "Стени",
+     "type": "condition",
+     "options": [
+      "Компрометирано",
+      "Задоволително",
+      "Добро",
+      "Много добро"
+     ],
+     "rules": [
+      "bad_condition"
+     ]
+    },
+    {
+     "key": "ceiling",
+     "src": [],
+     "label": "Таван",
+     "type": "condition",
+     "options": [
+      "Компрометирано",
+      "Задоволително",
+      "Добро",
+      "Много добро"
+     ],
+     "rules": [
+      "bad_condition"
+     ]
+    },
+    {
+     "key": "floor",
+     "src": [],
+     "label": "Под",
+     "type": "condition",
+     "options": [
+      "Компрометирано",
+      "Задоволително",
+      "Добро",
+      "Много добро"
+     ],
+     "rules": [
+      "bad_condition"
+     ]
+    },
+    {
+     "key": "floor_type",
+     "src": [],
+     "label": "Вид настилка",
+     "type": "choice",
+     "options": [
+      "Ламинат",
+      "Паркет",
+      "Гранитогрес / плочки",
+      "Мозайка",
+      "Балатум",
+      "Замазка (без настилка)",
+      "Друго"
+     ]
+    },
+    {
+     "key": "wall_type",
+     "src": [],
+     "label": "Вид покритие на стените",
+     "type": "choice",
+     "options": [
+      "Латекс",
+      "Тапет",
+      "Плочки",
+      "Мазилка / шпакловка",
+      "Друго"
+     ]
+    },
+    {
+     "key": "no_mold",
+     "src": [],
+     "label": "Без следи от мухъл",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "red",
+     "proposed": true,
+     "note": "В попълнения чек-лист мухълът е записан само в свободния текст."
+    },
+    {
+     "key": "finish_new",
+     "src": [
+      121,
+      135,
+      145,
+      155
+     ],
+     "label": "Мазилки, шпакловка и под: готовност по спецификацията",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow",
+     "showIf": {
+      "stage": [
+       "new"
+      ]
+     }
+    }
+   ]
+  },
+  "electric": {
+   "title": "Електрически изводи",
+   "items": [
+    {
+     "key": "switches",
+     "src": [
+      58,
+      122,
+      126,
+      136,
+      146,
+      156,
+      178,
+      193,
+      213,
+      230
+     ],
+     "label": "Ключове (бр.)",
+     "type": "count",
+     "withProject": true,
+     "rules": [
+      "count_mismatch"
+     ]
+    },
+    {
+     "key": "sockets",
+     "src": [
+      59,
+      123,
+      127,
+      137,
+      147,
+      157,
+      179,
+      195,
+      214,
+      229
+     ],
+     "label": "Контакти (бр.)",
+     "type": "count",
+     "withProject": true,
+     "rules": [
+      "count_mismatch"
+     ]
+    },
+    {
+     "key": "lights",
+     "src": [
+      60,
+      125,
+      128,
+      138,
+      148,
+      158,
+      180,
+      194,
+      215,
+      228
+     ],
+     "label": "Осветителни точки (бр.)",
+     "type": "count",
+     "withProject": true,
+     "rules": [
+      "count_mismatch"
+     ],
+     "split": [
+      "таван",
+      "стена"
+     ]
+    },
+    {
+     "key": "electric_ok",
+     "src": [],
+     "label": "Видимите ключове и контакти са здрави и закрепени",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "red",
+     "proposed": true
+    }
+   ]
+  },
+  "tv_net": {
+   "title": "ТВ и интернет",
+   "items": [
+    {
+     "key": "tv_net",
+     "src": [
+      129,
+      139,
+      149,
+      159
+     ],
+     "label": "ТВ / интернет розетки (бр.)",
+     "type": "count",
+     "withProject": true,
+     "rules": [
+      "count_mismatch"
+     ]
+    }
+   ]
+  },
+  "heating_room": {
+   "title": "Отопление и климатик",
+   "items": [
+    {
+     "key": "radiators",
+     "src": [
+      130,
+      140,
+      150,
+      160
+     ],
+     "label": "Отоплителни тела (бр.)",
+     "type": "count",
+     "withProject": true,
+     "rules": [
+      "count_mismatch"
+     ]
+    },
+    {
+     "key": "radiator_pos",
+     "src": [
+      56,
+      101,
+      118,
+      133,
+      143,
+      153
+     ],
+     "label": "Отоплителното тяло е на място по проект (обичайно под прозореца)",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow",
+     "showIf": {
+      "answer:radiators": ">0"
+     },
+     "askIn": [
+      "kitchen",
+      "living",
+      "kitchen_living",
+      "bedroom"
+     ]
+    },
+    {
+     "key": "ac_power",
+     "src": [
+      119
+     ],
+     "label": "Подготовка за климатик: ел. извод",
+     "type": "check",
+     "onNo": "info",
+     "askIn": [
+      "living",
+      "kitchen_living",
+      "bedroom"
+     ]
+    },
+    {
+     "key": "ac_drain",
+     "src": [
+      120,
+      134,
+      144,
+      154
+     ],
+     "label": "Подготовка за климатик: трасе и отвод за конденз",
+     "type": "check",
+     "onNo": "info",
+     "askIn": [
+      "living",
+      "kitchen_living",
+      "bedroom"
+     ]
+    }
+   ]
+  },
+  "corridor_x": {
+   "title": "Коридор",
+   "items": [
+    {
+     "key": "narrowest",
+     "src": [
+      50
+     ],
+     "label": "Най-тясно място (м)",
+     "type": "number",
+     "rules": [
+      "corridor_width"
+     ]
+    },
+    {
+     "key": "entry_width",
+     "src": [
+      51
+     ],
+     "label": "Ширина на входното преддверие (м)",
+     "type": "number",
+     "removedInSource": true,
+     "rules": [
+      "entry_width"
+     ],
+     "showIf": {
+      "stage": [
+       "new"
+      ]
+     },
+     "note": "Зачеркнато в източника. Пита се само при ново строителство, докато екипът не реши друго."
+    },
+    {
+     "key": "floor_level",
+     "src": [
+      54
+     ],
+     "label": "Подът е равен, без прагове",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "bell",
+     "src": [
+      61
+     ],
+     "label": "Звънец: има и работи",
+     "type": "check",
+     "onNo": "info"
+    }
+   ]
+  },
+  "kitchen_x": {
+   "title": "Кухня",
+   "items": [
+    {
+     "key": "kitchen_floor_ready",
+     "src": [
+      99
+     ],
+     "label": "Под: готовност за настилка",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow",
+     "showIf": {
+      "stage": [
+       "new"
+      ]
+     },
+     "split_from": "т. 99 е разделена на под и стени"
+    },
+    {
+     "key": "kitchen_walls_ready",
+     "src": [
+      99
+     ],
+     "label": "Стени: готовност за облицовка",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow",
+     "showIf": {
+      "stage": [
+       "new"
+      ]
+     }
+    },
+    {
+     "key": "hood_duct",
+     "src": [
+      100
+     ],
+     "label": "Вентилационен канал за аспиратор: наличен и проходим",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "gas",
+     "src": [
+      102
+     ],
+     "label": "Газов извод и кран: видимо изправни",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "red",
+     "showIf": {
+      "property.hasGas": true
+     }
+    },
+    {
+     "key": "sink_cold",
+     "src": [
+      103
+     ],
+     "label": "Мивка: студена вода",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "red"
+    },
+    {
+     "key": "sink_hot",
+     "src": [
+      104
+     ],
+     "label": "Мивка: топла вода",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "sink_siphon",
+     "src": [
+      105
+     ],
+     "label": "Мивка: сифон без теч",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "dw_water",
+     "src": [
+      106
+     ],
+     "label": "Извод за съдомиялна: вода и сифон",
+     "type": "check",
+     "onNo": "info"
+    },
+    {
+     "key": "wm_water_k",
+     "src": [
+      107
+     ],
+     "label": "Извод за пералня: вода и сифон",
+     "type": "check",
+     "onNo": "info"
+    },
+    {
+     "key": "hob",
+     "src": [
+      108
+     ],
+     "label": "Котлон / плот: отделен силов извод",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow",
+     "note": "Често не може да се установи на място. Очаква се „Не е проверено“."
+    },
+    {
+     "key": "oven",
+     "src": [
+      109
+     ],
+     "label": "Фурна: отделен извод",
+     "type": "check",
+     "onNo": "info"
+    },
+    {
+     "key": "fridge",
+     "src": [
+      110
+     ],
+     "label": "Извод за хладилник",
+     "type": "check",
+     "onNo": "info"
+    },
+    {
+     "key": "dw_power",
+     "src": [
+      111
+     ],
+     "label": "Извод за съдомиялна: ток",
+     "type": "check",
+     "onNo": "info"
+    },
+    {
+     "key": "hood_power",
+     "src": [
+      112
+     ],
+     "label": "Извод за аспиратор / абсорбатор",
+     "type": "check",
+     "onNo": "info"
+    },
+    {
+     "key": "worktop_small",
+     "src": [
+      113
+     ],
+     "label": "Извод за микровълнова / малки уреди",
+     "type": "check",
+     "onNo": "info"
+    },
+    {
+     "key": "boiler_inst",
+     "src": [
+      114
+     ],
+     "label": "Извод за проточен бойлер",
+     "type": "check",
+     "onNo": "info"
+    },
+    {
+     "key": "worktop_sockets",
+     "src": [
+      124
+     ],
+     "label": "Контакти над работния плот (бр.)",
+     "type": "count",
+     "withProject": true,
+     "rules": [
+      "count_mismatch"
+     ]
+    }
+   ]
+  },
+  "living_x": {
+   "title": "Всекидневна",
+   "items": [
+    {
+     "key": "terrace_exit",
+     "src": [
+      117
+     ],
+     "label": "Изход към тераса: врата, праг и ниво на пода",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow",
+     "showIf": {
+      "property.hasTerrace": true
+     }
+    }
+   ]
+  },
+  "wet_x": {
+   "title": "Мокро помещение",
+   "items": [
+    {
+     "key": "waterproof",
+     "src": [
+      163,
+      198
+     ],
+     "label": "Хидроизолация на под и стени: изпълнена преди облицовката",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "red",
+     "showIf": {
+      "stage": [
+       "new"
+      ]
+     },
+     "note": "При старо строителство не се пита. Не може да се види под плочките."
+    },
+    {
+     "key": "tiles_ok",
+     "src": [],
+     "label": "Плочки и фуги: здрави, без отворени фуги",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow",
+     "proposed": true,
+     "note": "Среща се само в свободния текст на попълнения чек-лист."
+    },
+    {
+     "key": "has_vent",
+     "src": [
+      165,
+      186,
+      200
+     ],
+     "label": "Вентилация: работещ канал, шахта или вентилатор",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow",
+     "rules": [
+      "no_vent_no_window"
+     ]
+    },
+    {
+     "key": "shaft_access",
+     "src": [
+      166,
+      190,
+      201
+     ],
+     "label": "Ревизионен отвор към ВиК шахтата: достъпен",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "riser_material",
+     "src": [],
+     "label": "Материал на вертикалните щрангове",
+     "type": "choice",
+     "options": [
+      "ПВЦ / ППР",
+      "Метал",
+      "Смесено",
+      "Не се вижда"
+     ],
+     "proposed": true
+    }
+   ]
+  },
+  "bath_x": {
+   "title": "Баня",
+   "items": [
+    {
+     "key": "floor_slope",
+     "src": [
+      164,
+      199
+     ],
+     "label": "Наклон на пода към сифона",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "bath_mixer",
+     "src": [
+      167,
+      202
+     ],
+     "label": "Вана / душ: смесител със студена и топла вода",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "bath_siphon",
+     "src": [
+      168,
+      203
+     ],
+     "label": "Вана / душ: сифон отвежда нормално",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "basin_water",
+     "src": [
+      169,
+      204
+     ],
+     "label": "Мивка: студена и топла вода",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "basin_siphon",
+     "src": [
+      170,
+      205
+     ],
+     "label": "Мивка: сифон без теч",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "wm_water_b",
+     "src": [
+      173,
+      208
+     ],
+     "label": "Извод за пералня: вода и сифон",
+     "type": "check",
+     "onNo": "info"
+    },
+    {
+     "key": "boiler_place",
+     "src": [
+      174,
+      209
+     ],
+     "label": "Бойлер: място и носеща стена",
+     "type": "check",
+     "onNo": "info"
+    },
+    {
+     "key": "bath_heat",
+     "src": [
+      175,
+      210
+     ],
+     "label": "Радиатор-лира / подово отопление (бр.)",
+     "type": "count"
+    },
+    {
+     "key": "splash_zone",
+     "src": [
+      181,
+      216
+     ],
+     "label": "Контакти, ключове и осветление са извън зоните на пръскане или със защита",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "red"
+    },
+    {
+     "key": "boiler_line",
+     "src": [
+      182,
+      217
+     ],
+     "label": "Отделна линия за бойлер",
+     "type": "check",
+     "onNo": "info"
+    },
+    {
+     "key": "wm_line",
+     "src": [
+      183,
+      218
+     ],
+     "label": "Отделна линия за пералня",
+     "type": "check",
+     "onNo": "info"
+    }
+   ]
+  },
+  "wc_x": {
+   "title": "Тоалетна",
+   "items": [
+    {
+     "key": "wc_type",
+     "src": [],
+     "label": "Вид на тоалетната чиния",
+     "type": "choice",
+     "options": [
+      "Конзолна",
+      "Свободно стояща"
+     ]
+    },
+    {
+     "key": "wc_water",
+     "src": [
+      171,
+      187,
+      206
+     ],
+     "label": "Тоалетна чиния: вода и казанче без теч",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "wc_siphon",
+     "src": [
+      172,
+      188,
+      207
+     ],
+     "label": "Тоалетна чиния: сифон без теч",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "wc_axis",
+     "src": [
+      176,
+      191,
+      211
+     ],
+     "label": "Ос на чинията до най-близката стена (м)",
+     "type": "number",
+     "rules": [
+      "wc_axis"
+     ]
+    },
+    {
+     "key": "wc_front",
+     "src": [
+      177,
+      192,
+      212
+     ],
+     "label": "Свободно място пред чинията (м)",
+     "type": "number",
+     "rules": [
+      "wc_front"
+     ]
+    }
+   ]
+  },
+  "wc_basin": {
+   "title": "Мивка в тоалетната",
+   "items": [
+    {
+     "key": "wcb",
+     "src": [
+      189
+     ],
+     "label": "Мивка: вода и сифон",
+     "type": "multi",
+     "options": [
+      "Няма мивка",
+      "Студена",
+      "Топла"
+     ],
+     "note": "По забележката „да се коригира“: топлата и студената се отбелязват отделно."
+    },
+    {
+     "key": "wc_riser_meter",
+     "src": [],
+     "label": "Водомер на вертикалния щранг: монтиран",
+     "type": "check",
+     "onNo": "info",
+     "note": "Добавено по коментара към т. 190."
+    }
+   ]
+  },
+  "terrace_x": {
+   "title": "Тераса / балкон",
+   "items": [
+    {
+     "key": "enclosed",
+     "src": [],
+     "label": "Усвоена тераса",
+     "type": "choice",
+     "options": [
+      "Не",
+      "Да"
+     ],
+     "proposed": true
+    },
+    {
+     "key": "railing_h",
+     "src": [
+      219
+     ],
+     "label": "Височина на парапета (м)",
+     "type": "number",
+     "rules": [
+      "railing_height"
+     ]
+    },
+    {
+     "key": "railing_gap",
+     "src": [
+      220
+     ],
+     "label": "Отстояние между вертикалните елементи (см)",
+     "type": "number",
+     "rules": [
+      "railing_gap"
+     ]
+    },
+    {
+     "key": "railing_ok",
+     "src": [
+      221
+     ],
+     "label": "Парапет: здраво закрепен, без елементи за катерене",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "red"
+    },
+    {
+     "key": "slope_out",
+     "src": [
+      223
+     ],
+     "label": "Наклон на пода навън",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "drain",
+     "src": [
+      224
+     ],
+     "label": "Отводняване (сифон, барбакан): налично и проходимо",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow"
+    },
+    {
+     "key": "threshold",
+     "src": [
+      225
+     ],
+     "label": "Праг към терасата",
+     "type": "choice",
+     "options": [
+      "Има",
+      "Няма"
+     ]
+    },
+    {
+     "key": "terrace_floor",
+     "src": [
+      226
+     ],
+     "label": "Под: готовност за настилка",
+     "type": "check",
+     "onNo": "finding",
+     "severity": "yellow",
+     "showIf": {
+      "stage": [
+       "new"
+      ]
+     }
+    },
+    {
+     "key": "ac_outdoor",
+     "src": [
+      227
+     ],
+     "label": "Място за външно тяло на климатик",
+     "type": "check",
+     "onNo": "info"
+    },
+    {
+     "key": "size_match_t",
+     "src": [
+      222
+     ],
+     "label": "Размерите съответстват на проекта",
+     "type": "auto",
+     "removedInSource": true
+    }
+   ]
+  },
+  "measure": {
+   "title": "Измервания с уред",
+   "items": [
+    {
+     "key": "reading",
+     "src": [],
+     "label": "Измерване",
+     "type": "repeater",
+     "proposed": true,
+     "fields": [
+      {
+       "key": "device",
+       "label": "Уред",
+       "type": "choice",
+       "options": [
+        "Влагомер",
+        "Термокамера",
+        "Лазерен нивелир",
+        "Тестер за контакти",
+        "Друго"
+       ]
+      },
+      {
+       "key": "place",
+       "label": "Място",
+       "type": "text"
+      },
+      {
+       "key": "value",
+       "label": "Показание",
+       "type": "text"
+      },
+      {
+       "key": "unit",
+       "label": "Единица",
+       "type": "text"
+      },
+      {
+       "key": "photo",
+       "label": "Снимка на показанието",
+       "type": "photo"
+      },
+      {
+       "key": "problem",
+       "label": "Показва проблем",
+       "type": "yesno"
+      }
+     ],
+     "rules": [
+      "reading_problem"
+     ]
+    }
+   ]
+  },
+  "inventory": {
+   "title": "Мебели и уреди (опис)",
+   "items": [
+    {
+     "key": "item",
+     "src": [],
+     "label": "Предмет",
+     "type": "repeater",
+     "affectsFindings": false,
+     "fields": [
+      {
+       "key": "name",
+       "label": "Предмет",
+       "type": "text"
+      },
+      {
+       "key": "qty",
+       "label": "Брой",
+       "type": "count"
+      },
+      {
+       "key": "mount",
+       "label": "Монтаж",
+       "type": "choice",
+       "options": [
+        "Вграден",
+        "Свободно стоящ",
+        "Неприложимо"
+       ]
+      },
+      {
+       "key": "condition",
+       "label": "Състояние",
+       "type": "choice",
+       "options": [
+        "Компрометирано",
+        "Задоволително",
+        "Добро",
+        "Много добро"
+       ]
+      },
+      {
+       "key": "works",
+       "label": "Работи",
+       "type": "choice",
+       "options": [
+        "Да",
+        "Не",
+        "Не е проверено"
+       ]
+      },
+      {
+       "key": "note",
+       "label": "Забележки",
+       "type": "text"
+      }
+     ],
+     "note": "По коментара към т. 106: уредите са опис, а не дефект."
+    }
+   ]
+  },
+  "notes": {
+   "title": "Бележки и снимки",
+   "items": [
+    {
+     "key": "photos",
+     "src": [],
+     "label": "Общи снимки на помещението",
+     "type": "photos",
+     "min": 2
+    },
+    {
+     "key": "notes",
+     "src": [],
+     "label": "Допълнителни бележки (вътрешни)",
+     "type": "text",
+     "internal": true
+    }
+   ]
+  }
+ },
+ "rooms": {
+  "corridor": {
+   "title": "Коридор / преддверие",
+   "blocks": [
+    "dimensions",
+    "corridor_x",
+    "electric",
+    "condition",
+    "measure",
+    "inventory",
+    "notes"
+   ],
+   "min": 0
+  },
+  "kitchen": {
+   "title": "Кухня",
+   "blocks": [
+    "dimensions",
+    "windows",
+    "kitchen_x",
+    "electric",
+    "heating_room",
+    "condition",
+    "measure",
+    "inventory",
+    "notes"
+   ]
+  },
+  "living": {
+   "title": "Всекидневна",
+   "blocks": [
+    "dimensions",
+    "windows",
+    "living_x",
+    "electric",
+    "tv_net",
+    "heating_room",
+    "condition",
+    "measure",
+    "inventory",
+    "notes"
+   ]
+  },
+  "kitchen_living": {
+   "title": "Кухня + всекидневна (обединени)",
+   "blocks": [
+    "dimensions",
+    "windows",
+    "kitchen_x",
+    "living_x",
+    "electric",
+    "tv_net",
+    "heating_room",
+    "condition",
+    "measure",
+    "inventory",
+    "notes"
+   ],
+   "replaces": [
+    "kitchen",
+    "living"
+   ],
+   "note": "Ключове, контакти и осветление се броят веднъж за цялото помещение, по коментара към т. 122."
+  },
+  "bedroom": {
+   "title": "Спалня / стая",
+   "blocks": [
+    "dimensions",
+    "windows",
+    "electric",
+    "tv_net",
+    "heating_room",
+    "condition",
+    "measure",
+    "inventory",
+    "notes"
+   ],
+   "repeatable": true
+  },
+  "bathroom": {
+   "title": "Баня",
+   "blocks": [
+    "dimensions",
+    "windows",
+    "wet_x",
+    "bath_x",
+    "electric",
+    "condition",
+    "measure",
+    "inventory",
+    "notes"
+   ],
+   "repeatable": true
+  },
+  "toilet": {
+   "title": "Тоалетна",
+   "blocks": [
+    "dimensions",
+    "windows",
+    "wet_x",
+    "wc_x",
+    "wc_basin",
+    "electric",
+    "condition",
+    "measure",
+    "inventory",
+    "notes"
+   ],
+   "repeatable": true
+  },
+  "bath_toilet": {
+   "title": "Баня + тоалетна (в едно помещение)",
+   "blocks": [
+    "dimensions",
+    "windows",
+    "wet_x",
+    "bath_x",
+    "wc_x",
+    "electric",
+    "condition",
+    "measure",
+    "inventory",
+    "notes"
+   ],
+   "repeatable": true
+  },
+  "terrace": {
+   "title": "Тераса / балкон",
+   "blocks": [
+    "dimensions",
+    "terrace_x",
+    "electric",
+    "condition",
+    "measure",
+    "inventory",
+    "notes"
+   ],
+   "repeatable": true,
+   "skip": [
+    "min_height"
+   ]
+  },
+  "storage": {
+   "title": "Склад / мокро / друго",
+   "blocks": [
+    "dimensions",
+    "electric",
+    "condition",
+    "measure",
+    "inventory",
+    "notes"
+   ],
+   "repeatable": true,
+   "proposed": true
+  }
+ },
+ "rules": [
+  {
+   "key": "size_tolerance",
+   "text": "|факт − проект| > допуск (20 мм)",
+   "params": {
+    "toleranceMm": 20
+   },
+   "severity": "yellow",
+   "needs": "проектен размер",
+   "confirmed": false
+  },
+  {
+   "key": "count_mismatch",
+   "text": "факт ≠ проект",
+   "severity": "yellow",
+   "needs": "проектна бройка",
+   "confirmed": false
+  },
+  {
+   "key": "area_tolerance",
+   "text": "|факт − документ| > 0,5 кв.м",
+   "params": {
+    "toleranceM2": 0.5
+   },
+   "severity": "yellow",
+   "confirmed": false
+  },
+  {
+   "key": "min_height",
+   "text": "Светла височина под 2,60 м",
+   "params": {
+    "minMm": 2600
+   },
+   "severity": {
+    "new": "yellow",
+    "old": "info"
+   },
+   "norm": "Наредба № 7/2003, чл. 72, ал. 3",
+   "confirmed": false
+  },
+  {
+   "key": "corridor_width",
+   "text": "Коридор под 0,90 м",
+   "params": {
+    "minMm": 900
+   },
+   "severity": {
+    "new": "yellow",
+    "old": "info"
+   },
+   "norm": "Наредба № 7/2003, чл. 117, ал. 2",
+   "confirmed": false
+  },
+  {
+   "key": "entry_width",
+   "text": "Входно преддверие под 1,30 м",
+   "params": {
+    "minMm": 1300
+   },
+   "severity": {
+    "new": "yellow",
+    "old": "info"
+   },
+   "norm": "Наредба № 7/2003, чл. 117, ал. 1",
+   "confirmed": false
+  },
+  {
+   "key": "entry_door_min",
+   "text": "Входна врата под 0,90 × 2,00 м",
+   "params": {
+    "minWidthMm": 900,
+    "minHeightMm": 2000
+   },
+   "severity": "info",
+   "norm": "ориентир",
+   "confirmed": false
+  },
+  {
+   "key": "railing_height",
+   "text": "Парапет под 1,05 м (до кота 20 м) или под 1,20 м (над кота 20 м)",
+   "params": {
+    "minMm": 1050,
+    "minMmAbove20m": 1200
+   },
+   "severity": "red",
+   "norm": "Наредба № 7/2003, чл. 90",
+   "confirmed": false
+  },
+  {
+   "key": "railing_gap",
+   "text": "Отстояние над 10 см",
+   "params": {
+    "maxMm": 100
+   },
+   "severity": "red",
+   "norm": "ориентир",
+   "confirmed": false
+  },
+  {
+   "key": "wc_axis",
+   "text": "Ос на чинията под 0,20 м от стената",
+   "params": {
+    "minMm": 200
+   },
+   "severity": "info",
+   "norm": "ориентир",
+   "confirmed": false
+  },
+  {
+   "key": "wc_front",
+   "text": "Под 0,60 м пред чинията",
+   "params": {
+    "minMm": 600
+   },
+   "severity": "info",
+   "norm": "ориентир",
+   "confirmed": false
+  },
+  {
+   "key": "window_area_ratio",
+   "text": "Прозорци спрямо пода: под 1/6 (дневна) или 1/7 (спалня, кухня)",
+   "params": {
+    "living": 0.1667,
+    "bedroom": 0.1429,
+    "kitchen": 0.1429
+   },
+   "severity": "info",
+   "norm": "ориентир",
+   "confirmed": false
+  },
+  {
+   "key": "no_vent_no_window",
+   "text": "Мокро помещение без прозорец И без работеща вентилация",
+   "severity": "red",
+   "note": "По коментара „при два пъти НЕ, голям проблем“. Само липса на вентилация при наличен прозорец: жълто.",
+   "confirmed": false
+  },
+  {
+   "key": "bad_condition",
+   "text": "Състояние „Компрометирано“",
+   "severity": "yellow",
+   "confirmed": false
+  },
+  {
+   "key": "reading_problem",
+   "text": "Уредът показва проблем",
+   "severity": "yellow",
+   "confirmed": false
+  }
+ ]
+}

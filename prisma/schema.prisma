@@ -1,0 +1,652 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RoleName {
+  admin
+  engineer
+  reviewer
+}
+
+enum PackageLevel {
+  basic
+  detailed
+  full
+}
+
+enum PropertyType {
+  apartment
+  house
+}
+
+enum BuildStage {
+  old
+  new
+}
+
+enum RequestStatus {
+  new
+  calling
+  no_answer
+  scheduled
+  in_progress
+  submitted
+  in_review
+  returned
+  approved
+  sent
+  closed
+  cancelled
+}
+
+enum CallOutcome {
+  talked
+  no_answer
+  call_later
+  declined
+}
+
+enum AppointmentStatus {
+  active
+  moved
+  cancelled
+}
+
+enum Severity {
+  red
+  yellow
+  green
+  info
+}
+
+enum FindingDue {
+  before_signing
+  before_moving_in
+  within_month
+  at_renovation
+}
+
+enum LinkKind {
+  client
+  share
+}
+
+enum MessageChannel {
+  email
+  sms
+}
+
+enum MessageStatus {
+  queued
+  sent
+  failed
+}
+
+model User {
+  id                 String        @id @default(uuid()) @db.Uuid
+  email              String        @unique
+  name               String
+  phone              String?
+  passwordHash       String        @map("password_hash")
+  totpSecretEnc      String?       @map("totp_secret_enc")
+  totpEnabledAt      DateTime?     @map("totp_enabled_at") @db.Timestamptz
+  /// Last accepted TOTP step; a code cannot be replayed.
+  totpLastStep       Int?          @map("totp_last_step")
+  active             Boolean       @default(true)
+  /// INTERNAL money. Admin only.
+  feeCents           Int?          @map("fee_cents")
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+  roles              Role[]
+  sessions           Session[]
+  appointments       Appointment[]
+  inspections        Inspection[]  @relation("InspectionEngineer")
+  reviews            Inspection[]  @relation("InspectionReviewer")
+
+  @@map("users")
+}
+
+model Role {
+  userId String   @map("user_id") @db.Uuid
+  role   RoleName
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, role])
+  @@map("roles")
+}
+
+model Session {
+  id         String    @id @default(uuid()) @db.Uuid
+  tokenHash  String    @unique @map("token_hash")
+  userId     String    @map("user_id") @db.Uuid
+  /// False until the second factor is accepted; such a session grants nothing.
+  mfaPassed  Boolean   @default(false) @map("mfa_passed")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+/// Fixed-window counters for login, public form and link endpoints. Keys are HMACs, never raw IPs or phones.
+model RateLimit {
+  key         String   @id
+  count       Int
+  windowEndsAt DateTime @map("window_ends_at") @db.Timestamptz
+
+  @@map("rate_limits")
+}
+
+model Client {
+  id           String    @id @default(uuid()) @db.Uuid
+  name         String
+  phone        String    @unique
+  email        String?
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  anonymizedAt DateTime? @map("anonymized_at") @db.Timestamptz
+  requests     Request[]
+
+  @@map("clients")
+}
+
+model Partner {
+  id                 String    @id @default(uuid()) @db.Uuid
+  code               String    @unique
+  name               String
+  kind               String    @default("other")
+  contact            String?
+  /// INTERNAL money. Admin only.
+  discountCents      Int?      @map("discount_cents")
+  active             Boolean   @default(true)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  requests           Request[]
+
+  @@map("partners")
+}
+
+model Package {
+  id              String       @id @default(uuid()) @db.Uuid
+  level           PackageLevel @unique
+  name            String
+  audience        String
+  durationLabel   String       @map("duration_label")
+  /// Slot length used by the calendar.
+  durationMin     Int          @map("duration_min")
+  includes        String[]
+  sortOrder       Int          @map("sort_order")
+  featured        Boolean      @default(false)
+  active          Boolean      @default(true)
+  priceRules      PriceRule[]
+  requests        Request[]
+
+  @@map("packages")
+}
+
+/// Net price for area in (minAreaM2Exclusive, maxAreaM2Inclusive]; null bound = open. Areas in dm2 (1/100 m2).
+model PriceRule {
+  id              String       @id @default(uuid()) @db.Uuid
+  packageId       String       @map("package_id") @db.Uuid
+  propertyType    PropertyType @map("property_type")
+  areaOverDm2     Int?         @map("area_over_dm2")
+  areaUpToDm2     Int?         @map("area_up_to_dm2")
+  netCents        Int          @map("net_cents")
+  package         Package      @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@map("price_rules")
+}
+
+model Property {
+  id            String       @id @default(uuid()) @db.Uuid
+  type          PropertyType
+  city          String
+  district      String?
+  address       String?
+  /// 1/100 m2
+  areaDm2       Int?         @map("area_dm2")
+  floor         Int?
+  stage         BuildStage?
+  /// panel | epk | brick | monolith | wood_beam | unknown
+  construction  String?
+  roomsCount    Int?         @map("rooms_count")
+  listingUrl    String?      @map("listing_url")
+  hasGas        Boolean?     @map("has_gas")
+  hasTerrace    Boolean?     @map("has_terrace")
+  terraceEnclosed Boolean?   @map("terrace_enclosed")
+  hasPlan       Boolean?     @map("has_plan")
+  basementAccess Boolean?    @map("basement_access")
+  roofAccess    Boolean?     @map("roof_access")
+  entranceBell  String?      @map("entrance_bell")
+  accessPerson  String?      @map("access_person")
+  parkingNote   String?      @map("parking_note")
+  request       Request?
+
+  @@map("properties")
+}
+
+model Request {
+  id                 String         @id @default(uuid()) @db.Uuid
+  number             String         @unique
+  status             RequestStatus  @default(new)
+  clientId           String         @map("client_id") @db.Uuid
+  propertyId         String         @unique @map("property_id") @db.Uuid
+  /// Null = "Не съм сигурен, посъветвайте ме"
+  packageId          String?        @map("package_id") @db.Uuid
+  partnerId          String?        @map("partner_id") @db.Uuid
+  // Price snapshot, frozen at submission
+  netCents           Int?           @map("net_cents")
+  vatRateBp          Int?           @map("vat_rate_bp")
+  grossCents         Int?           @map("gross_cents")
+  /// INTERNAL money. Admin only.
+  engineerFeeCents   Int?           @map("engineer_fee_cents")
+  /// INTERNAL money. Admin only.
+  partnerDiscountCents Int?         @map("partner_discount_cents")
+  /// [{date:'YYYY-MM-DD', part:'morning'|'noon'|'afternoon'}]
+  preferredSlots     Json           @default("[]") @map("preferred_slots")
+  asap               Boolean        @default(false)
+  signingDeadline    DateTime?      @map("signing_deadline") @db.Date
+  /// client | broker | owner
+  accessBy           String?        @map("access_by")
+  callTime           String?        @map("call_time")
+  /// buyer | broker | agency | credit_consultant | other
+  contactRole        String         @default("buyer") @map("contact_role")
+  clientNote         String?        @map("client_note")
+  /// INTERNAL note
+  internalNote       String?        @map("internal_note")
+  consentAt          DateTime       @map("consent_at") @db.Timestamptz
+  consentVersion     String         @map("consent_version")
+  outOfRegion        Boolean        @default(false) @map("out_of_region")
+  duplicateOfId      String?        @map("duplicate_of_id") @db.Uuid
+  source             String?
+  trackTokenHash     String         @unique @map("track_token_hash")
+  noAnswerCount      Int            @default(0) @map("no_answer_count")
+  needsDecision      Boolean        @default(false) @map("needs_decision")
+  callAt             DateTime?      @map("call_at") @db.Timestamptz
+  cancelReason       String?        @map("cancel_reason")
+  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+  client             Client         @relation(fields: [clientId], references: [id])
+  property           Property       @relation(fields: [propertyId], references: [id])
+  package            Package?       @relation(fields: [packageId], references: [id])
+  partner            Partner?       @relation(fields: [partnerId], references: [id])
+  duplicateOf        Request?       @relation("Duplicates", fields: [duplicateOfId], references: [id])
+  duplicates         Request[]      @relation("Duplicates")
+  events             RequestEvent[]
+  calls              CallAttempt[]
+  appointments       Appointment[]
+  inspection         Inspection?
+  messages           MessageLog[]
+
+  @@index([status])
+  @@index([clientId, createdAt])
+  @@map("requests")
+}
+
+model RequestEvent {
+  id         String         @id @default(uuid()) @db.Uuid
+  requestId  String         @map("request_id") @db.Uuid
+  actorId    String?        @map("actor_id") @db.Uuid
+  fromStatus RequestStatus? @map("from_status")
+  toStatus   RequestStatus  @map("to_status")
+  note       String?
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  request    Request        @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId, createdAt])
+  @@map("request_events")
+}
+
+model CallAttempt {
+  id         String      @id @default(uuid()) @db.Uuid
+  requestId  String      @map("request_id") @db.Uuid
+  actorId    String      @map("actor_id") @db.Uuid
+  outcome    CallOutcome
+  callbackAt DateTime?   @map("callback_at") @db.Timestamptz
+  note       String?
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  request    Request     @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId, createdAt])
+  @@map("call_attempts")
+}
+
+/// startsAt..endsAt is the visit; blockedUntil adds travel time. A DB exclusion constraint forbids
+/// overlapping [startsAt, blockedUntil) for one engineer among active rows (see migration).
+model Appointment {
+  id           String            @id @default(uuid()) @db.Uuid
+  requestId    String            @map("request_id") @db.Uuid
+  engineerId   String            @map("engineer_id") @db.Uuid
+  startsAt     DateTime          @map("starts_at") @db.Timestamptz
+  endsAt       DateTime          @map("ends_at") @db.Timestamptz
+  blockedUntil DateTime          @map("blocked_until") @db.Timestamptz
+  status       AppointmentStatus @default(active)
+  /// iCalendar SEQUENCE; the UID is the request id.
+  sequence     Int               @default(0)
+  reminderSentAt DateTime?       @map("reminder_sent_at") @db.Timestamptz
+  createdById  String            @map("created_by_id") @db.Uuid
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  request      Request           @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  engineer     User              @relation(fields: [engineerId], references: [id])
+
+  @@index([engineerId, startsAt])
+  @@map("appointments")
+}
+
+model ChecklistVersion {
+  id          String       @id @default(uuid()) @db.Uuid
+  version     Int          @unique @default(autoincrement())
+  label       String
+  /// Same shape as checklist.json. Immutable once published.
+  content     Json
+  /// Null = draft being edited. Exactly the newest published version is used for new inspections.
+  publishedAt DateTime?    @map("published_at") @db.Timestamptz
+  createdById String?      @map("created_by_id") @db.Uuid
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  inspections Inspection[]
+
+  @@map("checklist_versions")
+}
+
+model Inspection {
+  id                 String           @id @default(uuid()) @db.Uuid
+  requestId          String           @unique @map("request_id") @db.Uuid
+  engineerId         String           @map("engineer_id") @db.Uuid
+  reviewerId         String?          @map("reviewer_id") @db.Uuid
+  checklistVersionId String           @map("checklist_version_id") @db.Uuid
+  packageLevel       PackageLevel     @map("package_level")
+  /// InspectionContext from src/domain/checklist/types.ts, confirmed by the engineer.
+  context            Json
+  setupConfirmedAt   DateTime?        @map("setup_confirmed_at") @db.Timestamptz
+  startedAt          DateTime?        @map("started_at") @db.Timestamptz
+  submittedAt        DateTime?        @map("submitted_at") @db.Timestamptz
+  approvedAt         DateTime?        @map("approved_at") @db.Timestamptz
+  /// Written or confirmed by the reviewer, up to 3 sentences.
+  summary            String?
+  summaryConfirmedAt DateTime?        @map("summary_confirmed_at") @db.Timestamptz
+  returnNote         String?          @map("return_note")
+  planPhotoId        String?          @map("plan_photo_id") @db.Uuid
+  /// Client-visible edits that are not findings: { roomId|sectionKey: text }
+  textOverrides      Json             @default("{}") @map("text_overrides")
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+  request            Request          @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  engineer           User             @relation("InspectionEngineer", fields: [engineerId], references: [id])
+  reviewer           User?            @relation("InspectionReviewer", fields: [reviewerId], references: [id])
+  checklistVersion   ChecklistVersion @relation(fields: [checklistVersionId], references: [id])
+  rooms              InspectionRoom[]
+  answers            Answer[]
+  measurements       Measurement[]
+  photos             Photo[]
+  findings           Finding[]
+  report             Report?
+
+  @@index([engineerId])
+  @@map("inspections")
+}
+
+/// Ids are created on the device so offline work can reference them.
+model InspectionRoom {
+  id           String     @id @db.Uuid
+  inspectionId String     @map("inspection_id") @db.Uuid
+  /// key of checklist.rooms
+  kind         String
+  name         String
+  sortOrder    Int        @map("sort_order")
+  deletedAt    DateTime?  @map("deleted_at") @db.Timestamptz
+  /// Optimistic concurrency counter
+  rev          Int        @default(1)
+  inspection   Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+
+  @@index([inspectionId])
+  @@map("inspection_rooms")
+}
+
+/// One row per (inspection, scope, question). scope = 'general' or a room id.
+model Answer {
+  id           String     @id @default(uuid()) @db.Uuid
+  inspectionId String     @map("inspection_id") @db.Uuid
+  scope        String
+  questionKey  String     @map("question_key")
+  /// AnswerValue from src/domain/checklist/types.ts
+  value        Json
+  note         String?
+  rev          Int        @default(1)
+  /// Id of the device operation that wrote this revision (idempotency).
+  lastOpId     String     @map("last_op_id") @db.Uuid
+  deviceId     String     @map("device_id")
+  answeredAt   DateTime   @map("answered_at") @db.Timestamptz
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+  inspection   Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+
+  @@unique([inspectionId, scope, questionKey])
+  @@map("answers")
+}
+
+/// Every device operation ever applied; replays return the stored result.
+model SyncOp {
+  id           String   @id @db.Uuid
+  inspectionId String   @map("inspection_id") @db.Uuid
+  result       Json
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([inspectionId])
+  @@map("sync_ops")
+}
+
+/// Device readings (block "measure"), projected from repeater answers for reporting.
+model Measurement {
+  id           String     @id @default(uuid()) @db.Uuid
+  inspectionId String     @map("inspection_id") @db.Uuid
+  scope        String
+  entryId      String     @map("entry_id")
+  device       String?
+  place        String?
+  value        String?
+  unit         String?
+  problem      Boolean    @default(false)
+  photoId      String?    @map("photo_id") @db.Uuid
+  inspection   Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+
+  @@unique([inspectionId, scope, entryId])
+  @@map("measurements")
+}
+
+/// Id is created on the device; a repeated upload is a no-op.
+model Photo {
+  id           String     @id @db.Uuid
+  inspectionId String     @map("inspection_id") @db.Uuid
+  scope        String
+  questionKey  String?    @map("question_key")
+  entryId      String?    @map("entry_id")
+  /// photo | plan
+  kind         String     @default("photo")
+  /// As received from the device. Never served to clients.
+  originalKey  String     @map("original_key")
+  /// EXIF/GPS-free copy for screens and reports.
+  reportKey    String     @map("report_key")
+  annotatedKey String?    @map("annotated_key")
+  /// [{type:'arrow'|'circle', x1,y1,x2,y2}] in 0..1 relative coordinates
+  annotations  Json       @default("[]")
+  caption      String?
+  width        Int
+  height       Int
+  sizeBytes    Int        @map("size_bytes")
+  sha256       String
+  takenAt      DateTime   @map("taken_at") @db.Timestamptz
+  deletedAt    DateTime?  @map("deleted_at") @db.Timestamptz
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  inspection   Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  findings     FindingPhoto[]
+
+  @@index([inspectionId])
+  @@map("photos")
+}
+
+model Finding {
+  id               String         @id @default(uuid()) @db.Uuid
+  inspectionId     String         @map("inspection_id") @db.Uuid
+  /// scope|question|rule, or 'manual:<uuid>'. Recalculation never duplicates.
+  dedupeKey        String         @map("dedupe_key")
+  scope            String
+  questionKey      String?        @map("question_key")
+  ruleKey          String?        @map("rule_key")
+  entryId          String?        @map("entry_id")
+  /// rule | answer | manual | note
+  source           String
+  title            String
+  observed         String
+  measurement      String?
+  recommendation   String?
+  specialist       String?
+  due              FindingDue?
+  severity         Severity
+  suggestedSeverity Severity      @map("suggested_severity")
+  severityReason   String?        @map("severity_reason")
+  /// Field names a person edited; recalculation leaves them alone.
+  editedFields     String[]       @default([]) @map("edited_fields")
+  /// False when the triggering answer no longer holds or was dismissed.
+  active           Boolean        @default(true)
+  dismissedReason  String?        @map("dismissed_reason")
+  /// Required to submit a red finding without a photo.
+  noPhotoReason    String?        @map("no_photo_reason")
+  /// 0..1 on the uploaded plan
+  planX            Float?         @map("plan_x")
+  planY            Float?         @map("plan_y")
+  sortOrder        Int            @default(0) @map("sort_order")
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+  inspection       Inspection     @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  photos           FindingPhoto[]
+
+  @@unique([inspectionId, dedupeKey])
+  @@map("findings")
+}
+
+model FindingPhoto {
+  findingId String  @map("finding_id") @db.Uuid
+  photoId   String  @map("photo_id") @db.Uuid
+  sortOrder Int     @default(0) @map("sort_order")
+  finding   Finding @relation(fields: [findingId], references: [id], onDelete: Cascade)
+  photo     Photo   @relation(fields: [photoId], references: [id], onDelete: Cascade)
+
+  @@id([findingId, photoId])
+  @@map("finding_photos")
+}
+
+model RecommendationTemplate {
+  id          String      @id @default(uuid()) @db.Uuid
+  /// question key or rule key it is suggested for; null = general
+  matchKey    String?     @map("match_key")
+  title       String
+  text        String
+  specialist  String?
+  due         FindingDue?
+  active      Boolean     @default(true)
+
+  @@index([matchKey])
+  @@map("recommendation_templates")
+}
+
+model Report {
+  id           String          @id @default(uuid()) @db.Uuid
+  inspectionId String          @unique @map("inspection_id") @db.Uuid
+  number       String          @unique
+  dueAt        DateTime?       @map("due_at") @db.Timestamptz
+  sentAt       DateTime?       @map("sent_at") @db.Timestamptz
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  inspection   Inspection      @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  versions     ReportVersion[]
+  links        ReportLink[]
+
+  @@map("reports")
+}
+
+/// Immutable (enforced by a DB trigger). pdfKey may be set once.
+model ReportVersion {
+  id           String   @id @default(uuid()) @db.Uuid
+  reportId     String   @map("report_id") @db.Uuid
+  version      Int
+  /// ReportSnapshot from src/domain/report/types.ts. Client-safe data only.
+  snapshot     Json
+  snapshotSha  String   @map("snapshot_sha")
+  pdfKey       String?  @map("pdf_key")
+  pdfSha       String?  @map("pdf_sha")
+  reason       String?
+  approvedById String   @map("approved_by_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  report       Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@unique([reportId, version])
+  @@map("report_versions")
+}
+
+model ReportLink {
+  id         String    @id @default(uuid()) @db.Uuid
+  reportId   String    @map("report_id") @db.Uuid
+  kind       LinkKind
+  tokenHash  String    @unique @map("token_hash")
+  label      String?
+  expiresAt  DateTime? @map("expires_at") @db.Timestamptz
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz
+  openedAt   DateTime? @map("opened_at") @db.Timestamptz
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  report     Report    @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([reportId])
+  @@map("report_links")
+}
+
+model MessageLog {
+  id          String         @id @default(uuid()) @db.Uuid
+  requestId   String?        @map("request_id") @db.Uuid
+  channel     MessageChannel
+  template    String
+  recipient   String
+  subject     String?
+  /// Body is stored without secret links.
+  body        String
+  status      MessageStatus  @default(queued)
+  error       String?
+  /// Stops duplicates when a job is retried.
+  dedupeKey   String?        @unique @map("dedupe_key")
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  sentAt      DateTime?      @map("sent_at") @db.Timestamptz
+  request     Request?       @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@map("message_log")
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("settings")
+}
+
+/// Append-only (enforced by a DB trigger). Never store phones, names or addresses in details.
+model AuditLog {
+  id         BigInt   @id @default(autoincrement())
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String
+  entity     String
+  entityId   String?  @map("entity_id")
+  details    Json     @default("{}")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+  @@map("audit_log")
+}
+
+model NumberSequence {
+  year Int @id
+  last Int
+
+  @@map("number_sequences")
+}
