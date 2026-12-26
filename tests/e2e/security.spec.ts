@@ -29,6 +29,8 @@ async function open(request: APIRequestContext, url: string, token: string | nul
   const allowed = r.status() === 200 ? !to && !body.includes('NEXT_HTTP_ERROR_FALLBACK;404') : r.status() === 302 && /\/api\/files\?|X-Amz-Signature/.test(to)
   return { allowed, status: r.status(), body, to }
 }
+/** Amounts count only as whole numbers: random ids and signatures may contain the same digits. */
+const has = (body: string, x: string) => (/^\d+$/.test(x) ? new RegExp(`(?<![\\w-])${x}(?![\\w-])`).test(body) : body.includes(x))
 const PUBLIC = ['/', '/api/health', '/login', '/obshti-uslovia', '/poveritelnost', '/primeren-doklad', '/robots.txt', '/sitemap.xml', '/zayavi', '/z/[token]']
 const REPORT = ['/r/[token]', '/r/[token]/pdf', '/r/[token]/photo/[photoId]']
 const OWN = ['/api/inspections/[id]', '/engineer/inspections/[id]', '/engineer/inspections/[id]/findings']
@@ -55,8 +57,8 @@ test('each person opens exactly what their role allows, and nobody but the admin
           const at = `${name} ${person} ${rsc ? 'RSC ' : ''}${template} -> ${r.status} ${r.to}`
           expect(r.allowed, at).toBe(expected.has(template))
           expect(r.status, at).toBeLessThan(500)
-          for (const x of s.secrets) expect(r.body.includes(x), `${at} leaks ${x}`).toBe(false)
-          if (!token || !r.allowed) for (const x of s.notes) expect(r.body.includes(x), `${at} leaks ${x}`).toBe(false)
+          for (const x of s.secrets) expect(has(r.body, x), `${at} leaks ${x}`).toBe(false)
+          if (!token || !r.allowed) for (const x of s.notes) expect(has(r.body, x), `${at} leaks ${x}`).toBe(false)
         }
     }
     // The admin sees the money, so the canaries above are really in the database.
