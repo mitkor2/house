@@ -45,11 +45,11 @@ const signedIn = async (browser: Browser, who: keyof typeof staff, viewport = { 
   return page
 }
 
-async function submitForm(page: Page, name: string, address: string) {
+async function submitForm(page: Page, name: string, address: string, pack: 'Детайлна' | 'Не съм сигурен' = 'Детайлна') {
   await page.goto('/zayavi')
   await expect(page.locator('form[data-ready="true"]')).toBeVisible()
   const next = () => page.getByRole('button', { name: 'Напред' }).click()
-  await page.getByRole('radio', { name: /Детайлна/ }).check()
+  await page.getByRole('radio', { name: new RegExp(`^${pack}`) }).check()
   await next()
   await page.getByRole('radio', { name: 'Апартамент', exact: true }).check()
   await page.getByLabel('Град или село').fill('София')
@@ -60,7 +60,7 @@ async function submitForm(page: Page, name: string, address: string) {
   await page.getByLabel('Брой стаи').fill('3')
   await page.getByRole('radio', { name: 'Старо', exact: true }).check()
   await page.getByRole('radio', { name: 'Панел' }).check()
-  await expect(page.getByTestId('price')).toContainText('180 €')
+  await expect(page.getByTestId('price')).toContainText(pack === 'Детайлна' ? '180 €' : 'когато изберем заедно пакета')
   await next()
   await page.getByLabel('Дата').fill(visitDay)
   await page.getByRole('radio', { name: 'Сутрин' }).check()
@@ -348,4 +348,88 @@ test('from the public form to the downloaded PDF, and a correction', async ({ br
   expect(old.ok()).toBe(true)
   expect((await old.body()).subarray(0, 5).toString()).toBe('%PDF-')
   expect(await withDb(async (c) => (await c.query('SELECT v.version, v.snapshot::text LIKE $2 old FROM report_versions v JOIN reports r ON r.id = v.report_id WHERE r.inspection_id = $1 ORDER BY 1', [inspectionId, '%Открихме липса на дефектнотокова%'])).rows)).toEqual([{ version: 1, old: true }, { version: 2, old: false }])
+})
+
+test('no package and no e-mail at first; changed after the engineer opened it; returned once; sent when the address is known', async ({ browser }) => {
+  test.setTimeout(300_000)
+  const late = `kasen-${run}@demo.invalid`
+  const client = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage()
+  const mine = await submitForm(client, 'Несигурен Купувач', `ул. Несигурна ${run}`, 'Не съм сигурен')
+  await withDb((c) => c.query('UPDATE users SET totp_enabled_at = NULL, totp_secret_enc = NULL, totp_last_step = NULL WHERE email = $1', [staff.admin.email]))
+  const admin = await signedIn(browser, 'admin')
+  await openRequest(admin, mine.number)
+  const requestPage = admin.url()
+  await talked(admin)
+  await pickVisit(admin, '14:00')
+  await admin.getByRole('button', { name: 'Потвърди часа' }).click()
+  await expect(admin.getByRole('button', { name: 'Премести огледа' })).toBeVisible()
+
+  // Opened the evening before, then the client settles on the basic package.
+  const site = await signedIn(browser, 'engineer', { width: 390, height: 844 })
+  await site.getByRole('button', { name: 'Отвори огледа' }).click()
+  await site.waitForURL(/\/engineer\/inspections\//)
+  const inspectionPage = site.url()
+  const inspectionId = inspectionPage.match(/inspections\/([\w-]{36})/)![1]!
+  const level = () => withDb(async (c) => (await c.query('SELECT package_level FROM inspections WHERE id = $1', [inspectionId])).rows[0].package_level)
+  expect(await level()).toBe('detailed')
+  await admin.getByRole('group', { name: 'Предпочитан пакет' }).getByRole('button', { name: /^Основна/ }).click()
+  await expect.poll(level).toBe('basic')
+
+  await site.reload()
+  await site.getByRole('button', { name: /^Започни с/ }).click()
+  await room(site, 'Коридор')
+  await pick(site, 'floor_level', 'Да')
+  await saved(site)
+  const handIn = async () => {
+    await site.goto(`/engineer/inspections/${inspectionId}/findings`)
+    await site.getByRole('checkbox', { name: /Потвърждавам, че тези въпроси не са проверени/ }).check()
+    await site.getByRole('button', { name: 'Предай за проверка' }).click({ timeout: 30_000 })
+    await expect(site.getByText('Огледът е предаден. Тук само виждате констатациите.')).toBeVisible()
+  }
+  await handIn()
+
+  const reviewer = await signedIn(browser, 'reviewer')
+  const decide = async () => {
+    await reviewer.goto(`/review/${inspectionId}`)
+    await reviewer.getByRole('button', { name: 'Започни проверката' }).click()
+    await expect(reviewer.locator('#return-note')).toBeVisible()
+  }
+  await decide()
+  await reviewer.locator('#return-note').fill('Проверете и стените в коридора.')
+  await reviewer.getByRole('button', { name: 'Върни с бележка' }).click()
+  await expect(reviewer.getByText('Върнат на инженера:')).toBeVisible()
+  await site.goto('/engineer')
+  await expect(site.getByRole('heading', { name: 'Върнати за поправка' })).toBeVisible()
+  await expect(site.getByText('Проверете и стените в коридора.')).toBeVisible()
+  await site.goto(inspectionPage)
+  await expect(site.getByText('Върнат за поправка')).toBeVisible()
+  await room(site, 'Коридор')
+  await pick(site, 'walls', 'Компрометирано')
+  await saved(site)
+  await handIn()
+  await decide()
+  await expect(reviewer.getByRole('heading', { name: 'Констатации (1)' })).toBeVisible()
+  await reviewer.locator('#summary').fill('Стените в коридора са компрометирани.')
+  await reviewer.getByRole('button', { name: 'Потвърди обобщението' }).click()
+  await expect(reviewer.getByText('Обобщението е потвърдено.')).toBeVisible()
+  await reviewer.getByRole('button', { name: 'Одобри доклада' }).click()
+  await reviewer.getByRole('button', { name: 'Да, одобри' }).click()
+  await expect(reviewer.getByRole('heading', { name: 'Поправка след одобрение' })).toBeVisible({ timeout: 30_000 })
+
+  // Nothing leaves without an address; the client is told so and the admin has a place for it.
+  await expect.poll(() => withDb(async (c) => (await c.query('SELECT v.pdf_key IS NOT NULL ready FROM report_versions v JOIN reports r ON r.id = v.report_id WHERE r.inspection_id = $1', [inspectionId])).rows[0]?.ready), { timeout: 90_000 }).toBe(true)
+  await client.goto(mine.track)
+  await expect(client.getByText(/Нужен ни е Ваш имейл/)).toBeVisible()
+  await admin.goto(requestPage)
+  await admin.getByRole('link', { name: 'Към доклада' }).click()
+  await expect(admin.getByText('Клиентът няма имейл. Попитайте го и го въведете тук.')).toBeVisible()
+  await admin.getByLabel('Имейл на клиента').fill(late)
+  await admin.getByRole('button', { name: 'Изпратете доклада' }).click()
+  const links = () => mailsTo(late).flatMap((m) => m.text.match(/\/r\/[\w-]{20,}/g) ?? [])
+  await expect.poll(() => links().length, { timeout: 60_000 }).toBe(1)
+  await client.goto(links()[0]!)
+  const pdf = await downloadPdf(client, 'report-basic.pdf')
+  expect(pdf.flat).toMatch(/Пакет Основна/)
+  expect(pdf.flat).toContain('Стени: състояние „Компрометирано“')
+  expect(pdf.flat).not.toContain('Проверете и стените в коридора.')
 })

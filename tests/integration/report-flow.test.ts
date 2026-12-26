@@ -152,6 +152,14 @@ describe('pdf job and sending', () => {
     const versions = (await reportDetail(s.inspectionId))!.report!.versions
     expect(versions.map((v) => [v.version, !!v.pdfKey])).toEqual([[2, true], [1, true]])
   })
+  it('a report the client already has cannot be cancelled while it is being corrected', async () => {
+    const s = await seedReportInspection()
+    const cancel = async () => db.$transaction(async (tx) => transition(tx, { requestId: s.request.id, to: 'cancelled', actor: await adminUser(), note: 'x' }))
+    await renderReportPdf((await approve(s)).reportVersionId)
+    await reopen(s)
+    await expect(cancel()).rejects.toMatchObject({ code: 'not_allowed' })
+    expect(await status(s)).toBe('in_review')
+  })
   it('an older version that finishes late is stored but not sent', async () => {
     const s = await seedReportInspection()
     const v1 = await approve(s)

@@ -58,6 +58,8 @@ describe('workflow', () => {
     expect(checkTransition('in_review', 'returned', by('r', 'reviewer'))).toBe('note_required')
     expect(checkTransition('submitted', 'sent', by('a', 'admin'))).toBe('not_allowed')
     expect(checkTransition('approved', 'cancelled', { ...by('a', 'admin'), note: 'x' })).toBe('not_allowed')
+    expect(checkTransition('in_review', 'cancelled', { ...by('a', 'admin'), note: 'x' })).toBeNull()
+    expect(checkTransition('in_review', 'cancelled', { ...by('a', 'admin'), note: 'x', hasApprovedVersion: true })).toBe('not_allowed')
     expect(checkTransition('scheduled', 'in_progress', by('other', 'engineer'))).toBe('forbidden')
   })
 })

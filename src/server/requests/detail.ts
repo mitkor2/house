@@ -26,7 +26,7 @@ export async function loadRequest(id: string) {
       partner: { select: { name: true, discountCents: true } },
       duplicateOf: { select: { id: true, number: true } },
       duplicates: { select: { id: true, number: true } },
-      inspection: { select: { id: true, report: { select: { id: true } } } },
+      inspection: { select: { id: true, report: { select: { id: true, _count: { select: { versions: true } } } } } },
       appointments: { orderBy: { createdAt: 'asc' }, select: { id: true, startsAt: true, endsAt: true, status: true, createdAt: true, createdById: true, engineer: { select: { name: true } } } },
     },
   })

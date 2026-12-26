@@ -33,7 +33,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const r = await loadRequest((await params).id)
   if (!r) notFound()
   const p = r.property
-  const beforeApproval = BEFORE_APPROVAL.includes(r.status)
+  const beforeApproval = BEFORE_APPROVAL.includes(r.status) && !r.inspection?.report?._count.versions
   const visit = r.appointments.find((a) => a.status === 'active')
   const wrongLength = visit && r.package && r.status === 'scheduled' && (visit.endsAt.getTime() - visit.startsAt.getTime()) / 60_000 !== r.package.durationMin
   return (
