@@ -1,0 +1,227 @@
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ReportSnapshot } from '@/domain/report/types'
+import { canonicalJson } from '@/domain/report/build'
+
+const sent = vi.hoisted(() => ({ events: [] as { type: string; reportVersionId: string }[], flushed: 0 }))
+vi.mock('@/server/messaging/notify', () => ({
+  notify: async (_tx: unknown, e: { type: string; reportVersionId: string }) => { sent.events.push(e); return ['m'] },
+  flushMessages: async () => { sent.flushed++ },
+}))
+import { db, type Tx } from '@/server/db'
+import { hashToken, sha256 } from '@/server/crypto'
+import { extendLink, listReports, reportDetail, revokeLink, sendReport } from '@/server/report/admin'
+import { resendReport } from '@/server/report/deliver'
+import { reportDocx } from '@/server/report/docx'
+import { createReportLink, listShares, openReportLink } from '@/server/report/links'
+import { renderReportPdf } from '@/server/report/pdf-job'
+import { loadPhotos } from '@/server/report/photos'
+import { createShare, revokeShare } from '@/server/report/share'
+import { loadDraft } from '@/server/report/snapshot'
+import { createReportVersion } from '@/server/report/version'
+import { setSetting } from '@/server/settings'
+import { storage } from '@/server/storage'
+import { transition } from '@/server/workflow/transition'
+import { createUser } from '../helpers/factory'
+import { leaks, seedReportInspection } from '../helpers/report-seed'
+
+afterAll(() => db.$disconnect())
+beforeEach(() => { sent.events = []; sent.flushed = 0 })
+type Seed = Awaited<ReturnType<typeof seedReportInspection>>
+const actor = (s: Seed) => ({ id: s.reviewer.id, roles: ['reviewer' as const] })
+const approve = (s: Seed, reason: string | null = null) =>
+  db.$transaction(async (tx: Tx) => {
+    await transition(tx, { requestId: s.request.id, to: 'approved', actor: actor(s) })
+    return createReportVersion(tx, { inspectionId: s.inspectionId, approvedById: s.reviewer.id, reason })
+  })
+const reopen = (s: Seed) => db.$transaction((tx) => transition(tx, { requestId: s.request.id, to: 'in_review', actor: actor(s), note: 'поправка' }))
+const status = async (s: Seed) => (await db.request.findUniqueOrThrow({ where: { id: s.request.id } })).status
+const reportOf = (s: Seed) => db.report.findUniqueOrThrow({ where: { inspectionId: s.inspectionId } })
+const clientToken = async (s: Seed) => (await createReportLink(db, { reportId: (await reportOf(s)).id, kind: 'client' })).url.split('/r/')[1]!
+const file = (name: string, data: Buffer) => { const f = path.join(mkdtempSync(path.join(tmpdir(), 'hc-report-')), name); writeFileSync(f, data); return f }
+const adminUser = async () => ({ ...(await createUser('admin')), roles: ['admin' as const] })
+
+describe('report versions', () => {
+  it('freezes a client-safe snapshot whose hash survives the database', async () => {
+    const s = await seedReportInspection()
+    const { reportVersionId, version } = await approve(s)
+    expect(version).toBe(1)
+    const row = await db.reportVersion.findUniqueOrThrow({ where: { id: reportVersionId } })
+    expect(sha256(canonicalJson(row.snapshot))).toBe(row.snapshotSha)
+    expect(leaks(JSON.stringify(row.snapshot))).toEqual([])
+    const snap = row.snapshot as unknown as ReportSnapshot
+    expect(snap.reviewerName).toBe('Рая Образцова')
+    expect(JSON.stringify(snap)).not.toContain('Клиент Измислен')
+    await expect(db.reportVersion.update({ where: { id: reportVersionId }, data: { reason: 'x' } })).rejects.toThrow()
+    await expect(db.reportVersion.delete({ where: { id: reportVersionId } })).rejects.toThrow()
+    // Later edits do not touch what was approved.
+    await db.inspection.update({ where: { id: s.inspectionId }, data: { summary: 'Друго.' } })
+    expect((await db.reportVersion.findUniqueOrThrow({ where: { id: reportVersionId } })).snapshotSha).toBe(row.snapshotSha)
+  })
+  it('refuses the inspecting engineer, a missing summary, a missing recommendation and a report not under review', async () => {
+    const s = await seedReportInspection()
+    const make = (approvedById = s.reviewer.id) => db.$transaction((tx) => createReportVersion(tx, { inspectionId: s.inspectionId, approvedById, reason: null }))
+    await expect(make(s.engineer.id)).rejects.toMatchObject({ code: 'own_inspection' })
+    await db.inspection.update({ where: { id: s.inspectionId }, data: { summaryConfirmedAt: null } })
+    await expect(make()).rejects.toMatchObject({ code: 'summary_required' })
+    await db.inspection.update({ where: { id: s.inspectionId }, data: { summaryConfirmedAt: new Date() } })
+    await db.finding.updateMany({ where: { inspectionId: s.inspectionId, severity: 'red' }, data: { recommendation: ' ' } })
+    await expect(make()).rejects.toMatchObject({ code: 'recommendation_required' })
+    const early = await seedReportInspection({ status: 'submitted' })
+    await expect(db.$transaction((tx) => createReportVersion(tx, { inspectionId: early.inspectionId, approvedById: early.reviewer.id, reason: null }))).rejects.toMatchObject({ code: 'not_allowed' })
+    expect(await db.report.count({ where: { inspectionId: { in: [s.inspectionId, early.inspectionId] } } })).toBe(0)
+  })
+})
+
+describe('pdf job and sending', () => {
+  it('renders once, sends once, and prints page numbers and no internal data', async () => {
+    const s = await seedReportInspection()
+    const { reportVersionId } = await approve(s)
+    await renderReportPdf(reportVersionId)
+    const row = await db.reportVersion.findUniqueOrThrow({ where: { id: reportVersionId } })
+    const pdf = await storage().get(row.pdfKey!)
+    expect(sha256(pdf)).toBe(row.pdfSha)
+    expect(await status(s)).toBe('sent')
+    expect(sent.events).toEqual([{ type: 'report.ready', reportVersionId }])
+    await renderReportPdf(reportVersionId)
+    expect(sent.events).toHaveLength(1)
+    expect((await db.reportVersion.findUniqueOrThrow({ where: { id: reportVersionId } })).pdfKey).toBe(row.pdfKey)
+
+    const f = file('r.pdf', pdf)
+    const pages = Number(/Pages:\s+(\d+)/.exec(execFileSync('pdfinfo', [f], { encoding: 'utf8' }))![1])
+    const text = execFileSync('pdftotext', ['-layout', f, '-'], { encoding: 'utf8' })
+    const byPage = text.split('\f').slice(0, pages)
+    byPage.forEach((p, i) => {
+      expect(p).toContain(`страница ${i + 1} от ${pages}`)
+      expect(p).toContain(`Доклад ${s.request.number}`)
+      expect(p).toContain('housecheck.bg')
+    })
+    expect(text).toContain('Той не е')
+    expect(text).not.toContain('Спалня 3')
+    expect(leaks(text)).toEqual([])
+    expect(leaks(pdf.toString('latin1'))).toEqual([])
+    expect(execFileSync('pdffonts', [f], { encoding: 'utf8' })).toMatch(/Manrope\S+\s+CID TrueType\s+Identity-H\s+yes/)
+  })
+  it('makes a Word copy without internal data', async () => {
+    const s = await seedReportInspection()
+    await approve(s)
+    const snap = (await db.reportVersion.findFirstOrThrow({ where: { report: { inspectionId: s.inspectionId } } })).snapshot as unknown as ReportSnapshot
+    const f = file('r.docx', await reportDocx(snap, await loadPhotos(snap)))
+    const xml = execFileSync('unzip', ['-p', f, 'word/document.xml', 'docProps/core.xml'], { encoding: 'utf8', maxBuffer: 1e8 })
+    expect(xml).toContain('Нисък парапет')
+    expect(xml).toContain('Той не е конструктивно становище или сертификат.')
+    expect(leaks(xml)).toEqual([])
+  })
+  it('waits for an e-mail, then the admin sends', async () => {
+    const s = await seedReportInspection({ email: null })
+    const { reportVersionId } = await approve(s)
+    await renderReportPdf(reportVersionId)
+    expect(await status(s)).toBe('approved')
+    expect(sent.events).toEqual([])
+    const token = await clientToken(s)
+    expect(await openReportLink(token)).toBeNull()
+    const admin = await adminUser()
+    await expect(sendReport(admin, s.inspectionId, null)).rejects.toMatchObject({ code: 'email_required' })
+    await sendReport(admin, s.inspectionId, 'nov@test.invalid')
+    expect(await status(s)).toBe('sent')
+    expect(sent.events).toHaveLength(1)
+    expect((await openReportLink(token))?.version.version).toBe(1)
+    await expect(sendReport(admin, s.inspectionId, null)).rejects.toMatchObject({ code: 'not_allowed' })
+    await resendReport((await reportOf(s)).id, admin.id)
+    expect(sent.events).toHaveLength(2)
+  })
+  it('a correction is a new version with a reason; the client sees it only after sending', async () => {
+    const s = await seedReportInspection()
+    await renderReportPdf((await approve(s)).reportVersionId)
+    const token = await clientToken(s)
+    await reopen(s)
+    expect((await openReportLink(token))?.version.version).toBe(1)
+    await expect(approve(s)).rejects.toMatchObject({ code: 'reason_required' })
+    expect(await status(s)).toBe('in_review')
+    await db.inspection.update({ where: { id: s.inspectionId }, data: { summary: 'Поправено обобщение.' } })
+    const v2 = await approve(s, 'Поправен размер.')
+    expect(v2.version).toBe(2)
+    expect((await openReportLink(token))?.version.version).toBe(1)
+    await renderReportPdf(v2.reportVersionId)
+    const seen = await openReportLink(token)
+    expect(seen?.version.version).toBe(2)
+    expect(seen?.version.snapshot).toMatchObject({ summary: 'Поправено обобщение.', versionReason: 'Поправен размер.' })
+    const versions = (await reportDetail(s.inspectionId))!.report!.versions
+    expect(versions.map((v) => [v.version, !!v.pdfKey])).toEqual([[2, true], [1, true]])
+  })
+  it('an older version that finishes late is stored but not sent', async () => {
+    const s = await seedReportInspection()
+    const v1 = await approve(s)
+    await reopen(s)
+    const v2 = await approve(s, 'причина')
+    await renderReportPdf(v1.reportVersionId)
+    expect(sent.events).toEqual([])
+    expect(await status(s)).toBe('approved')
+    await renderReportPdf(v2.reportVersionId)
+    expect(sent.events.map((e) => e.reportVersionId)).toEqual([v2.reportVersionId])
+  })
+})
+
+describe('links', () => {
+  it('stores only the hash and gives one answer for wrong, revoked, expired and unsent', async () => {
+    const s = await seedReportInspection()
+    const { reportVersionId } = await approve(s)
+    await setSetting('reportLinkDays', 30)
+    const token = await clientToken(s)
+    await setSetting('reportLinkDays', 365)
+    expect(Buffer.from(token, 'base64url')).toHaveLength(32)
+    const link = await db.reportLink.findUniqueOrThrow({ where: { tokenHash: hashToken(token) } })
+    expect(JSON.stringify(link)).not.toContain(token)
+    expect(Math.round((link.expiresAt!.getTime() - Date.now()) / 86_400_000)).toBe(30)
+    expect(await openReportLink(token)).toBeNull()
+    await renderReportPdf(reportVersionId)
+    const opened = await openReportLink(token)
+    expect(opened?.kind).toBe('client')
+    expect(leaks(JSON.stringify(opened))).toEqual([])
+    expect((await db.reportLink.findUniqueOrThrow({ where: { id: link.id } })).openedAt).not.toBeNull()
+
+    for (const bad of ['', 'x', `${token.slice(0, 42)}${token.endsWith('A') ? 'Q' : 'A'}`, `${token}A`, link.tokenHash]) expect(await openReportLink(bad)).toBeNull()
+    await db.reportLink.update({ where: { id: link.id }, data: { expiresAt: new Date(Date.now() - 1000) } })
+    expect(await openReportLink(token)).toBeNull()
+    const admin = await adminUser()
+    await extendLink(admin.id, link.id)
+    expect(await openReportLink(token)).not.toBeNull()
+    await revokeLink(admin.id, link.id)
+    expect(await openReportLink(token)).toBeNull()
+    await expect(extendLink(admin.id, link.id)).rejects.toMatchObject({ status: 404 })
+  })
+  it('only the client shares and withdraws; a share link cannot make, see or stop links', async () => {
+    const [s, other] = [await seedReportInspection(), await seedReportInspection()]
+    for (const x of [s, other]) await renderReportPdf((await approve(x)).reportVersionId)
+    const token = await clientToken(s)
+    const share = await createShare(token, '  брокер ')
+    const shareToken = share.url.split('/r/')[1]!
+    expect(shareToken).not.toBe(token)
+    expect((await openReportLink(shareToken))?.kind).toBe('share')
+    await expect(createShare(shareToken, 'x')).rejects.toMatchObject({ status: 404 })
+    await expect(revokeShare(shareToken, share.linkId)).rejects.toMatchObject({ status: 404 })
+    const own = await db.reportLink.findUniqueOrThrow({ where: { tokenHash: hashToken(token) } })
+    await expect(revokeShare(token, own.id)).rejects.toMatchObject({ status: 404 })
+    await expect(revokeShare(await clientToken(other), share.linkId)).rejects.toMatchObject({ status: 404 })
+    expect((await listShares(own.reportId)).map((l) => l.label)).toEqual(['брокер'])
+    await revokeShare(token, share.linkId)
+    expect(await openReportLink(shareToken)).toBeNull()
+    expect(await openReportLink(token)).not.toBeNull()
+  })
+})
+
+describe('staff lists', () => {
+  it('draft shows the next version and never leaks; overdue lights up', async () => {
+    const late = await seedReportInspection({ status: 'submitted', startedAt: new Date(Date.now() - 5 * 86_400_000) })
+    const fresh = await seedReportInspection({ status: 'submitted', startedAt: new Date() })
+    const draft = await loadDraft(late.inspectionId)
+    expect(draft.version).toBe(1)
+    expect(leaks(JSON.stringify(draft))).toEqual([])
+    const rows = await listReports('review')
+    expect(rows.find((r) => r.inspectionId === late.inspectionId)?.overdue).toBe(true)
+    expect(rows.find((r) => r.inspectionId === fresh.inspectionId)?.overdue).toBe(false)
+  })
+})
