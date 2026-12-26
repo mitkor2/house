@@ -14,7 +14,7 @@ export const ACTION_LABEL: Record<string, string> = {
   'recommendation.create': 'Нова препоръка', 'recommendation.update': 'Промяна на препоръка', 'recommendation.delete': 'Изтрита препоръка',
   'checklist.draft_create': 'Нова чернова', 'checklist.draft_discard': 'Изтрита чернова', 'checklist.publish': 'Публикувана версия', 'checklist.approve': 'Одобрение', 'checklist.item': 'Промяна на въпрос',
   'checklist.section': 'Промяна на раздел', 'checklist.add': 'Нов въпрос', 'checklist.rule': 'Промяна на правило',
-  'request.details': 'Уточнени данни', 'request.internal': 'Промяна на вътрешни данни', 'request.price_applied': 'Нова цена', 'request.keep_calling': 'Решение: продължаваме с обажданията',
+  'request.details': 'Уточнени данни', 'request.internal': 'Промяна на вътрешни данни', 'request.price_applied': 'Нова цена', 'request.price_agreed': 'Договорена цена', 'request.keep_calling': 'Решение: продължаваме с обажданията',
   'appointment.confirmed': 'Потвърден час', 'appointment.moved': 'Преместен час', 'client.update': 'Промяна на клиент',
   'inspection.open': 'Отворен оглед', 'photo.remove': 'Изтрита снимка', 'photo.original': 'Отворен оригинал на снимка',
   'finding.create': 'Нова констатация', 'finding.edit': 'Промяна на констатация', 'finding.dismiss': 'Отхвърлена констатация', 'finding.restore': 'Върната констатация',

@@ -6,7 +6,7 @@ import type { RoleName } from '@/generated/prisma/client'
 import { hashToken, newToken } from '@/server/crypto'
 import { db } from '@/server/db'
 import { cancelRequest, recordCall, resumeCalling, returnToCalling } from '@/server/requests/calls'
-import { applyPrice, updateDetails, updateInternal } from '@/server/requests/update'
+import { applyPrice, setManualPrice, updateDetails, updateInternal } from '@/server/requests/update'
 import { createRequest, createUser } from '../helpers/factory'
 
 const jar = vi.hoisted(() => ({ token: undefined as string | undefined }))
@@ -28,6 +28,7 @@ const every: Record<keyof typeof actions, (id: string) => Promise<{ ok: boolean;
   saveDetailsAction: (requestId) => actions.saveDetailsAction(requestId, { hasGas: true }),
   saveInternalAction: (requestId) => actions.saveInternalAction(requestId, { engineerFee: '1' }),
   applyPriceAction: (requestId) => actions.applyPriceAction(requestId, null),
+  setManualPriceAction: (requestId) => actions.setManualPriceAction(requestId, '250', null),
   closeRequestAction: (id) => actions.closeRequestAction(id),
 }
 
@@ -49,7 +50,7 @@ describe('admin only', () => {
     const reason = 'x'
     for (const run of [
       () => recordCall({ requestId, attemptId: randomUUID(), outcome: 'talked', actor }), () => cancelRequest({ requestId, reason, actor }), () => returnToCalling({ requestId, reason, actor }),
-      () => resumeCalling({ requestId, actor }), () => updateDetails({ requestId, input: {}, actor }), () => updateInternal({ requestId, input: {}, actor }), () => applyPrice({ requestId, expectedGrossCents: null, actor }),
+      () => resumeCalling({ requestId, actor }), () => updateDetails({ requestId, input: {}, actor }), () => updateInternal({ requestId, input: {}, actor }), () => applyPrice({ requestId, expectedGrossCents: null, actor }), () => setManualPrice({ requestId, price: '250', expectedGrossCents: null, actor }),
     ]) await expect(run()).rejects.toMatchObject({ status: 403 })
   })
   it('works for an admin and polls ids only', async () => {

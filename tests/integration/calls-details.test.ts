@@ -5,7 +5,7 @@ import { db } from '@/server/db'
 import { loadRequest } from '@/server/requests/detail'
 import { filtersSchema, listRequests } from '@/server/requests/list'
 import { loadToday } from '@/server/requests/today'
-import { applyPrice, priceState, updateDetails, updateInternal } from '@/server/requests/update'
+import { applyPrice, priceState, setManualPrice, updateDetails, updateInternal } from '@/server/requests/update'
 import { seedBase } from '@/server/seed/base'
 import { createRequest, createUser } from '../helpers/factory'
 
@@ -44,6 +44,33 @@ describe('price snapshot', () => {
     expect(await load(id)).toMatchObject({ packageId: packages.full, grossCents: 18_000 })
     await applyPrice({ requestId: id, expectedGrossCents: null, actor: admin })
     expect(await load(id)).toMatchObject({ netCents: null, vatRateBp: null, grossCents: null })
+  })
+  it('takes the price agreed by phone when the package has none', async () => {
+    const { id } = await createRequest()
+    await db.request.update({ where: { id }, data: { packageId: packages.full } })
+    await updateDetails({ requestId: id, input: { area: '' }, actor: admin })
+    // No rule to calculate from, so the missing area does not matter.
+    expect(await priceState(id)).toMatchObject({ agreed: null, missing: null, canSetManual: true, canApply: false })
+    for (const price of ['', '0', '-5', 'много', '100001']) await expect(setManualPrice({ requestId: id, price, expectedGrossCents: null, actor: admin }), price).rejects.toThrow()
+    await setManualPrice({ requestId: id, price: '250', expectedGrossCents: null, actor: admin })
+    expect(await load(id)).toMatchObject({ netCents: 20_833, vatRateBp: 2000, grossCents: 25_000, priceManual: true })
+    expect(await priceState(id)).toMatchObject({ manual: true, canSetManual: true, canApply: false })
+    await expect(setManualPrice({ requestId: id, price: '300', expectedGrossCents: null, actor: admin })).rejects.toMatchObject({ code: 'price_changed' })
+    expect((await loadRequest(id))!.history.map((h) => h.title)).toContain('Договорена цена: 250 € (преди по запитване)')
+
+    // Another package without a price: the amount stays, but has to be confirmed again.
+    await updateDetails({ requestId: id, input: { packageId: packages.basic }, actor: admin })
+    expect(await priceState(id)).toMatchObject({ agreed: { grossCents: 25_000 }, manual: false, canSetManual: true, canApply: true })
+    // A package with a price: only the calculated one.
+    await updateDetails({ requestId: id, input: { packageId: packages.detailed, area: '100' }, actor: admin })
+    await expect(setManualPrice({ requestId: id, price: '1', expectedGrossCents: 25_000, actor: admin })).rejects.toMatchObject({ status: 409 })
+    await applyPrice({ requestId: id, expectedGrossCents: 18_000, actor: admin })
+    expect(await load(id)).toMatchObject({ grossCents: 18_000, priceManual: false })
+  })
+  it('an agreed price is closed after approval', async () => {
+    const { id } = await createRequest()
+    await db.request.update({ where: { id }, data: { packageId: packages.full, status: 'sent' } })
+    await expect(setManualPrice({ requestId: id, price: '250', expectedGrossCents: null, actor: admin })).rejects.toMatchObject({ status: 409 })
   })
   it('missing details never offer to erase a price', async () => {
     const id = await priced()

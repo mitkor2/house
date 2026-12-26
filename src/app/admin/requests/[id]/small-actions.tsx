@@ -2,7 +2,7 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { Button, Field, inputClass, Notice } from '@/components/ui'
-import { applyPriceAction, cancelRequestAction, closeRequestAction, returnToCallingAction } from './actions'
+import { applyPriceAction, cancelRequestAction, closeRequestAction, returnToCallingAction, setManualPriceAction } from './actions'
 import { OFFLINE } from './call-panel'
 
 export function CopyButton({ text }: { text: string }) {
@@ -49,6 +49,20 @@ export function ApplyPrice({ requestId, grossCents, label }: { requestId: string
       <Button variant="secondary" disabled={busy} onClick={() => act(() => applyPriceAction(requestId, grossCents))}>{label}</Button>
       {error && <Notice tone="error">{error}</Notice>}
     </div>
+  )
+}
+
+/** For a package without a price: what was agreed with the client on the phone. */
+export function ManualPrice({ requestId, agreedCents, initial }: { requestId: string; agreedCents: number | null; initial: string }) {
+  const [price, setPrice] = useState(initial)
+  const { busy, error, act } = useAct()
+  return (
+    <form className="mt-4 space-y-3" onSubmit={(e) => { e.preventDefault(); void act(() => setManualPriceAction(requestId, price, agreedCents)) }}>
+      <Field id="manual-price" label="Договорена цена с ДДС, €" hint="Клиентът я вижда на страницата на заявката си." error={error ?? undefined}>
+        <input id="manual-price" inputMode="decimal" autoComplete="off" required maxLength={20} value={price} onChange={(e) => setPrice(e.target.value)} aria-invalid={!!error} aria-describedby="manual-price-d" className={inputClass} />
+      </Field>
+      <Button type="submit" variant="secondary" disabled={busy || !price.trim() || price === initial}>Запиши цената</Button>
+    </form>
   )
 }
 

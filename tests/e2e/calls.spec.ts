@@ -97,6 +97,33 @@ test('the call screen works on a phone', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Не вдига' })).toHaveCount(0)
 })
 
+test('a price agreed by phone for a package without one', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const { id } = await addRequest('Измислен Клиент')
+  await db.query(`UPDATE requests SET net_cents = NULL, vat_rate_bp = NULL, gross_cents = NULL, package_id = (SELECT id FROM packages WHERE level = 'full') WHERE id = $1`, [id])
+  await db.query('UPDATE users SET totp_enabled_at = NULL, totp_secret_enc = NULL, totp_last_step = NULL WHERE id = $1', [adminId])
+  await signIn(page, email)
+  await page.goto(`/admin/requests/${id}`)
+  const price = page.getByLabel('Договорена цена с ДДС, €')
+  const save = page.getByRole('button', { name: 'Запиши цената' })
+  await price.fill('много')
+  await save.click()
+  await expect(page.getByText('Напишете цена в евро, например 250 или 250,50.')).toBeVisible()
+  await price.fill('250,50')
+  await save.click()
+  await expect(page.getByText('250,50 €', { exact: true })).toBeVisible()
+  await expect(page.getByText('Договорена по телефона.')).toBeVisible()
+  await expect(page.getByText('Договорена цена: 250,50 € (преди по запитване)')).toBeVisible()
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/price-ok.png`, fullPage: true })
+  // Another package without a price asks for it again
+  await page.getByRole('group', { name: 'Предпочитан пакет' }).getByRole('button', { name: 'Основна' }).click()
+  await expect(page.getByText(/за него няма обявена цена/)).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  const axe = await new AxeBuilder({ page }).analyze()
+  expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([])
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/price-again.png`, fullPage: true })
+})
+
 test('a new request appears within a minute without reloading', async ({ page }) => {
   await page.goto('/admin')
   await expect(page).toHaveURL(/\/login$/)
