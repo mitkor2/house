@@ -102,7 +102,7 @@ export function ChoiceField<V extends string | boolean>({ label, options, initia
           <button
             key={String(v)} type="button" aria-pressed={f.value === v}
             onClick={() => { const next = f.value === v && !required ? null : v; f.setValue(next); void f.commit(next) }}
-            className={cx('min-h-12 min-w-16 grow rounded-md border px-3 font-semibold sm:grow-0', f.value === v ? 'border-navy bg-navy text-white' : 'border-[#8a93a0] bg-white text-navy', 'disabled:opacity-60')}
+            className={cx('min-h-12 min-w-16 grow rounded-md border px-3 font-semibold sm:grow-0', f.value === v ? 'border-navy bg-navy text-white' : 'border-control bg-white text-navy', 'disabled:opacity-60')}
           >{text}</button>
         ))}
       </div>

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { z } from 'zod'
-import { Badge, Card, cx, Notice } from '@/components/ui'
+import { BackLink, Badge, Card, cx, Notice } from '@/components/ui'
 import { approvals, diffChecklists, groups } from '@/domain/checklist/edit'
 import { parseChecklist } from '@/domain/checklist/schema'
 import type { Checklist, Item } from '@/domain/checklist/types'
@@ -38,7 +38,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const base = `/admin/settings/checklist/${v.id}`
   return (
     <div className="space-y-6">
-      <Link href="/admin/settings/checklist" className="inline-flex min-h-12 items-center text-navy underline underline-offset-4">Към всички версии</Link>
+      <BackLink href="/admin/settings/checklist">Към всички версии</BackLink>
       <h1 className="text-2xl sm:text-3xl">{draft ? 'Чернова на въпросника' : `Версия ${v.version}: ${v.label}`}</h1>
       {draft ? <Notice>Промените се записват веднага в черновата. Огледите ги виждат след публикуване.</Notice> : <Notice>Публикувана версия, само за преглед.</Notice>}
       <nav aria-label="Части на въпросника" className="flex gap-1 overflow-x-auto border-b border-line">
@@ -58,7 +58,7 @@ function Approve({ c, versionId, draft }: P) {
   return (
     <>
       <p>Добавени са извън чек-листа на екипа. Не се ползват в оглед, докато инженер не ги прегледа и не ги включите тук.</p>
-      <ul className="rounded-card border border-line bg-white">
+      <ul className="rounded-card border border-line bg-white shadow-card">
         {list.map((a) => (
           <li key={`${a.kind}:${a.key}:${a.field}`} className="flex flex-col gap-2 border-b border-line px-5 py-4 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
             <div><p className="font-semibold text-navy">{a.title}</p><p className="text-sm">{a.where}{a.note && `. ${a.note}`}</p></div>
@@ -81,7 +81,7 @@ function Questions({ c, versionId, draft, base, group }: P & { base: string; gro
       <div key={g.id} className="min-w-0 space-y-5">
         <h2 className="text-xl">{g.title}</h2>
         {g.section && draft && (
-          <details className="rounded-card border border-line bg-white px-5">
+          <details className="rounded-card border border-line bg-white shadow-card px-5">
             <summary className="flex gap-4 after:ml-auto after:shrink-0 after:text-2xl after:font-normal after:text-sand-dark after:content-['+'] min-h-12 items-center font-semibold text-navy">Настройки на раздела</summary>
             <ActionForm action={editSectionAction.bind(null, versionId, g.section.key)} className="pb-5">
               <TextField name="title" label="Заглавие" defaultValue={g.section.title} />
@@ -90,7 +90,7 @@ function Questions({ c, versionId, draft, base, group }: P & { base: string; gro
             </ActionForm>
           </details>
         )}
-        <ul className="rounded-card border border-line bg-white">
+        <ul className="rounded-card border border-line bg-white shadow-card">
           {g.items.map((i) => {
             const about = [TYPE[i.type], i.minPackage && LEVELS.find(([k]) => k === i.minPackage)?.[1], i.type === 'check' && (i.onNo === 'finding' ? `„Не“ прави констатация, ${SEVERITY_LABEL[i.severity ?? 'yellow'].toLowerCase()}` : '„Не“ само се отбелязва'), i.showIf && 'при условие'].filter(Boolean).join('. ')
             const state = i.enabled === false ? 'Изключен' : (i.proposed || i.draft) && !i.approved ? 'За одобрение' : null
@@ -169,7 +169,7 @@ async function Publish({ c, versionId, label }: { c: Checklist; versionId: strin
     <>
       <h2 className="text-lg">Какво се променя: {diff.length}</h2>
       {diff.length === 0 ? <p>Черновата е същата като публикуваната версия.</p> : (
-        <ul className="rounded-card border border-line bg-white">{diff.map((d, i) => <li key={i} className="border-b border-line px-5 py-3 last:border-b-0"><span className="font-semibold text-navy">{d.title}</span> <span className="text-sm">({d.where}): {d.what.join(', ')}</span></li>)}</ul>
+        <ul className="rounded-card border border-line bg-white shadow-card">{diff.map((d, i) => <li key={i} className="border-b border-line px-5 py-3 last:border-b-0"><span className="font-semibold text-navy">{d.title}</span> <span className="text-sm">({d.where}): {d.what.join(', ')}</span></li>)}</ul>
       )}
       {diff.length > 0 && (
         <Card>

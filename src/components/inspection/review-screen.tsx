@@ -4,7 +4,7 @@ import type { MissingItem } from '@/domain/checklist/completeness'
 import type { VisibleScope } from '@/domain/checklist/visibility'
 import type { Draft } from './ctx'
 import { useCtx } from './ctx'
-import { Icon } from './icons'
+import { Icon } from '@/components/icons'
 import { scopeHash } from './route'
 
 /** Everything here is computed on the device, so it works without a connection. */

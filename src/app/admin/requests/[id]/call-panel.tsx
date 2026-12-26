@@ -61,7 +61,7 @@ export function CallPanel({ requestId, noAnswerCount, needsDecision }: { request
     setOpen(open === 'call_later' ? null : 'call_later')
   }
   const chip = (label: string, active: boolean, onClick: () => void) => (
-    <button key={label} type="button" aria-pressed={active} onClick={onClick} className={cx('min-h-12 rounded-md border px-4 font-semibold', active ? 'border-navy bg-navy text-white' : 'border-[#8a93a0] bg-white text-navy')}>{label}</button>
+    <button key={label} type="button" aria-pressed={active} onClick={onClick} className={cx('min-h-12 rounded-md border px-4 font-semibold', active ? 'border-navy bg-navy text-white' : 'border-control bg-white text-navy')}>{label}</button>
   )
   const later: [string, () => { date: string; time: string }][] = [
     ['След 1 час', () => sofiaIn(60)], ['След 3 часа', () => sofiaIn(180)], ['Утре в 10:00', () => ({ date: sofiaIn(24 * 60).date, time: '10:00' })],

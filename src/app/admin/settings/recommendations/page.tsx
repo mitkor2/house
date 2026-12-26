@@ -42,8 +42,8 @@ export default async function Page() {
     <div className="space-y-6">
       <h1 className="text-2xl sm:text-3xl">Препоръки</h1>
       <p>Готови текстове, които се предлагат към констатациите. Инженерът и проверяващият ги редактират за всеки оглед.</p>
-      {rows.length === 0 ? <p className="rounded-card border border-line bg-white p-5">Още няма готови препоръки.</p> : (
-        <div className="rounded-card border border-line bg-white">
+      {rows.length === 0 ? <p className="rounded-card border border-line bg-white shadow-card p-5">Още няма готови препоръки.</p> : (
+        <div className="rounded-card border border-line bg-white shadow-card">
           {rows.map((r) => (
             <details key={r.id} className="border-b border-line px-5 last:border-b-0">
               <summary className="flex gap-4 after:ml-auto after:shrink-0 after:text-2xl after:font-normal after:text-sand-dark after:content-['+'] min-h-14 items-center py-3"><span><span className="block font-semibold text-navy">{r.title}</span><span className="text-sm">{name.get(r.matchKey ?? '') ?? r.matchKey}</span></span>{!r.active && <Badge>Спряна</Badge>}</summary>

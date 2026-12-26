@@ -3,7 +3,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { SchedulePicker } from '@/components/schedule-picker'
 import { StaffShell } from '@/components/staff-shell'
-import { ButtonLink, buttonClass, Card, Notice } from '@/components/ui'
+import { Icon } from '@/components/icons'
+import { BackLink, ButtonLink, buttonClass, Card, Notice, StatusBadge } from '@/components/ui'
 import { ACCESS_LABEL, CONSTRUCTION_LABEL, CONTACT_ROLE_LABEL, PROPERTY_LABEL, STAGE_LABEL, STATUS_LABEL } from '@/domain/labels'
 import { formatPhone } from '@/domain/phone'
 import { BEFORE_APPROVAL, BEFORE_VISIT, parseSlots, slotLabel } from '@/domain/requests'
@@ -11,7 +12,7 @@ import { formatDate, formatDateTime, sofiaToday, toSofia } from '@/domain/time'
 import { formatArea, formatScaled } from '@/domain/units'
 import { requirePage } from '@/server/auth/session'
 import { loadRequest, type RequestDetail } from '@/server/requests/detail'
-import { priceText, StatusBadge } from '../ui'
+import { priceText } from '../ui'
 import { CallPanel } from './call-panel'
 import { DetailsForm, InternalForm } from './details-form'
 import { ApplyPrice, CloseRequest, CopyButton, ManualPrice, ReasonForm } from './small-actions'
@@ -38,17 +39,17 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const wrongLength = visit && r.package && r.status === 'scheduled' && (visit.endsAt.getTime() - visit.startsAt.getTime()) / 60_000 !== r.package.durationMin
   return (
     <StaffShell user={user} wide>
-      <Link href="/admin/requests" className="-mt-3 inline-flex min-h-12 items-center text-navy underline underline-offset-4">Към всички заявки</Link>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_26rem]">
+      <BackLink href="/admin/requests">Към всички заявки</BackLink>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="min-w-0 space-y-6">
           <Card className="space-y-4">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <StatusBadge status={r.status} />
               <span>{r.number}, подадена {formatDateTime(r.createdAt)}</span>
             </div>
-            <h1 className="text-3xl [overflow-wrap:anywhere] sm:text-4xl">{r.client.name}</h1>
+            <h1 className="text-3xl [overflow-wrap:anywhere]">{r.client.name}</h1>
             {!r.erased && <div className="flex flex-wrap items-center gap-3">
-              <a href={`tel:${r.client.phone}`} className={buttonClass('primary', 'min-h-16 w-full text-2xl whitespace-nowrap sm:w-auto sm:px-8 sm:text-3xl')}>{formatPhone(r.client.phone)}</a>
+              <a href={`tel:${r.client.phone}`} className={buttonClass('primary', 'min-h-14 w-full text-2xl whitespace-nowrap sm:w-auto sm:px-7')}><Icon name="phone" className="size-6" />{formatPhone(r.client.phone)}</a>
               <CopyButton text={r.client.phone} />
             </div>}
             <CallHint r={r} />
@@ -105,9 +106,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           )}
           <Card className="space-y-4">
             <h2 className="text-xl">История</h2>
-            <ol className="space-y-4 border-l border-line pl-4">
+            <ol className="ml-1.5 space-y-4 border-l-2 border-line pl-5">
               {r.history.map((h) => (
-                <li key={h.key} className="[overflow-wrap:anywhere]">
+                <li key={h.key} className="relative [overflow-wrap:anywhere] before:absolute before:-left-[1.7rem] before:top-1.5 before:size-3 before:rounded-full before:border-2 before:border-white before:bg-sand">
                   <p className="font-semibold text-navy">{h.title}</p>
                   {h.note && <p>{h.note}</p>}
                   <p className="text-sm">{formatDateTime(h.at)}{h.who && `, ${h.who}`}</p>
@@ -153,20 +154,20 @@ function Facts({ r }: { r: RequestDetail }) {
         {missing && !agreed && <p className="text-sm">{missing === 'package' ? 'Изберете пакет, за да се изчисли.' : 'Попълнете площта, за да се изчисли.'}</p>}
         {manual && <p className="text-sm">Договорена по телефона.</p>}
         {canApply && agreed && !current ? (
-          <div className="mt-3 space-y-3 border-l-4 border-sev-yellow bg-[#fdf6e3] px-4 py-3 text-navy">
+          <div className="mt-3 space-y-3 rounded-lg border border-sev-yellow bg-yellow-soft px-4 py-3 text-navy">
             <p>Пакетът или имотът е променен и за него няма обявена цена. Запишете договорената цена или върнете „По запитване“.</p>
             <ApplyPrice requestId={r.id} grossCents={null} label="Приложи „По запитване“" />
           </div>
         ) : canApply && (
-          <div className="mt-3 space-y-3 border-l-4 border-sev-yellow bg-[#fdf6e3] px-4 py-3 text-navy">
+          <div className="mt-3 space-y-3 rounded-lg border border-sev-yellow bg-yellow-soft px-4 py-3 text-navy">
             <p>По сегашните данни и цени: <strong>{current ? priceText(current.grossCents) : 'по запитване'}</strong>. Цената в заявката не е променена.</p>
             <ApplyPrice requestId={r.id} grossCents={current?.grossCents ?? null} label={current ? `Приложи ${priceText(current.grossCents)}` : 'Приложи „По запитване“'} />
           </div>
         )}
         {canSetManual && <ManualPrice key={`${agreed?.grossCents}-${manual}`} requestId={r.id} agreedCents={agreed?.grossCents ?? null} initial={manual ? formatScaled(agreed!.grossCents, 2, agreed!.grossCents % 100 ? 2 : 0) : ''} />}
       </div>
-      <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-        {rows.map(([k, v]) => <div key={k}><dt className="text-sm">{k}</dt><dd className="font-semibold text-navy [overflow-wrap:anywhere]">{v}</dd></div>)}
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-t border-line pt-5 lg:grid-cols-3">
+        {rows.map(([k, v]) => <div key={k} className={k === 'Имот' ? 'max-lg:col-span-2' : undefined}><dt className="text-sm">{k}</dt><dd className="font-semibold text-navy [overflow-wrap:anywhere]">{v}</dd></div>)}
       </dl>
       {r.clientNote && <div><p className="text-sm">Бележка от клиента</p><p className="whitespace-pre-line text-navy [overflow-wrap:anywhere]">{r.clientNote}</p></div>}
       {listing && <a href={listing} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center font-semibold text-navy underline underline-offset-4">Обявата на имота</a>}

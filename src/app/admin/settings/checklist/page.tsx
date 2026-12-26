@@ -31,7 +31,7 @@ export default async function Page() {
       </Card>
       {(waiting > 0 || rules > 0) && <Notice tone="warn">Сега в употреба: {waiting} неща чакат одобрение, {rules} норми чакат потвърждение от инженер.</Notice>}
       <h2 className="text-lg">Версии</h2>
-      <ul className="overflow-hidden rounded-card border border-line bg-white">
+      <ul className="overflow-hidden rounded-card border border-line bg-white shadow-card">
         {versions.map((v) => (
           <li key={v.id} className="border-b border-line last:border-b-0">
             <Link href={`/admin/settings/checklist/${v.id}`} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 hover:bg-warm">

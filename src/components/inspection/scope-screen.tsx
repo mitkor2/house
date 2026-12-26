@@ -5,7 +5,7 @@ import type { MissingItem } from '@/domain/checklist/completeness'
 import type { Item } from '@/domain/checklist/types'
 import type { VisibleScope } from '@/domain/checklist/visibility'
 import { useCtx } from './ctx'
-import { Icon } from './icons'
+import { Icon } from '@/components/icons'
 import { Question } from './question'
 import { BottomBar } from './room-list'
 import { scopeHash } from './route'
@@ -65,7 +65,7 @@ export function ScopeScreen({ scope, next, question, open }: { scope: VisibleSco
 function HiddenItems({ scope, items }: { scope: string; items: Item[] }) {
   const { update, readOnly } = useCtx()
   return (
-    <details className="rounded-card border border-dashed border-[#8a93a0] px-4">
+    <details className="rounded-card border border-dashed border-control px-4">
       <summary className="min-h-12 py-3 text-sm font-semibold text-navy">Неприложими ({items.length})</summary>
       <ul className="divide-y divide-line pb-2">
         {items.map((i) => (

@@ -1,9 +1,8 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { DateTime } from 'luxon'
 import { z } from 'zod'
 import { StaffShell } from '@/components/staff-shell'
-import { Button, Card, cx, Field, inputClass, Notice } from '@/components/ui'
+import { Button, Card, Field, inputClass, Notice, PageHead, Segmented } from '@/components/ui'
 import { formatDate, sofiaDay, sofiaToday, toSofia, ZONE } from '@/domain/time'
 import { formatEuro } from '@/domain/units'
 import { requirePage } from '@/server/auth/session'
@@ -34,17 +33,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     <StaffShell user={user} wide>
       <div className="space-y-8">
         <div className="space-y-4">
-          <h1 className="text-2xl sm:text-3xl">Отчет</h1>
-          <nav aria-label="Период" className="flex flex-wrap gap-2">
-            {presets.map(([label, a, b]) => {
-              const on = a.toISODate() === from && b.toISODate() === to
-              return <Link key={label} href={`/admin/stats?from=${a.toISODate()}&to=${b.toISODate()}`} aria-current={on ? 'true' : undefined} className={cx('inline-flex min-h-12 items-center rounded-md border px-4 font-semibold', on ? 'border-navy bg-navy text-white' : 'border-[#8a93a0] bg-white text-navy hover:bg-warm')}>{label}</Link>
-            })}
-          </nav>
-          <form className="grid gap-3 sm:flex sm:items-end">
+          <PageHead title="Отчет" />
+          <Segmented label="Период" current="true" items={presets.map(([label, a, b]) => ({ href: `/admin/stats?from=${a.toISODate()}&to=${b.toISODate()}`, label, on: a.toISODate() === from && b.toISODate() === to }))} />
+          <form className="grid grid-cols-2 gap-3 sm:flex sm:items-end">
             <Field id="from" label="От"><input key={from} id="from" name="from" type="date" defaultValue={from} className={inputClass} /></Field>
             <Field id="to" label="До"><input key={to} id="to" name="to" type="date" defaultValue={to} className={inputClass} /></Field>
-            <Button type="submit" variant="secondary" className="mb-1.5">Покажи</Button>
+            <Button type="submit" variant="secondary" className="col-span-2 sm:mb-1.5">Покажи</Button>
           </form>
           <p>Числата са за заявките, подадени от {formatDate(start)} до {formatDate(sofiaDay(to).start)}, и докъде са стигнали досега.</p>
         </div>
@@ -84,7 +78,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               </dl>
               {(money.withoutPrice > 0 || money.withoutFee > 0) && <Notice tone="warn">Сумите не са пълни. {money.withoutPrice > 0 && `Огледи без цена: ${money.withoutPrice}. `}{money.withoutFee > 0 && `Огледи без възнаграждение: ${money.withoutFee}.`}</Notice>}
               {money.engineers.length > 0 && (
-                <div className="overflow-x-auto rounded-card border border-line bg-white">
+                <div className="overflow-x-auto rounded-card border border-line bg-white shadow-card">
                   <table className="w-full text-left">
                     <caption className="sr-only">Огледи и възнаграждения по инженер</caption>
                     <thead className="text-navy"><tr className="border-b border-line"><th scope="col" className="p-3">Инженер</th><th scope="col" className="p-3 text-right">Огледи</th><th scope="col" className="p-3 text-right">Възнаграждение</th></tr></thead>
@@ -103,7 +97,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 /** A real table: the bar is decoration, every value is printed. */
 function BarTable({ caption, head, rows, max }: { caption: string; head: string[]; rows: { label: string; n: number; extra?: string[] }[]; max: number }) {
   return (
-    <div className="rounded-card border border-line bg-white">
+    <div className="rounded-card border border-line bg-white shadow-card">
       <table className="w-full table-fixed text-left">
         <caption className="sr-only">{caption}</caption>
         <thead className="text-navy">
@@ -117,7 +111,7 @@ function BarTable({ caption, head, rows, max }: { caption: string; head: string[
           {rows.map((r) => (
             <tr key={r.label} className="border-b border-line last:border-0">
               <th scope="row" className="break-words p-3 font-normal">{r.label}</th>
-              <td aria-hidden className="hidden py-3 sm:table-cell"><div className="h-4 rounded-r bg-navy" style={{ width: `${max ? (r.n / max) * 100 : 0}%` }} /></td>
+              <td aria-hidden className="hidden py-3 sm:table-cell"><div className="h-3 rounded-full bg-page"><div className="h-3 rounded-full bg-navy" style={{ width: `${max ? (r.n / max) * 100 : 0}%` }} /></div></td>
               <td className="p-3 text-right font-bold tabular-nums text-navy">{r.n}</td>
               {r.extra?.map((x, i) => <td key={i} className="p-3 text-right tabular-nums">{x}</td>)}
             </tr>

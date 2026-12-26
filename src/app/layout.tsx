@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: 'Независим технически оглед на жилище преди покупка.',
   icons: { icon: '/icons/icon-192.png' },
 }
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#0B2239' }
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#0B2239' }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

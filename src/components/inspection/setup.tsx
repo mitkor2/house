@@ -5,7 +5,7 @@ import type { InspectionContext, Room } from '@/domain/checklist/types'
 import { activeKinds, generateRooms, initialSetup, MAX_PER_KIND, roomKindName } from '@/domain/checklist/rooms'
 import { CONSTRUCTION_LABEL, PROPERTY_LABEL, STAGE_LABEL } from '@/domain/labels'
 import { useCtx } from './ctx'
-import { Icon } from './icons'
+import { Icon } from '@/components/icons'
 import { Options } from './inputs'
 import { PlanCard } from './plan'
 

@@ -12,7 +12,7 @@ export default function Page() {
     <div className="mx-auto max-w-3xl px-4 py-12">
       <h1 className="text-3xl sm:text-4xl">Примерен доклад</h1>
       <div className="mt-5"><Notice>Това е пример. Имотът и констатациите са измислени. В истинския доклад до всяка констатация стоят снимки от имота.</Notice></div>
-      <div className="mt-8 rounded-card border border-line">
+      <div className="mt-8 overflow-hidden rounded-2xl border border-line bg-white shadow-lift">
         <Ruler />
         <div className="space-y-10 p-5 sm:p-9">
           <div>

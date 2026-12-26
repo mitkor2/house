@@ -3,7 +3,7 @@ import { useId, type ReactNode } from 'react'
 import { cx, inputClass } from '@/components/ui'
 import { formatInput, parseInput, UNIT_LABEL, type InputUnit } from '@/domain/checklist/number-input'
 import { useCtx } from './ctx'
-import { Icon } from './icons'
+import { Icon } from '@/components/icons'
 
 /** Accepts comma and dot. Unreadable text stays on screen with an error until it is corrected. */
 export function NumberInput({ id, label, name, value, unit, onChange, compact, hideLabel, disabled }: {
@@ -81,7 +81,7 @@ export function Options<T extends string>({ options, selected, onPick, labelledB
             key={o.value} type="button" aria-pressed={on} disabled={disabled} onClick={() => onPick(o.value)}
             className={cx(
               'flex min-h-13 items-center justify-center gap-1.5 rounded-md border px-2 py-2 text-center font-semibold leading-tight transition [overflow-wrap:anywhere] disabled:opacity-60',
-              on ? (o.tone ?? 'border-navy bg-navy text-white') : 'border-[#8a93a0] bg-white text-navy hover:bg-warm',
+              on ? (o.tone ?? 'border-navy bg-navy text-white') : 'border-control bg-white text-navy hover:bg-warm',
             )}
           >
             {on && <Icon name="check" className="size-4" />}{o.label}

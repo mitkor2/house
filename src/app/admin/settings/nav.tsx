@@ -17,7 +17,7 @@ export function SettingsNav() {
     <nav ref={nav} aria-label="Настройки" className="mb-6 flex gap-1 overflow-x-auto border-b border-line pb-2 lg:mb-0 lg:block lg:border-b-0 lg:pb-0">
       {LINKS.map(([href, label]) => {
         const here = href ? path.startsWith(href) : path === ''
-        return <Link key={href} href={`/admin/settings${href}`} aria-current={here ? 'page' : undefined} className={cx('flex min-h-12 shrink-0 items-center whitespace-nowrap rounded-md px-3 text-navy', here ? 'bg-warm-2 font-bold' : 'hover:bg-warm-2')}>{label}</Link>
+        return <Link key={href} href={`/admin/settings${href}`} aria-current={here ? 'page' : undefined} className={cx('flex min-h-12 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-navy transition-colors duration-150', here ? 'bg-white font-bold shadow-card' : 'hover:bg-white/60')}>{label}</Link>
       })}
     </nav>
   )

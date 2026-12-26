@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { StaffShell } from '@/components/staff-shell'
-import { Badge, Card, SeverityBadge } from '@/components/ui'
-import { PROPERTY_LABEL, STATUS_LABEL } from '@/domain/labels'
+import { Badge, Empty, PageHead, SeverityBadge, StatusBadge } from '@/components/ui'
+import { PROPERTY_LABEL } from '@/domain/labels'
 import { formatDateTime } from '@/domain/time'
 import { requirePage } from '@/server/auth/session'
 import { reviewQueue } from '@/server/review'
@@ -16,11 +16,8 @@ export default async function Page() {
   return (
     <StaffShell user={user}>
       <div className="space-y-8">
-        <header className="space-y-2">
-          <h1 className="text-2xl sm:text-3xl">За проверка</h1>
-          <p>Огледите, които сте направили Вие, не са в списъка. Проверява ги друг човек.</p>
-        </header>
-        {queue.length ? <List rows={queue} now={now} /> : <Card>Няма огледи, които чакат проверка.</Card>}
+        <PageHead title="За проверка" sub="Огледите, които сте направили Вие, не са в списъка. Проверява ги друг човек." />
+        {queue.length ? <List rows={queue} now={now} /> : <Empty>Няма огледи, които чакат проверка.</Empty>}
         {done.length > 0 && <section className="space-y-3"><h2 className="text-xl">Одобрени наскоро</h2><List rows={done} /></section>}
       </div>
     </StaffShell>
@@ -34,8 +31,8 @@ function List({ rows, now }: { rows: Awaited<ReturnType<typeof reviewQueue>>; no
         const late = now && i.report?.dueAt && i.report.dueAt < now
         return (
           <li key={id}>
-            <Link href={`/review/${id}`} className="block rounded-card border border-line bg-white p-4 hover:border-navy">
-              <span className="flex flex-wrap items-center gap-2"><b className="text-lg text-navy">{r.number}</b><Badge>{STATUS_LABEL[r.status]}</Badge>{late && <span className="rounded bg-sev-red px-2.5 py-0.5 text-sm font-semibold text-white">Просрочен</span>}</span>
+            <Link href={`/review/${id}`} className="block rounded-card border border-line bg-white shadow-card p-4 transition-shadow duration-150 hover:shadow-lift">
+              <span className="flex flex-wrap items-center gap-2"><b className="text-lg text-navy">{r.number}</b><StatusBadge status={r.status} />{late && <Badge tone="red">Просрочен</Badge>}</span>
               <span className="mt-1 block">{[PROPERTY_LABEL[r.property.type], r.property.city, r.property.district].filter(Boolean).join(', ')}</span>
               <span className="block text-sm">Инженер: {i.engineer.name}.{i.reviewer && ` Проверяващ: ${i.reviewer.name}.`}{now && i.report?.dueAt && ` Срок: ${formatDateTime(i.report.dueAt)}.`}</span>
               <span className="mt-2 flex flex-wrap items-center gap-2 text-sm"><SeverityBadge severity="red" /> {count('red')} <SeverityBadge severity="yellow" /> {count('yellow')}</span>

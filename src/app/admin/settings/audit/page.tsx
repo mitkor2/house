@@ -29,7 +29,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <button className={buttonClass('secondary')}>Покажи</button>
       </form>
       {page.length === 0 ? <p className="mt-6">Няма записи.</p> : (
-        <div className="mt-5 rounded-card border border-line bg-white">
+        <div className="mt-5 rounded-card border border-line bg-white shadow-card">
           {/* A phone shows the same rows one under another. */}
           <table className="block w-full text-left md:table">
             <thead className="hidden md:table-header-group"><tr className="border-b border-line text-navy"><th scope="col" className="px-4 py-3">Кога</th><th scope="col" className="px-4 py-3">Кой</th><th scope="col" className="px-4 py-3">Какво</th><th scope="col" className="px-4 py-3">Подробности</th></tr></thead>

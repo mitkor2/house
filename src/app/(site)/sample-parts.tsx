@@ -3,9 +3,9 @@ import { SAMPLE } from './sample'
 
 export function SampleCounts() {
   return (
-    <dl className="grid grid-cols-3 divide-x divide-line border-y border-line">
+    <dl className="grid grid-cols-3 gap-2">
       {(['red', 'yellow', 'green'] as const).map((s) => (
-        <div key={s} className="flex flex-col-reverse items-start gap-2 px-3 py-4 first:pl-0 sm:px-5">
+        <div key={s} className={`flex flex-col-reverse items-center gap-2 rounded-xl px-2 py-3 ${{ red: 'bg-red-soft', yellow: 'bg-yellow-soft', green: 'bg-green-soft' }[s]}`}>
           <dt><SeverityBadge severity={s} /></dt>
           <dd className="text-4xl font-bold leading-none text-navy">{SAMPLE.counts[s]}</dd>
         </div>

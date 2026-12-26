@@ -102,13 +102,14 @@ export function RequestForm({ packages, phone, facts, places }: { packages: Publ
   const price = indicativePrice(draft, packages)
   const pkg = packages.find((p) => p.level === draft.package)
   return (
-    <div className="mx-auto max-w-2xl px-4 pb-10 pt-8 sm:pt-12">
-      <h1 className="text-3xl">Заяви оглед</h1>
+    <div className="-mb-16 bg-page pb-16 pt-8 sm:-mb-20 sm:pb-20 sm:pt-12">
+      <div className="mx-auto max-w-2xl px-4">
+      <h1 className="text-3xl sm:text-4xl">Заяви оглед</h1>
       <noscript><p className="mt-4 border-l-4 border-sand bg-warm p-4">Формата иска включен JavaScript. Може и да ни се обадите: {internationalPhone(phone)}.</p></noscript>
-      <form ref={form} noValidate data-ready={hydrated} onSubmit={(e) => { e.preventDefault(); void next() }} className="mt-6">
+      <form ref={form} noValidate data-ready={hydrated} onSubmit={(e) => { e.preventDefault(); void next() }} className="mt-6 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-8">
         <div className="mb-8">
           <h2 ref={heading} tabIndex={-1} className="text-xl outline-none">Стъпка {step + 1} от 4: {TITLES[step]}</h2>
-          <div aria-hidden className="mt-3 grid grid-cols-4 gap-1.5">{TITLES.map((t, i) => <span key={t} className={cx('h-1.5 rounded-full', i <= step ? 'bg-sand' : 'bg-line')} />)}</div>
+          <div aria-hidden className="mt-3 grid grid-cols-4 gap-1.5">{TITLES.map((t, i) => <span key={t} className={cx('border-t-4 pt-1.5 text-sm', i < step ? 'border-navy' : i === step ? 'border-sand font-semibold text-navy' : 'border-line')}><span className="hidden sm:inline">{t}</span></span>)}</div>
         </div>
         {failure && <div className="mb-6"><Notice tone="error">{failure} Може и да ни се обадите: <a className="whitespace-nowrap font-semibold underline" href={`tel:${phone}`}>{internationalPhone(phone)}</a>.</Notice></div>}
         <fieldset disabled={!hydrated || sending} className="min-w-0 space-y-7">
@@ -135,6 +136,7 @@ export function RequestForm({ packages, phone, facts, places }: { packages: Publ
           </div>
         </fieldset>
       </form>
+      </div>
     </div>
   )
 }
@@ -242,7 +244,7 @@ function ContactStep({ d, set, errors }: StepProps) {
   )
 }
 
-const CHOICE = 'flex cursor-pointer items-start gap-3 rounded-card border border-[#8a93a0] bg-white p-4 has-[:checked]:border-navy has-[:checked]:bg-warm has-[:checked]:shadow-[inset_0_0_0_1px_var(--color-navy)] has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-sand'
+const CHOICE = 'flex cursor-pointer items-start gap-3 rounded-card border border-control bg-white p-4 transition-colors duration-150 hover:border-navy has-[:checked]:border-navy has-[:checked]:bg-warm has-[:checked]:shadow-[inset_0_0_0_1px_var(--color-navy)] has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-sand'
 const DOT = 'size-5 shrink-0 accent-navy focus-visible:outline-none'
 
 function Group({ legend, optional, error, children }: { legend: string; optional?: boolean; error?: string; children: React.ReactNode }) {
@@ -259,7 +261,7 @@ function Chips<K extends string>({ name, legend, labels, value, onPick, error, o
     <Group legend={legend} error={error} optional={optional}>
       <div className="flex flex-wrap gap-2">
         {(Object.entries(labels) as [K, string][]).map(([k, label]) => (
-          <label key={k} className="flex min-h-12 cursor-pointer items-center gap-2.5 rounded-md border border-[#8a93a0] bg-white px-4 text-navy has-[:checked]:border-navy has-[:checked]:bg-warm-2 has-[:checked]:shadow-[inset_0_0_0_1px_var(--color-navy)] has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-sand">
+          <label key={k} className="flex min-h-12 cursor-pointer items-center gap-2.5 rounded-md border border-control bg-white px-4 text-navy has-[:checked]:border-navy has-[:checked]:bg-warm-2 has-[:checked]:shadow-[inset_0_0_0_1px_var(--color-navy)] has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-sand">
             <input type="radio" name={name} checked={value === k} onChange={() => onPick(k)} className={DOT} />{label}
           </label>
         ))}

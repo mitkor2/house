@@ -4,7 +4,7 @@ import { Button, cx, Notice } from '@/components/ui'
 import { isApproved, type VisibleScope } from '@/domain/checklist/visibility'
 import { nextRoomName, roomKindName, roomKinds } from '@/domain/checklist/rooms'
 import { useCtx } from './ctx'
-import { Icon } from './icons'
+import { Icon } from '@/components/icons'
 import { PlanCard } from './plan'
 import { scopeHash } from './route'
 import { Sheet } from './sheet'
@@ -14,7 +14,7 @@ export type Progress = Record<string, { done: number; total: number }>
 export function RoomLinks({ scopes, progress, current }: { scopes: VisibleScope[]; progress: Progress; current?: string }) {
   const { go } = useCtx()
   return (
-    <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-white">
+    <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-white shadow-card">
       {scopes.map((s) => {
         const p = progress[s.scope] ?? { done: 0, total: 0 }
         const full = p.done >= p.total

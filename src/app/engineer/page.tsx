@@ -1,8 +1,7 @@
 import type { Metadata } from 'next'
-import { Icon } from '@/components/inspection/icons'
+import { Icon } from '@/components/icons'
 import { StaffShell } from '@/components/staff-shell'
-import { Badge, buttonClass, Card, Notice } from '@/components/ui'
-import { STATUS_LABEL } from '@/domain/labels'
+import { buttonClass, Card, Empty, Notice, PageHead, StatusBadge } from '@/components/ui'
 import { formatPhone } from '@/domain/phone'
 import { formatDate, formatTime, sofiaDay, sofiaToday, toSofia } from '@/domain/time'
 import { requirePage } from '@/server/auth/session'
@@ -28,22 +27,22 @@ export default async function Page() {
   return (
     <StaffShell user={user}>
       <div className="space-y-8">
-        <h1 className="text-2xl sm:text-3xl">Моите огледи</h1>
+        <PageHead title="Моите огледи" sub={toSofia(new Date()).toFormat('cccc, d LLLL yyyy')} />
         {groups.map(([title, visits]) => (visits.length > 0 || title === 'Днес') && (
           <section key={title} className="space-y-3">
             <h2 className="text-xl">{title}</h2>
-            {visits.length ? <div className="grid gap-4 md:grid-cols-2">{visits.map((v) => <Visit key={v.request.id} v={v} userId={user.id} />)}</div> : <p>Няма огледи за днес.</p>}
+            {visits.length ? <div className="grid gap-4 md:grid-cols-2">{visits.map((v) => <Visit key={v.request.id} v={v} userId={user.id} />)}</div> : <Empty icon="calendar">Няма огледи за днес.</Empty>}
           </section>
         ))}
         {done.length > 0 && (
           <section className="space-y-3">
             <h2 className="text-xl">Предадени</h2>
-            <ul className="divide-y divide-line rounded-card border border-line bg-white">
+            <ul className="divide-y divide-line rounded-card border border-line bg-white shadow-card">
               {done.map((i) => (
                 <li key={i.id}>
                   <a href={`/engineer/inspections/${i.id}`} className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 hover:bg-warm">
                     <span className="min-w-0"><span className="block font-semibold text-navy">{place(i.request.property)}</span><span className="text-sm">{i.request.number}{i.submittedAt && `, предаден на ${formatDate(i.submittedAt)}`}</span></span>
-                    <Badge>{STATUS_LABEL[i.request.status]}</Badge>
+                    <StatusBadge status={i.request.status} />
                   </a>
                 </li>
               ))}
@@ -67,10 +66,10 @@ function Visit({ v, userId }: { v: OpenVisit; userId: string }) {
     <Card className="flex flex-col gap-3 !p-4">
       <div className="flex items-start justify-between gap-3">
         <p className="font-bold text-navy"><span className="text-2xl">{formatTime(v.startsAt)}</span> <span className="whitespace-nowrap font-semibold">{toSofia(v.startsAt).toFormat('ccc, dd.MM')}</span></p>
-        {r.status !== 'scheduled' && <Badge>{STATUS_LABEL[r.status]}</Badge>}
+        {r.status !== 'scheduled' && <StatusBadge status={r.status} />}
       </div>
       <div>
-        <p className="font-semibold text-navy">{address}</p>
+        <p className="text-lg font-semibold leading-snug text-navy">{address}</p>
         {details && <p className="text-sm">{details[0]!.toUpperCase() + details.slice(1)}</p>}
         <p className="text-sm">{r.number}{r.package && `, пакет ${r.package.name}`}</p>
       </div>
