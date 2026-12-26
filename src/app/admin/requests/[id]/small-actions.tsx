@@ -2,7 +2,7 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { Button, Field, inputClass, Notice } from '@/components/ui'
-import { applyPriceAction, cancelRequestAction, returnToCallingAction } from './actions'
+import { applyPriceAction, cancelRequestAction, closeRequestAction, returnToCallingAction } from './actions'
 import { OFFLINE } from './call-panel'
 
 export function CopyButton({ text }: { text: string }) {
@@ -71,5 +71,15 @@ export function ReasonForm({ requestId, kind }: { requestId: string; kind: 'canc
         <Button type="submit" variant={kind === 'cancel' ? 'danger' : 'secondary'} disabled={busy || !reason.trim()}>{t.button}</Button>
       </form>
     </details>
+  )
+}
+
+export function CloseRequest({ requestId }: { requestId: string }) {
+  const { busy, error, act } = useAct()
+  return (
+    <div className="space-y-2">
+      <Button variant="secondary" disabled={busy} onClick={() => act(() => closeRequestAction(requestId))}>Приключи заявката</Button>
+      {error && <Notice tone="error">{error}</Notice>}
+    </div>
   )
 }

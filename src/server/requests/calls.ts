@@ -101,3 +101,9 @@ export async function resumeCalling(a: { requestId: string; actor: Actor }) {
     await audit({ actorId: a.actor.id, action: 'request.keep_calling', entity: 'request', entityId: a.requestId }, tx)
   })
 }
+
+/** The client has the report and nothing is pending. */
+export async function closeRequest(a: { requestId: string; actor: Actor }) {
+  assertAdmin(a.actor)
+  await db.$transaction((tx) => transition(tx, { requestId: a.requestId, to: 'closed', actor: a.actor }))
+}

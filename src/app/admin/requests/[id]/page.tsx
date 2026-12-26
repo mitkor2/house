@@ -14,7 +14,7 @@ import { loadRequest, type RequestDetail } from '@/server/requests/detail'
 import { priceText, StatusBadge } from '../ui'
 import { CallPanel } from './call-panel'
 import { DetailsForm, InternalForm } from './details-form'
-import { ApplyPrice, CopyButton, ReasonForm } from './small-actions'
+import { ApplyPrice, CloseRequest, CopyButton, ReasonForm } from './small-actions'
 
 export const metadata: Metadata = { title: 'Заявка' }
 
@@ -115,6 +115,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             </ol>
           </Card>
           {beforeApproval && <Card><ReasonForm requestId={r.id} kind="cancel" /></Card>}
+          {r.status === 'sent' && <Card><CloseRequest requestId={r.id} /></Card>}
         </div>
       </div>
     </StaffShell>

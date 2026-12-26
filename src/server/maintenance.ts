@@ -22,7 +22,7 @@ export async function nightly(now: Date = new Date()): Promise<void> {
   const months = await getSetting('retentionMonths')
   if (months === null) return
   const cutoff = DateTime.fromJSDate(now, { zone: ZONE }).minus({ months }).toJSDate()
-  const expired = { status: { in: ['closed', 'cancelled'] as ('closed' | 'cancelled')[] }, createdAt: { lt: cutoff }, events: { none: { createdAt: { gte: cutoff } } } }
+  const expired = { status: { in: [...FINISHED] }, createdAt: { lt: cutoff }, events: { none: { createdAt: { gte: cutoff } } } }
   const clients = await db.client.findMany({ where: { anonymizedAt: null, requests: { some: expired } }, select: { id: true } })
   let failed = 0
   for (const { id } of clients) {

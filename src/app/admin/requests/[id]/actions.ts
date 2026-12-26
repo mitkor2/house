@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { sofiaToUtc } from '@/domain/time'
 import { requireUser } from '@/server/auth/session'
 import { action } from '@/server/errors'
-import { cancelRequest, recordCall, resumeCalling, returnToCalling } from '@/server/requests/calls'
+import { cancelRequest, closeRequest, recordCall, resumeCalling, returnToCalling } from '@/server/requests/calls'
 import { applyPrice, updateDetails, updateInternal, type DetailsInput, type InternalInput } from '@/server/requests/update'
 
 const id = z.uuid()
@@ -58,5 +58,11 @@ export async function applyPriceAction(requestId: string, expectedGrossCents: nu
   return action(async () => {
     const actor = await requireUser('admin')
     await applyPrice({ requestId: id.parse(requestId), expectedGrossCents: z.number().int().nullable().parse(expectedGrossCents), actor })
+  })
+}
+export async function closeRequestAction(requestId: string) {
+  return action(async () => {
+    const actor = await requireUser('admin')
+    await closeRequest({ requestId: id.parse(requestId), actor })
   })
 }
