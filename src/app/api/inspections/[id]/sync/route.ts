@@ -12,7 +12,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const text = (await readLimited(req, MAX_SYNC_BODY)).toString('utf8')
     let body: unknown
     try {
-      body = JSON.parse(text)
+      // The database cannot store these characters; one of them would hold back everything after it.
+      body = JSON.parse(text, (_key, v: unknown) => (typeof v === 'string' ? v.replaceAll('\0', '').toWellFormed() : v))
     } catch {
       throw new AppError(400, 'Заявката не може да се прочете.', 'invalid')
     }

@@ -41,7 +41,8 @@ describe('device operations', () => {
     expect((await stored(i))[0]!.rev).toBe(1)
     const state = await bootstrapInspection(i.inspection.id, i.engineer)
     expect(state).toMatchObject({ setupConfirmed: true, context: { stage: 'new' }, rooms: [r] })
-    expect(JSON.stringify({ ...state, checklist: null })).not.toMatch(/cents|fee|phone|internal/i)
+    // Random ids may spell „fee“.
+    expect(JSON.stringify({ ...state, checklist: null }).replace(/[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}/g, '')).not.toMatch(/cents|fee|phone|internal/i)
   })
   it('accepts a chain of offline edits and reports a change made on another device as a conflict', async () => {
     const i = await runningInspection()

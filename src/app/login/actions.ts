@@ -7,7 +7,7 @@ import { createSession, destroySession, pendingSession } from '@/server/auth/ses
 import { consumeTotp } from '@/server/auth/totp'
 import { db } from '@/server/db'
 import { action, AppError, type ActionResult } from '@/server/errors'
-import { enforce, enforceIp } from '@/server/rate-limit'
+import { enforce, enforceLogin } from '@/server/rate-limit'
 
 type State = ActionResult | null
 
@@ -15,8 +15,7 @@ export async function login(_: State, form: FormData): Promise<State> {
   return action(async () => {
     const { email, password } = z.object({ email: z.string().max(200), password: z.string().max(200) }).parse(Object.fromEntries(form))
     const normalized = email.trim().toLowerCase()
-    await enforceIp('login-ip', 30, 900)
-    await enforce('login', normalized, 8, 900)
+    await enforceLogin(normalized)
     const user = await db.user.findUnique({ where: { email: normalized }, include: { roles: true } })
     const ok = await verifyPassword(user?.active ? user.passwordHash : null, password)
     if (!ok || !user) throw new AppError(401, 'Грешен имейл или парола.')

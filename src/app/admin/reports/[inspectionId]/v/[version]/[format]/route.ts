@@ -1,7 +1,8 @@
 import { reportLabel } from '@/domain/report/view'
 import { requireUser } from '@/server/auth/session'
 import { AppError, handle, notFound } from '@/server/errors'
-import { assertReportStaff, storedVersion } from '@/server/report/admin'
+import { requireViewer } from '@/server/inspections/access'
+import { storedVersion } from '@/server/report/admin'
 import { reportDocx } from '@/server/report/docx'
 import { loadPhotos } from '@/server/report/photos'
 import { storage } from '@/server/storage'
@@ -12,7 +13,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ inspect
   return handle(async () => {
     const user = await requireUser()
     const { inspectionId, version, format } = await params
-    await assertReportStaff(user, inspectionId)
+    await requireViewer(inspectionId, user)
     if (!/^\d{1,4}$/.test(version) || (format !== 'pdf' && format !== 'docx')) throw notFound()
     const v = await storedVersion(inspectionId, Number(version))
     const name = `House-Check-${reportLabel(v.snapshot).replace(' ', '-')}.${format}`

@@ -6,7 +6,7 @@ import { Notice } from '@/components/ui'
 import { photosOf } from '@/domain/report/view'
 import { requirePage } from '@/server/auth/session'
 import { AppError } from '@/server/errors'
-import { assertReportStaff } from '@/server/report/admin'
+import { requireViewer } from '@/server/inspections/access'
 import { loadDraft } from '@/server/report/snapshot'
 import { storage } from '@/server/storage'
 
@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: 'Чернова на доклад' }
 export default async function Page({ params }: { params: Promise<{ inspectionId: string }> }) {
   const user = await requirePage()
   const { inspectionId } = await params
-  await assertReportStaff(user, inspectionId).catch((e) => { if (e instanceof AppError) notFound(); throw e })
+  await requireViewer(inspectionId, user).catch((e) => { if (e instanceof AppError) notFound(); throw e })
   const draft = await loadDraft(inspectionId)
   const urls = new Map(await Promise.all(photosOf(draft).map(async (p) => [p.id, await storage().signedUrl(p.storageKey, { ttlSec: 1800 })] as const)))
   const missing = draft.findings.filter((f) => !f.recommendation).length

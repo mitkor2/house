@@ -109,7 +109,13 @@ describe('photo upload', () => {
     expect(await db.photo.findUniqueOrThrow({ where: { id: m.id } })).toMatchObject({ caption: 'План', annotatedKey: expect.stringContaining('annotated-') })
     expect((await send(op({ t: 'photo.update', photoId: randomUUID(), caption: 'x' }))).results[0]!.status).toBe('retry')
 
-    for (const role of ['reviewer', 'admin'] as const) expect(await open(m.id, asSession(await createUser(role), role))).toBeInstanceOf(Buffer)
+    const [reviewer, admin] = [asSession(await createUser('reviewer'), 'reviewer'), asSession(await createUser('admin'), 'admin')]
+    expect(await open(m.id, admin)).toBeInstanceOf(Buffer)
+    // A reviewer has nothing to do here before the inspection is handed in.
+    expect(await open(m.id, reviewer)).toBe(404)
+    await db.request.update({ where: { id: i.request.id }, data: { status: 'submitted' } })
+    expect(await open(m.id, reviewer)).toBeInstanceOf(Buffer)
+    await db.request.update({ where: { id: i.request.id }, data: { status: 'in_progress' } })
     expect(await open(m.id, asSession(await createUser('engineer'), 'engineer'))).toBe(404)
 
     await send(op({ t: 'photo.remove', photoId: m.id }))
@@ -119,6 +125,28 @@ describe('photo upload', () => {
     expect((await storage().get(row.originalKey)).length).toBeGreaterThan(0)
     expect(await db.inspection.findUniqueOrThrow({ where: { id: i.inspection.id } })).toMatchObject({ planPhotoId: null })
     expect((await bootstrapInspection(i.inspection.id, i.engineer)).photos).toEqual([])
+  })
+  it('never changes a stored picture: a replayed operation cannot redraw what a report already prints', async () => {
+    const m = meta()
+    await upload(m, await phonePhoto())
+    const mark = (x1: number, id?: string) => op({ t: 'photo.update', photoId: m.id, annotations: [{ type: 'arrow', x1, y1: 0, x2: 1, y2: 1 }] }, id)
+    const send = (o: ReturnType<typeof op>) => syncInspection(i.inspection.id, i.engineer, { deviceId: randomUUID(), ops: [o] })
+    const first = mark(0)
+    await send(first)
+    const { annotatedKey } = await db.photo.findUniqueOrThrow({ where: { id: m.id } })
+    const printed = sha256(await storage().get(annotatedKey!))
+    await db.request.update({ where: { id: i.request.id }, data: { status: 'approved' } })
+    await send(mark(0.9, first.id))
+    await send(mark(0.8))
+    expect(sha256(await storage().get(annotatedKey!))).toBe(printed)
+    expect(await db.photo.findUniqueOrThrow({ where: { id: m.id } })).toMatchObject({ annotatedKey })
+  })
+  it('drops characters the database cannot store instead of blocking the device', async () => {
+    session.user = i.engineer
+    const r = room('bedroom', 'Спал\u0000ня \ud800')
+    const res = await sync.POST(new Request(origin(), { method: 'POST', body: JSON.stringify({ deviceId: randomUUID(), ops: [op({ t: 'room.add', room: r })] }), headers: { Origin: origin() } }), { params: Promise.resolve({ id: i.inspection.id }) })
+    expect(((await res.json()) as { results: { status: string }[] }).results[0]!.status).toBe('applied')
+    expect((await db.inspectionRoom.findUniqueOrThrow({ where: { id: r.id } })).name).toBe('Спалня \ufffd')
   })
   it('accepts a photo of a question in its room', async () => {
     const r = room()
