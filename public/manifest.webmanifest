@@ -1,0 +1,16 @@
+{
+  "id": "/engineer",
+  "name": "House Check: огледи",
+  "short_name": "House Check",
+  "lang": "bg",
+  "start_url": "/engineer",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FAF7F3",
+  "theme_color": "#0B2239",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
