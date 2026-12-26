@@ -19,13 +19,14 @@ export async function transition(
   if (!locked.length) throw notFound()
   const request = await tx.request.findUniqueOrThrow({
     where: { id: args.requestId },
-    include: { inspection: true, appointments: { where: { status: 'active' } } },
+    include: { inspection: { select: { engineerId: true, report: { select: { _count: { select: { versions: true } } } } } }, appointments: { where: { status: 'active' } } },
   })
   const error = checkTransition(request.status, args.to, {
     actor: args.actor,
     engineerId: request.inspection?.engineerId ?? request.appointments[0]?.engineerId ?? null,
     note: args.note,
     hasActiveAppointment: request.appointments.length > 0,
+    hasApprovedVersion: !!request.inspection?.report?._count.versions,
   })
   if (error) throw new AppError(error === 'forbidden' || error === 'own_inspection' ? 403 : 409, TRANSITION_ERROR_LABEL[error], error)
   const updated = await tx.request.update({ where: { id: request.id }, data: { ...args.data, status: args.to } })

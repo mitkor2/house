@@ -15,7 +15,12 @@ async function drop(kind: string, data: unknown) {
   await writeFile(path.join(OUTBOX, `${Date.now()}-${kind}-${randomUUID()}.json`), JSON.stringify(data, null, 2))
 }
 class SmtpMailer implements Mailer {
-  private t = nodemailer.createTransport({ host: env().SMTP_HOST, port: env().SMTP_PORT, secure: false })
+  // A provider with a login is always reached over TLS; only the local mailbox works without one.
+  private t = nodemailer.createTransport({
+    host: env().SMTP_HOST, port: env().SMTP_PORT, secure: env().SMTP_PORT === 465, requireTLS: !!env().SMTP_USER,
+    auth: env().SMTP_USER ? { user: env().SMTP_USER, pass: env().SMTP_PASSWORD } : undefined,
+    connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 20_000,
+  })
   async send(m: Mail) {
     await this.t.sendMail({
       from: env().MAIL_FROM, to: m.to, subject: m.subject, text: m.text, html: m.html,

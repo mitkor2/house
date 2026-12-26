@@ -1,0 +1,7 @@
+platform.housecheck.bg {
+	encode zstd gzip
+	reverse_proxy web:3000 {
+		# The app trusts only this value when TRUST_PROXY=true.
+		header_up X-Forwarded-For {remote_host}
+	}
+}

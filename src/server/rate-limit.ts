@@ -19,10 +19,34 @@ export async function hit(scope: string, subject: string, limit: number, windowS
 export async function enforce(scope: string, subject: string, limit: number, windowSec: number) {
   if (!(await hit(scope, subject, limit, windowSec))) throw new AppError(429, 'Твърде много опити. Опитайте по-късно.', 'rate_limited')
 }
-/** Per-visitor limit. X-Forwarded-For is trusted only behind our own proxy, which appends the real peer last. */
-export async function enforceIp(scope: string, limit: number, windowSec: number) {
-  // Without a trusted proxy the address is unknown; one shared bucket would let a single visitor lock out everybody.
-  if (env().TRUST_PROXY !== 'true') return
+/** X-Forwarded-For is trusted only behind our own proxy, which appends the real peer last. Null = unknown. */
+async function visitorIp(): Promise<string | null> {
+  if (env().TRUST_PROXY !== 'true') return null
   const ip = (await headers()).get('x-forwarded-for')?.split(',').at(-1)?.trim() || 'unknown'
-  await enforce(scope, ip, limit, windowSec)
+  return ipSubject(ip)
+}
+/** One IPv6 customer owns a whole /64, so the last half says nothing about who it is. */
+export function ipSubject(ip: string): string {
+  if (!ip.includes(':') || ip.includes('.')) return ip.replace(/^::ffff:/i, '')
+  const [head = '', tail] = ip.toLowerCase().split('::')
+  const left = head ? head.split(':') : []
+  const right = tail ? tail.split(':') : []
+  const full = tail === undefined ? left : [...left, ...Array<string>(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right]
+  return `${full.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, '')).join(':')}::/64`
+}
+export async function enforceIp(scope: string, limit: number, windowSec: number) {
+  const ip = await visitorIp()
+  // Without a trusted proxy the address is unknown; one shared bucket would let a single visitor lock out everybody.
+  if (ip) await enforce(scope, ip, limit, windowSec)
+}
+/**
+ * Password guesses. Counted per visitor and account, so a stranger who knows an e-mail cannot lock its owner out;
+ * the wide limit per account stops guessing from many addresses.
+ */
+export async function enforceLogin(account: string) {
+  const ip = await visitorIp()
+  if (!ip) return enforce('login', account, 8, 900)
+  await enforce('login-ip', ip, 30, 900)
+  await enforce('login', `${account}|${ip}`, 8, 900)
+  await enforce('login-account', account, 100, 900)
 }

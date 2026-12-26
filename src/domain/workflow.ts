@@ -3,12 +3,17 @@ export type Status =
   | 'in_review' | 'returned' | 'approved' | 'sent' | 'closed' | 'cancelled'
 export type Role = 'admin' | 'engineer' | 'reviewer'
 
+/** What a reviewer may open: handed in at least once. Before that the inspection is between the engineer and the admins. */
+export const REVIEWABLE: Status[] = ['submitted', 'in_review', 'returned', 'approved', 'sent', 'closed']
+
 export type TransitionFacts = {
   /** Null = the system (jobs, public form). */
   actor: { id: string; roles: readonly Role[] } | null
   engineerId: string | null
   note?: string | null
   hasActiveAppointment: boolean
+  /** A version was approved before: the client may already hold the report, so a correction cannot be cancelled. */
+  hasApprovedVersion?: boolean
 }
 export type TransitionError =
   | 'not_allowed' | 'forbidden' | 'own_inspection' | 'note_required' | 'appointment_required'
@@ -41,6 +46,7 @@ for (const s of CANCELLABLE) TRANSITIONS[s] = { ...TRANSITIONS[s], cancelled: { 
 export function checkTransition(from: Status, to: Status, f: TransitionFacts): TransitionError | null {
   const edge = TRANSITIONS[from]?.[to]
   if (!edge) return 'not_allowed'
+  if (to === 'cancelled' && f.hasApprovedVersion) return 'not_allowed'
   const roles = f.actor?.roles ?? []
   const isAdmin = roles.includes('admin')
   switch (edge.who) {

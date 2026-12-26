@@ -60,4 +60,6 @@ export type ReportRoom = {
   doors: string[]
   outlets: { label: string; value: string }[]
   other: { label: string; value: string }[]
+  /** Client-visible text written by the engineer or the reviewer (inspection.textOverrides). */
+  conclusion?: string
 }

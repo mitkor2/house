@@ -42,6 +42,8 @@ export type InspectionState = {
   setupConfirmed: boolean
   rooms: Room[]
   answers: AnswerRecord[]
+  /** Notes on questions that have no answer yet (an AnswerRecord always has a value). */
+  looseNotes: { scope: string; questionKey: string; note: string }[]
   photos: LocalPhoto[]
   conflicts: Conflict[]
   save: SaveState

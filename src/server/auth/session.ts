@@ -14,6 +14,7 @@ const secure = () => env().APP_URL.startsWith('https://')
 const cookieName = () => (secure() ? '__Host-hc_session' : 'hc_session')
 
 export type SessionUser = { id: string; name: string; email: string; roles: Role[] }
+type CurrentUser = SessionUser & { mustChangePassword: boolean }
 
 export async function createSession(userId: string, mfaPassed: boolean) {
   const token = newToken()
@@ -41,13 +42,13 @@ export async function destroySession() {
   jar.delete(cookieName())
 }
 
-export const currentUser = cache(async (): Promise<SessionUser | null> => {
+export const currentUser = cache(async (): Promise<CurrentUser | null> => {
   const s = await load()
   if (!s?.mfaPassed) return null
   const roles = s.user.roles.map((r) => r.role)
   // An admin who has not enrolled a second factor holds no rights yet.
   if (roles.includes('admin') && !s.user.totpEnabledAt) return null
-  return { id: s.user.id, name: s.user.name, email: s.user.email, roles }
+  return { id: s.user.id, name: s.user.name, email: s.user.email, roles, mustChangePassword: s.user.mustChangePassword }
 })
 
 const hasAny = (u: SessionUser, roles: Role[]) => u.roles.includes('admin') || roles.some((r) => u.roles.includes(r))
@@ -56,6 +57,7 @@ const hasAny = (u: SessionUser, roles: Role[]) => u.roles.includes('admin') || r
 export async function requirePage(...roles: Role[]): Promise<SessionUser> {
   const u = await currentUser()
   if (!u) redirect('/login')
+  if (u.mustChangePassword) redirect('/password')
   if (roles.length && !hasAny(u, roles)) redirect('/home')
   return u
 }
@@ -63,6 +65,7 @@ export async function requirePage(...roles: Role[]): Promise<SessionUser> {
 export async function requireUser(...roles: Role[]): Promise<SessionUser> {
   const u = await currentUser()
   if (!u) throw new AppError(401, 'Влезте отново в профила си.', 'unauthenticated')
+  if (u.mustChangePassword) throw forbidden('Първо сменете временната парола.')
   if (roles.length && !hasAny(u, roles)) throw forbidden()
   return u
 }
