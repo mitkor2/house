@@ -46,7 +46,7 @@ export async function createPerson(actorId: string, raw: PersonInput): Promise<{
   const password = temporaryPassword()
   const passwordHash = await hashPassword(password)
   const id = await db.$transaction(async (tx) => {
-    const u = await tx.user.create({ data: { ...d, passwordHash, roles: { create: [...new Set(roles)].map((role) => ({ role })) } }, select: { id: true } })
+    const u = await tx.user.create({ data: { ...d, passwordHash, mustChangePassword: true, roles: { create: [...new Set(roles)].map((role) => ({ role })) } }, select: { id: true } })
     await audit({ actorId, action: 'user.create', entity: 'user', entityId: u.id, details: { roles } }, tx)
     return u.id
   }).catch(emailTaken)
@@ -90,7 +90,7 @@ export async function resetPassword(actorId: string, id: string): Promise<string
   const password = temporaryPassword()
   const passwordHash = await hashPassword(password)
   await db.$transaction(async (tx) => {
-    if (!(await tx.user.updateMany({ where: { id }, data: { passwordHash } })).count) throw notFound()
+    if (!(await tx.user.updateMany({ where: { id }, data: { passwordHash, mustChangePassword: true } })).count) throw notFound()
     await endSessions(tx, id)
     await audit({ actorId, action: 'user.password_reset', entity: 'user', entityId: id }, tx)
   })

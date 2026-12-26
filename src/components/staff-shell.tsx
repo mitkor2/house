@@ -20,7 +20,7 @@ export function StaffShell({ user, children, wide }: { user: SessionUser; childr
         <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-4 py-3">
           <Link href="/home"><Logo light className="h-9" /></Link>
           <form action={logout} className="flex items-center gap-3 text-sm">
-            <span className="hidden sm:inline">{user.name}</span>
+            <Link href="/password" className="flex min-h-11 items-center underline-offset-4 hover:underline" aria-label="Смяна на парола"><span className="hidden sm:inline">{user.name}</span><span className="sm:hidden">Профил</span></Link>
             <button className="min-h-11 px-2 underline underline-offset-4">Изход</button>
           </form>
         </div>

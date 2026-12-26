@@ -98,6 +98,8 @@ model User {
   /// Last accepted TOTP step; a code cannot be replayed.
   totpLastStep       Int?          @map("totp_last_step")
   active             Boolean       @default(true)
+  /// Set for temporary passwords; nothing else works until the person chooses their own.
+  mustChangePassword Boolean       @default(false) @map("must_change_password")
   /// INTERNAL money. Admin only.
   feeCents           Int?          @map("fee_cents")
   createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz
