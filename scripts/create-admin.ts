@@ -8,6 +8,7 @@ import { db } from '../src/server/db'
 const { ADMIN_EMAIL, ADMIN_NAME, ADMIN_TEMP_PASSWORD } = process.env
 if (ADMIN_EMAIL && ADMIN_TEMP_PASSWORD) {
   if (ADMIN_TEMP_PASSWORD.length < 12) throw new Error('ADMIN_TEMP_PASSWORD: at least 12 characters')
+  if (!/^\S+@\S+\.\S+$/.test(ADMIN_EMAIL.trim())) throw new Error('ADMIN_EMAIL: not an e-mail address')
   if (await db.role.count({ where: { role: 'admin' } })) console.log('Вече има админ, нищо не е променено.')
   else {
     await db.user.create({ data: { name: ADMIN_NAME || 'Админ', email: ADMIN_EMAIL.trim().toLowerCase(), passwordHash: await hashPassword(ADMIN_TEMP_PASSWORD), mustChangePassword: true, roles: { create: { role: 'admin' } } } })
