@@ -28,6 +28,7 @@ const every: Record<keyof typeof actions, (id: string) => Promise<{ ok: boolean;
   saveDetailsAction: (requestId) => actions.saveDetailsAction(requestId, { hasGas: true }),
   saveInternalAction: (requestId) => actions.saveInternalAction(requestId, { engineerFee: '1' }),
   applyPriceAction: (requestId) => actions.applyPriceAction(requestId, null),
+  closeRequestAction: (id) => actions.closeRequestAction(id),
 }
 
 describe('admin only', () => {
