@@ -114,6 +114,15 @@ describe('public data', () => {
     const everything = JSON.stringify([result, view, await publicPackages()])
     for (const secret of ['4321', '7777', 'ВЪТРЕШНО', 'netCents', '15000,', 'fee', 'discount', 'returned', e.id]) expect(everything.replace(/"area\w+":\d+/g, ''), secret).not.toContain(secret)
   })
+  it('promises an e-mail only to a client who has one', async () => {
+    for (const [email, text] of [['klient@demo.invalid', 'на имейла си'], ['', 'Нужен ни е Ваш имейл']] as const) {
+      const r = await submitRequest(filled({ email }))
+      await db.request.update({ where: { number: r.number }, data: { status: 'approved' } })
+      const view = await trackRequest(r.trackPath.slice(3))
+      expect(view!.text).toContain(text)
+      expect(JSON.stringify(view)).not.toContain('klient@')
+    }
+  })
   it('hides an hour that is not confirmed and unknown links', async () => {
     const r = await submitRequest(filled())
     expect(await trackRequest(r.trackPath.slice(3))).toMatchObject({ stage: 0, visit: null })

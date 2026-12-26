@@ -118,7 +118,11 @@ function outOfScope(input: InspectionInput, asked: Set<string>): string[] {
     return scopes.flatMap((s) => s.groups.flatMap((g) => g.items.filter((i) => isAsked(i) && !asked.has(`${s.scope}|${i.key}`) && !seen.has(i.key) && seen.add(i.key)).map((item) => ({ group: g, item }))))
   }
   const byPackage = missing(visibleScopes({ ...input, packageLevel: 'full' }))
-  if (byPackage.length) out.push(`Влизат само в пакет „Цялостна“ и не са проверени: ${byPackage.map((m) => plainName(m.item)).join(', ')}.`)
+  // The admin sets the package of a question or of a whole section (D9).
+  const fullOnly = (m: { group: { key: string }; item: Item }) => m.item.minPackage === 'full' || input.checklist.general.some((s) => s.key === m.group.key && s.minPackage === 'full')
+  const inPackage = (where: string, list: typeof byPackage) => list.length && out.push(`${where} и не са проверени: ${list.map((m) => plainName(m.item)).join(', ')}.`)
+  inPackage('Влизат от пакет „Детайлна“ нагоре', byPackage.filter((m) => !fullOnly(m)))
+  inPackage('Влизат само в пакет „Цялостна“', byPackage.filter(fullOnly))
   const inPackageKeys = new Set(byPackage.map((m) => m.item.key))
   const waiting = missing(visibleScopes({ ...input, packageLevel: 'full', checklist: approveAll(input.checklist) })).filter((m) => !inPackageKeys.has(m.item.key))
   // Room types without approval are listed under "not checked" with the room's own name.
@@ -296,7 +300,8 @@ export function buildReport(b: BuildReportInput): ReportSnapshot {
             if (isAsked(item)) unchecked(label, UNMARKED)
             continue
           }
-          if (item.type !== 'text') checked++
+          // A plain fact, such as the kind of heating, is not a check: alone it makes nothing green.
+          if (item.type === 'check' || item.type === 'condition' || item.rules?.length) checked++
           const byProject = 'project' in v ? v.project : null
           const comparable = typeof byProject === 'number' || (typeof byProject === 'object' && byProject !== null && formatDims(byProject) !== '')
           if (item.withProject && item.rules?.length && !comparable) noProject.push(lowerFirst(label.split(':')[0]!))

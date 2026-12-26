@@ -87,8 +87,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <Card className="space-y-3">
               <h2 className="text-xl">Оглед и доклад</h2>
               <div className="flex flex-wrap gap-3">
-                <ButtonLink variant="secondary" href={`/review/${r.inspection.id}`}>Към огледа</ButtonLink>
-                <ButtonLink variant="secondary" href="/admin/reports">Доклади</ButtonLink>
+                {r.status !== 'scheduled' && r.status !== 'in_progress' && <ButtonLink variant="secondary" href={`/review/${r.inspection.id}`}>Към огледа</ButtonLink>}
+                <ButtonLink variant="secondary" href={`/admin/reports/${r.inspection.id}`}>Към доклада</ButtonLink>
               </div>
             </Card>
           )}

@@ -1,7 +1,8 @@
 import 'server-only'
 import type { InspectionContext } from '@/domain/checklist/types'
+import type { BuildStage, PackageLevel, PropertyType } from '@/generated/prisma/client'
 import { audit } from '../audit'
-import { db } from '../db'
+import { db, type Tx } from '../db'
 import { AppError, notFound } from '../errors'
 
 export const ownsInspection = async (userId: string, inspectionId: string) =>
@@ -32,6 +33,25 @@ export async function myVisits(userId: string) {
 }
 export type OpenVisit = Awaited<ReturnType<typeof myVisits>>['open'][number]
 
+const DEFAULTS = {
+  package: { select: { level: true } },
+  property: { select: { type: true, stage: true, construction: true, floor: true, hasGas: true, hasPlan: true } },
+} as const
+type Defaults = { package: { level: PackageLevel } | null; property: { type: PropertyType; stage: BuildStage | null; construction: string | null; floor: number | null; hasGas: boolean | null; hasPlan: boolean | null } }
+/** What the request says about the property; the engineer confirms it on site. Without a chosen package the main one applies. */
+function defaultsFrom({ package: pack, property: p }: Defaults) {
+  const context: InspectionContext = {
+    propertyType: p.type, stage: p.stage ?? 'old', construction: (p.construction as InspectionContext['construction'] | null) ?? 'unknown',
+    floor: p.floor, above20m: false, hasGas: p.hasGas ?? false, hasPlan: p.hasPlan ?? false,
+  }
+  return { packageLevel: pack?.level ?? 'detailed', context }
+}
+/** The admin changed the request after the engineer had opened the visit ahead (D29). Nothing confirmed on site is touched. */
+export async function refreshUnstarted(tx: Tx, requestId: string) {
+  const r = await tx.request.findUniqueOrThrow({ where: { id: requestId }, select: DEFAULTS })
+  await tx.inspection.updateMany({ where: { requestId, setupConfirmedAt: null }, data: defaultsFrom(r) })
+}
+
 /**
  * Creates the inspection of a confirmed visit the first time its engineer opens it. Idempotent.
  * Status is not touched: opening it the evening before, to have it offline, is not a started visit.
@@ -42,8 +62,7 @@ export async function openInspection(userId: string, requestId: string): Promise
     const r = await tx.request.findUnique({
       where: { id: requestId },
       select: {
-        status: true, package: { select: { level: true } }, inspection: { select: { id: true, engineerId: true, setupConfirmedAt: true } },
-        property: { select: { type: true, stage: true, construction: true, floor: true, hasGas: true, hasPlan: true } },
+        ...DEFAULTS, status: true, inspection: { select: { id: true, engineerId: true, setupConfirmedAt: true } },
         appointments: { where: { status: 'active' }, select: { engineerId: true } },
       },
     })
@@ -58,14 +77,8 @@ export async function openInspection(userId: string, requestId: string): Promise
     if (!r || !mine || r.status !== 'scheduled') throw notFound()
     const version = await tx.checklistVersion.findFirst({ where: { publishedAt: { not: null } }, orderBy: { publishedAt: 'desc' }, select: { id: true } })
     if (!version) throw new AppError(409, 'Няма публикуван въпросник. Обадете се в офиса.')
-    const p = r.property
-    const context: InspectionContext = {
-      propertyType: p.type, stage: p.stage ?? 'old', construction: (p.construction as InspectionContext['construction'] | null) ?? 'unknown',
-      floor: p.floor, above20m: false, hasGas: p.hasGas ?? false, hasPlan: p.hasPlan ?? false,
-    }
     const created = await tx.inspection.create({
-      // Without a chosen package the main one applies.
-      data: { requestId, engineerId: userId, checklistVersionId: version.id, packageLevel: r.package?.level ?? 'detailed', context },
+      data: { requestId, engineerId: userId, checklistVersionId: version.id, ...defaultsFrom(r) },
       select: { id: true },
     })
     await audit({ actorId: userId, action: 'inspection.open', entity: 'inspection', entityId: created.id }, tx)

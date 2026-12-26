@@ -6,6 +6,7 @@ import { parseArea, parseScaled } from '@/domain/units'
 import { audit } from '../audit'
 import { db, type Tx } from '../db'
 import { AppError } from '../errors'
+import { refreshUnstarted } from '../inspections/visits'
 import { getSetting } from '../settings'
 import { assertAdmin, lockRequest, type Actor } from './access'
 
@@ -65,6 +66,7 @@ export async function updateDetails(a: { requestId: string; input: DetailsInput;
     await tx.property.update({ where: { id: r.propertyId }, data: { ...property, ...(area !== undefined && { areaDm2: area }) }, select: { id: true } })
     // Touching the request keeps updatedAt true for changes in the property and the client.
     await tx.request.update({ where: { id: a.requestId }, data: { packageId, accessBy, updatedAt: new Date() }, select: { id: true } })
+    await refreshUnstarted(tx, a.requestId)
     if (email !== undefined) await tx.client.update({ where: { id: r.clientId }, data: { email }, select: { id: true } })
     await audit({ actorId: a.actor.id, action: 'request.details', entity: 'request', entityId: a.requestId, details: { fields: changed } }, tx)
   })

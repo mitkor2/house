@@ -22,6 +22,8 @@ const TEXT: Record<Status, [title: string, text: string]> = {
   closed: ['Заявката е приключена', 'Благодарим Ви. При въпроси по доклада ни се обадете.'],
   cancelled: ['Заявката е отказана', 'Ако искате нов оглед, подайте нова заявка или ни се обадете.'],
 }
+/** Without an address the report waits for the office to ask for one (D23). */
+const NO_EMAIL = 'Нужен ни е Ваш имейл, за да го изпратим. Обадете ни се или изчакайте обаждане от нас.'
 
 export type TrackView = {
   number: string; title: string; text: string
@@ -39,14 +41,14 @@ export async function trackRequest(token: string): Promise<TrackView | null> {
   const r = await db.request.findUnique({
     where: { trackTokenHash: hashToken(token) },
     select: {
-      number: true, status: true, createdAt: true, grossCents: true,
+      number: true, status: true, createdAt: true, grossCents: true, client: { select: { email: true } },
       package: { select: { name: true } },
       property: { select: { type: true, areaDm2: true, city: true, district: true } },
       appointments: { where: { status: 'active' }, select: { startsAt: true, endsAt: true }, take: 1 },
     },
   })
   if (!r) return null
-  const [title, text] = TEXT[r.status]
+  const [title, text] = r.status === 'approved' && !r.client.email ? [TEXT.approved[0], NO_EMAIL] : TEXT[r.status]
   const stage = STAGE[r.status]
   return {
     number: r.number, title, text, stage, submittedAt: r.createdAt,

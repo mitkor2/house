@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { db } from '@/server/db'
 import { myVisits, openInspection, ownsInspection } from '@/server/inspections/visits'
+import { updateDetails } from '@/server/requests/update'
+import { seedBase } from '@/server/seed/base'
 import { createRequest, createUser } from '../helpers/factory'
 
 /** Far future and random, so visits of other tests never overlap. */
@@ -39,6 +41,21 @@ describe('engineer visits', () => {
     expect(await ownsInspection(other, a)).toBe(false)
     expect((await db.request.findUniqueOrThrow({ where: { id: r.id } })).status).toBe('scheduled')
     await expect(openInspection(me, randomUUID())).rejects.toMatchObject({ status: 404 })
+  })
+  it('takes over what the admin changes after it was opened ahead, until the engineer confirms the property', async () => {
+    await seedBase(db)
+    const admin = { id: (await createUser('admin')).id, roles: ['admin' as const] }
+    const pack = async (level: 'basic' | 'full') => (await db.package.findUniqueOrThrow({ where: { level } })).id
+    const r = await visit(me)
+    const id = await openInspection(me, r.id)
+    const load = () => db.inspection.findUniqueOrThrow({ where: { id }, select: { packageLevel: true, context: true } })
+    await updateDetails({ requestId: r.id, input: { packageId: await pack('full'), hasGas: true, floor: '7' }, actor: admin })
+    expect(await load()).toMatchObject({ packageLevel: 'full', context: { hasGas: true, floor: 7 } })
+    await updateDetails({ requestId: r.id, input: { packageId: null }, actor: admin })
+    expect(await load()).toMatchObject({ packageLevel: 'detailed' })
+    await db.inspection.update({ where: { id }, data: { setupConfirmedAt: new Date() } })
+    await updateDetails({ requestId: r.id, input: { hasGas: false }, actor: admin })
+    expect(await load()).toMatchObject({ context: { hasGas: true } })
   })
   it('follows the visit to another engineer before work has started', async () => {
     const r = await visit(me)

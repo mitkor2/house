@@ -33,6 +33,21 @@ describe('report: nothing is invented', () => {
     for (const w of ['мухъл', 'плочки и фуги', 'измервания с уред', 'общи части', 'мазе / склад', 'Покривът']) expect(out).toContain(w)
     expect(JSON.stringify(s.ok)).not.toContain('мухъл')
   })
+  it('names the package a question starts from, when the admin raised it (D9)', () => {
+    const input = exampleInput('basic')
+    for (const i of input.checklist.general.flatMap((s) => s.items)) if (i.key === 'lift') i.minPackage = 'detailed'
+    const out = buildReport(exampleReport({ input })).outOfScope
+    const lift = out.filter((t) => t.toLowerCase().includes('асансьор'))
+    expect(lift).toHaveLength(1)
+    expect(lift[0]).toMatch(/^Влизат от пакет „Детайлна“ нагоре и не са проверени: /)
+    expect(out.find((t) => t.startsWith('Влизат само в пакет „Цялостна“'))).toContain('мазе / склад')
+  })
+  it('writing down the kind of heating is not a check and makes nothing green', () => {
+    const r = buildReport(withAnswers({ 'general|heating': { t: 'multi', v: ['Климатици'] } }))
+    expect(r.notChecked.some((n) => n.room === 'Отопление')).toBe(false)
+    expect(r.greenScopes).not.toContain('Отопление')
+    expect(r.greenScopes).toContain('Входна врата')
+  })
   it('a house names its unapproved outside parts (D12)', () => {
     const r = buildReport(exampleReport({ input: exampleInput('full', { context: { propertyType: 'house' } }) }))
     const line = r.outOfScope.find((t) => t.startsWith('Къща: отвън и покрив'))

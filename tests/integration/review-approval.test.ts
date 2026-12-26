@@ -96,6 +96,13 @@ describe('submission', () => {
     expect(reportDueAt(new Date('2026-12-26T21:30:00Z')).toISOString()).toBe('2026-12-27T21:59:59.000Z')
     expect(reportDueAt(new Date('2026-12-26T22:30:00Z')).toISOString()).toBe('2026-12-28T21:59:59.000Z')
   })
+  it('a late submission does not move the deadline, which counts from the visit', async () => {
+    const engineer = await user('engineer')
+    const i = await createInspection(engineer.id)
+    await db.inspection.update({ where: { id: i.id }, data: { startedAt: new Date('2026-06-01T08:00:00Z') } })
+    await submitInspection(engineer, i.id, { confirmedMissing: await allMissing(i.id) })
+    expect((await db.report.findUniqueOrThrow({ where: { inspectionId: i.id } })).dueAt!.toISOString()).toBe('2026-06-02T20:59:59.000Z')
+  })
 })
 
 describe('nobody approves their own inspection', () => {

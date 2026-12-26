@@ -30,7 +30,7 @@ export async function findingsWhere(tx: Tx, inspectionId: string, levels: Severi
 export const quoteTitles = (list: { title: string }[]) => list.map((f) => `„${f.title}“`).join(', ')
 
 /** End of the next calendar day in Sofia: „докладът е готов на следващия ден“. */
-export const reportDueAt = (now: Date) => DateTime.fromJSDate(now, { zone: ZONE }).plus({ days: 1 }).endOf('day').set({ millisecond: 0 }).toJSDate()
+export const reportDueAt = (visit: Date) => DateTime.fromJSDate(visit, { zone: ZONE }).plus({ days: 1 }).endOf('day').set({ millisecond: 0 }).toJSDate()
 
 /** `confirmedMissing` are the unanswered questions the engineer saw and accepted; any other one stops the submission. */
 export async function submitInspection(user: StaffUser, inspectionId: string, a: { confirmedMissing: string[] }) {
@@ -45,8 +45,8 @@ export async function submitInspection(user: StaffUser, inspectionId: string, a:
     if (noPhoto.length) throw new AppError(409, `Червена констатация без снимка: ${quoteTitles(noPhoto)}. Добавете снимка или напишете причина.`, 'red_without_photo')
     const now = new Date()
     await tx.inspection.update({ where: { id: inspectionId }, data: { submittedAt: now, summaryConfirmedAt: null, returnNote: null } })
-    // A second submission after a return keeps the first deadline.
-    await tx.report.upsert({ where: { inspectionId }, create: { inspectionId, number: i.request.number, dueAt: reportDueAt(now) }, update: {} })
+    // Counted from the visit, not from a late submission (D35). A second submission after a return keeps the first deadline.
+    await tx.report.upsert({ where: { inspectionId }, create: { inspectionId, number: i.request.number, dueAt: reportDueAt(i.startedAt ?? now) }, update: {} })
     await transition(tx, { requestId: i.requestId, to: 'submitted', actor: user })
     return notify(tx, { type: 'inspection.submitted', inspectionId })
   }, { timeout: 20_000 })

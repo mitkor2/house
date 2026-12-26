@@ -12,7 +12,7 @@ export const ENGINEER_EDITS: Status[] = ['in_progress', 'returned']
 const wrongState = () => new AppError(409, 'Огледът вече не е в състояние, в което може да го променяте. Презаредете страницата.', 'wrong_state')
 
 const select = {
-  id: true, requestId: true, engineerId: true, reviewerId: true, setupConfirmedAt: true, summary: true, summaryConfirmedAt: true, planPhotoId: true,
+  id: true, requestId: true, engineerId: true, reviewerId: true, setupConfirmedAt: true, startedAt: true, summary: true, summaryConfirmedAt: true, planPhotoId: true,
   request: { select: { number: true, status: true } },
 } as const
 const find = async (tx: Tx, id: string) => (await tx.inspection.findUnique({ where: { id }, select })) ?? Promise.reject(notFound())
