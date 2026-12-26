@@ -56,7 +56,7 @@ export function DetailsForm({ requestId, values: v, packages, packageLocked, loc
   )
 }
 
-export function InternalForm({ requestId, values: v, partner }: { requestId: string; values: { internalNote: string; engineerFee: string; partnerDiscount: string }; partner: string | null }) {
+export function InternalForm({ requestId, values: v, partner, locked }: { requestId: string; locked: boolean; values: { internalNote: string; engineerFee: string; partnerDiscount: string }; partner: string | null }) {
   const save = (key: keyof typeof v) => (value: string) => saveInternalAction(requestId, { [key]: value })
   return (
     <Card className="space-y-5">
@@ -64,9 +64,9 @@ export function InternalForm({ requestId, values: v, partner }: { requestId: str
         <h2 className="text-xl">Вътрешно</h2>
         <p className="text-sm">Вижда се само от админ.</p>
       </div>
-      <TextField id="i-note" label="Вътрешна бележка" area initial={v.internalNote} save={save('internalNote')} maxLength={4000} />
-      <TextField id="i-fee" label="Възнаграждение на инженера, €" inputMode="decimal" initial={v.engineerFee} save={save('engineerFee')} />
-      <TextField id="i-discount" label="Партньорска отстъпка, €" inputMode="decimal" initial={v.partnerDiscount} save={save('partnerDiscount')} hint={partner ? `Партньор: ${partner}` : undefined} />
+      <TextField id="i-note" disabled={locked} label="Вътрешна бележка" area initial={v.internalNote} save={save('internalNote')} maxLength={4000} />
+      <TextField id="i-fee" disabled={locked} label="Възнаграждение на инженера, €" inputMode="decimal" initial={v.engineerFee} save={save('engineerFee')} />
+      <TextField id="i-discount" disabled={locked} label="Партньорска отстъпка, €" inputMode="decimal" initial={v.partnerDiscount} save={save('partnerDiscount')} hint={partner ? `Партньор: ${partner}` : undefined} />
     </Card>
   )
 }

@@ -11,6 +11,7 @@ import { findingsWhere, quoteTitles } from '../inspections/submit'
 import { flushMessages, notify } from '../messaging/notify'
 import { enqueue } from '../queue'
 import { createReportVersion } from '../report/version'
+import { erased, isErased } from '../requests/access'
 import { transition } from '../workflow/transition'
 
 const REOPENABLE: Status[] = ['approved', 'sent', 'closed']
@@ -103,6 +104,7 @@ export async function reopenForCorrection(user: StaffUser, inspectionId: string,
   const reason = parseReason(rawReason)
   await db.$transaction(async (tx) => {
     const i = await reviewerEdits(tx, user, inspectionId, REOPENABLE, false)
+    if (isErased(i.request)) throw erased()
     await transition(tx, { requestId: i.requestId, to: 'in_review', actor: user, note: reason })
     await tx.inspection.update({ where: { id: inspectionId }, data: { reviewerId: user.id, approvedAt: null, summaryConfirmedAt: null } })
   })

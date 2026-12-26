@@ -6,7 +6,9 @@ import { db } from '../src/server/db'
 
 // Unattended install: a temporary password, which has to be changed at the first sign-in.
 const { ADMIN_EMAIL, ADMIN_NAME, ADMIN_TEMP_PASSWORD } = process.env
+const isEmail = (s: string) => /^\S+@\S+\.\S+$/.test(s)
 if (ADMIN_EMAIL && ADMIN_TEMP_PASSWORD) {
+  if (!isEmail(ADMIN_EMAIL.trim())) throw new Error('ADMIN_EMAIL: not an e-mail address')
   if (ADMIN_TEMP_PASSWORD.length < 12) throw new Error('ADMIN_TEMP_PASSWORD: at least 12 characters')
   if (await db.role.count({ where: { role: 'admin' } })) console.log('Вече има админ, нищо не е променено.')
   else {
@@ -25,7 +27,7 @@ process.stdout.write('Парола (поне 12 знака, не се показ
 muted = true
 const password = await rl.question('')
 rl.close()
-if (!name || !/^\S+@\S+\.\S+$/.test(email) || password.length < 12) {
+if (!name || !isEmail(email) || password.length < 12) {
   console.error('\nНевалидни данни.')
   process.exitCode = 1
 } else {

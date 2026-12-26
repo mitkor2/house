@@ -47,13 +47,14 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               <span>{r.number}, подадена {formatDateTime(r.createdAt)}</span>
             </div>
             <h1 className="text-3xl [overflow-wrap:anywhere] sm:text-4xl">{r.client.name}</h1>
-            <div className="flex flex-wrap items-center gap-3">
+            {!r.erased && <div className="flex flex-wrap items-center gap-3">
               <a href={`tel:${r.client.phone}`} className={buttonClass('primary', 'min-h-16 w-full text-2xl whitespace-nowrap sm:w-auto sm:px-8 sm:text-3xl')}>{formatPhone(r.client.phone)}</a>
               <CopyButton text={r.client.phone} />
-            </div>
+            </div>}
             <CallHint r={r} />
           </Card>
 
+          {r.erased && <Notice>Личните данни по тази заявка са изтрити и тя не се променя.</Notice>}
           {r.status === 'cancelled' && <Notice tone="warn"><strong>Заявката е отказана.</strong> {r.cancelReason}</Notice>}
           {r.duplicateOf && <Notice tone="warn">Възможен дубликат на <Link className="font-semibold underline" href={`/admin/requests/${r.duplicateOf.id}`}>{r.duplicateOf.number}</Link>.</Notice>}
           {r.duplicates.length > 0 && <Notice tone="warn">Има възможен дубликат: {r.duplicates.map((d) => <Link key={d.id} className="mr-2 font-semibold underline" href={`/admin/requests/${d.id}`}>{d.number}</Link>)}</Notice>}
@@ -62,7 +63,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           {beforeApproval && <CallPanel requestId={r.id} noAnswerCount={r.noAnswerCount} needsDecision={r.needsDecision} />}
           <Facts r={r} />
           <DetailsForm
-            requestId={r.id} packages={r.packages} packageLocked={!BEFORE_VISIT.includes(r.status)} locked={r.status === 'cancelled'}
+            requestId={r.id} packages={r.packages} packageLocked={!BEFORE_VISIT.includes(r.status)} locked={r.erased || r.status === 'cancelled'}
             values={{
               type: p.type, city: p.city, district: p.district ?? '', address: p.address ?? '', area: p.areaDm2 === null ? '' : formatScaled(p.areaDm2, 2), floor: p.floor === null ? '' : String(p.floor),
               entranceBell: p.entranceBell ?? '', accessPerson: p.accessPerson ?? '', parkingNote: p.parkingNote ?? '', hasGas: p.hasGas, hasTerrace: p.hasTerrace, terraceEnclosed: p.terraceEnclosed,
@@ -93,7 +94,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             </Card>
           )}
           <InternalForm
-            requestId={r.id} partner={r.partner && `${r.partner.name}${r.partner.discountCents === null ? '' : `, обичайна отстъпка ${priceText(r.partner.discountCents)}`}`}
+            requestId={r.id} locked={r.erased} partner={r.partner && `${r.partner.name}${r.partner.discountCents === null ? '' : `, обичайна отстъпка ${priceText(r.partner.discountCents)}`}`}
             values={{ internalNote: r.internalNote ?? '', engineerFee: euro(r.engineerFeeCents), partnerDiscount: euro(r.partnerDiscountCents) }}
           />
           {r.earlier.length > 0 && (

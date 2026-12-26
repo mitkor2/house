@@ -4,6 +4,8 @@ import { formatEuro } from '@/domain/units'
 import { CALL_OUTCOME_LABEL, STATUS_LABEL } from '@/domain/labels'
 import { formatDateTime, formatTime } from '@/domain/time'
 import { db } from '../db'
+import { TEMPLATES } from '../messaging/templates'
+import { isErased } from './access'
 import { priceState } from './update'
 
 /** Everything the call screen shows. ADMIN ONLY: contains internal money and the internal note. */
@@ -14,7 +16,7 @@ export async function loadRequest(id: string) {
     select: {
       id: true, number: true, status: true, packageId: true, preferredSlots: true, asap: true, signingDeadline: true, accessBy: true, callTime: true,
       contactRole: true, clientNote: true, internalNote: true, engineerFeeCents: true, partnerDiscountCents: true, outOfRegion: true, source: true,
-      noAnswerCount: true, needsDecision: true, callAt: true, cancelReason: true, createdAt: true,
+      noAnswerCount: true, needsDecision: true, callAt: true, cancelReason: true, createdAt: true, trackTokenHash: true,
       client: { select: { id: true, name: true, phone: true, email: true } },
       property: {
         select: {
@@ -37,16 +39,13 @@ export async function loadRequest(id: string) {
     loadHistory(id, r.appointments),
     db.request.findMany({ where: { clientId: r.client.id, id: { not: id } }, orderBy: { createdAt: 'desc' }, take: 5, select: { id: true, number: true, status: true } }),
   ])
-  return { ...r, packages, price, history, earlier }
+  const { trackTokenHash, ...request } = r
+  return { ...request, erased: isErased({ trackTokenHash }), packages, price, history, earlier }
 }
 export type RequestDetail = NonNullable<Awaited<ReturnType<typeof loadRequest>>>
 
 export type HistoryItem = { key: string; at: Date; title: string; note: string | null; who: string | null }
 
-const MESSAGE_LABEL: Record<string, string> = {
-  'request.received': 'Приета заявка', 'appointment.confirmed': 'Потвърден час', 'appointment.moved': 'Преместен час', 'appointment.cancelled': 'Отменен час',
-  'appointment.reminder': 'Напомняне за огледа', 'inspection.submitted': 'Предаден оглед', 'inspection.returned': 'Върнат оглед', 'report.ready': 'Готов доклад',
-}
 const MESSAGE_STATUS = { queued: 'чака изпращане', sent: 'изпратен', failed: 'неуспешен' } as const
 
 async function loadHistory(requestId: string, appointments: { id: string; startsAt: Date; endsAt: Date; status: string; createdAt: Date; createdById: string; engineer: { name: string } }[]): Promise<HistoryItem[]> {
@@ -76,7 +75,7 @@ async function loadHistory(requestId: string, appointments: { id: string; starts
     })),
     ...messages.map((m) => ({
       key: m.id, at: m.createdAt, note: null, who: null,
-      title: `${m.channel === 'sms' ? 'SMS' : 'Имейл'}: ${MESSAGE_LABEL[m.template] ?? m.subject ?? m.template} (${MESSAGE_STATUS[m.status]})`,
+      title: `${m.channel === 'sms' ? 'SMS' : 'Имейл'}: ${m.subject ?? TEMPLATES[m.template]?.label.replace(' (SMS)', '') ?? m.template} (${MESSAGE_STATUS[m.status]})`,
     })),
     ...prices.map((p) => {
       const d = p.details as { fromGrossCents?: number | null; toGrossCents?: number | null }

@@ -7,6 +7,7 @@ import type { SessionUser } from './auth/session'
 import { db, type Tx } from './db'
 import { AppError, forbidden, notFound } from './errors'
 import { log } from './log'
+import { ERASED } from './requests/access'
 import { getSetting } from './settings'
 import { storage } from './storage'
 
@@ -59,7 +60,6 @@ export async function eraseClient(clientId: string, actor: SessionUser): Promise
   }, { timeout: 120_000, maxWait: 10_000 })
 }
 
-const ERASED = 'erased:'
 async function lockClient(tx: Tx, id: string) {
   await tx.$queryRaw`SELECT 1 FROM clients WHERE id = ${id}::uuid FOR UPDATE`
   const c = await tx.client.findUnique({ where: { id }, select: { anonymizedAt: true } })
