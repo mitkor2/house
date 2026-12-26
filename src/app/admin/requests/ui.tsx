@@ -27,7 +27,8 @@ export const propertyLine = (p: RequestRow['property']) =>
 export const placeLine = (p: RequestRow['property']) => [p.city, p.district, p.address].filter(Boolean).join(', ')
 export const priceText = (cents: number | null) => (cents === null ? 'По запитване' : formatEuro(cents))
 
-export const PhoneLink = ({ phone, className }: { phone: string; className?: string }) => (
+/** Nothing for an erased client: the stored value is then only a placeholder. */
+export const PhoneLink = ({ phone, className }: { phone: string; className?: string }) => phone.startsWith('+') && (
   <a href={`tel:${phone}`} className={cx('inline-flex min-h-12 items-center whitespace-nowrap font-semibold text-navy underline underline-offset-4', className)}>{formatPhone(phone)}</a>
 )
 

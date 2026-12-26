@@ -3,6 +3,10 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/server/db'
 import { ERASED_NAME, eraseClient, exportClient, nightly } from '@/server/maintenance'
 import { deliverMessage } from '@/server/messaging/deliver'
+import { resendReport } from '@/server/report/deliver'
+import { loadRequest } from '@/server/requests/detail'
+import { updateDetails, updateInternal } from '@/server/requests/update'
+import { reopenForCorrection } from '@/server/review'
 import { setSetting } from '@/server/settings'
 import { moneyStats, stats } from '@/server/stats'
 import { createUser } from '../helpers/factory'
@@ -55,6 +59,19 @@ describe('eraseClient', () => {
     await deliverMessage(x.queued.id) // a job still in the queue sends nothing
     expect(await db.messageLog.findUnique({ where: { id: x.queued.id } })).toMatchObject({ status: 'failed', recipient: '' })
     await expect(eraseClient(x.clientId, admin)).rejects.toMatchObject({ code: 'already_erased' })
+  })
+  it('nothing personal can be written back afterwards', async () => {
+    const admin = await sessionFor('admin')
+    const x = await finished()
+    await eraseClient(x.clientId, admin)
+    const gone = { code: 'erased' }
+    await expect(updateDetails({ requestId: x.r.id, input: { email: 'pak@client.invalid' }, actor: admin })).rejects.toMatchObject(gone)
+    await expect(updateInternal({ requestId: x.r.id, input: { internalNote: 'Тест Клиент' }, actor: admin })).rejects.toMatchObject(gone)
+    await expect(reopenForCorrection(admin, x.i.id, 'Поправка')).rejects.toMatchObject(gone)
+    await db.report.update({ where: { id: x.report.id }, data: { sentAt: new Date() } })
+    await expect(resendReport(x.report.id, admin.id)).rejects.toMatchObject(gone)
+    expect(await loadRequest(x.r.id)).toMatchObject({ erased: true })
+    await expectErased(x)
   })
   it('is refused for other roles and while a request is open', async () => {
     const x = await finished({ status: 'in_review' })

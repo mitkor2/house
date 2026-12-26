@@ -13,7 +13,7 @@ const wrongState = () => new AppError(409, 'Огледът вече не е в �
 
 const select = {
   id: true, requestId: true, engineerId: true, reviewerId: true, setupConfirmedAt: true, startedAt: true, summary: true, summaryConfirmedAt: true, planPhotoId: true,
-  request: { select: { number: true, status: true } },
+  request: { select: { number: true, status: true, trackTokenHash: true } },
 } as const
 const find = async (tx: Tx, id: string) => (await tx.inspection.findUnique({ where: { id }, select })) ?? Promise.reject(notFound())
 

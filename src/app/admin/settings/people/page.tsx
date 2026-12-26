@@ -22,7 +22,7 @@ export default async function Page() {
             <Link href={`/admin/settings/people/${p.id}`} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4 hover:bg-warm">
               <span className="min-w-0"><span className="block font-semibold text-navy">{p.name}</span><span className="block break-all">{p.email}</span></span>
               <span className="flex flex-wrap gap-2">
-                {!p.active && <Badge className="bg-sev-red text-white">Спрян</Badge>}
+                {!p.active && <Badge className="!bg-sev-red !text-white">Спрян</Badge>}
                 {p.roles.map((r) => <Badge key={r.role}>{ROLE_LABEL[r.role]}</Badge>)}
               </span>
             </Link>

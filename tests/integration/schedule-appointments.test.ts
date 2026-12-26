@@ -100,6 +100,23 @@ describe('confirmAppointment', () => {
     await db.inspection.update({ where: { requestId: r.id }, data: { startedAt: new Date() } })
     await expect(confirmAppointment({ requestId: r.id, engineerId: e2.id, startsAt: hour('15:00'), actor: admin })).rejects.toEqual(code('already_started'))
   })
+  it('gives the same hour the length of a package chosen later, without calling it a move', async () => {
+    const admin = await sessionFor('admin')
+    const e = await createUser('engineer')
+    const [r, next] = [await requestReady(), await requestReady()]
+    const book = (requestId: string, time: string) => confirmAppointment({ requestId, engineerId: e.id, startsAt: hour(time), actor: admin })
+    const first = await book(r.id, '10:00')
+    const reminderSentAt = new Date()
+    await db.appointment.update({ where: { id: first.appointmentId }, data: { reminderSentAt } })
+    const full = await db.package.create({ data: { level: 'full', name: 'Цялостна', audience: '-', durationLabel: '-', durationMin: 180, includes: [], sortOrder: 3 } })
+    await db.request.update({ where: { id: r.id }, data: { packageId: full.id } })
+    await db.messageLog.deleteMany({ where: { requestId: r.id } })
+    const second = await book(r.id, '10:00')
+    expect(await db.appointment.findUnique({ where: { id: second.appointmentId } })).toMatchObject({ endsAt: hour('13:00'), blockedUntil: hour('13:45'), sequence: 1, reminderSentAt })
+    expect((await db.messageLog.findMany({ where: { requestId: r.id } })).map((m) => m.template).sort()).toEqual(['client.appointment_confirmed', 'engineer.appointment_confirmed'])
+    await expect(book(r.id, '10:00')).rejects.toEqual(code('same_slot'))
+    await expect(book(next.id, '13:00')).rejects.toEqual(code('slot_taken'))
+  })
   it('cancels, frees the hour and continues the sequence when booked again', async () => {
     const admin = await sessionFor('admin')
     const e = await createUser('engineer')

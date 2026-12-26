@@ -52,20 +52,22 @@ async function book(tx: Tx, a: Parameters<typeof confirmAppointment>[0]) {
     select: {
       status: true, engineerFeeCents: true, package: { select: { durationMin: true } },
       inspection: { select: { id: true, startedAt: true, engineerId: true, reviewerId: true } },
-      appointments: { orderBy: { sequence: 'desc' }, select: { id: true, status: true, sequence: true, engineerId: true, startsAt: true } },
+      appointments: { orderBy: { sequence: 'desc' }, select: { id: true, status: true, sequence: true, engineerId: true, startsAt: true, endsAt: true, reminderSentAt: true } },
     },
   })
   const current = request.appointments.find((x) => x.status === 'active')
   const moving = request.status === 'scheduled'
   if (request.inspection?.startedAt) throw new AppError(409, 'Огледът вече е започнал и часът не може да се мести.', 'already_started')
   if (!moving && !['new', 'calling', 'no_answer'].includes(request.status)) throw new AppError(409, 'В това състояние на заявката час не може да се потвърди или премести.', 'not_allowed')
-  if (current && current.engineerId === engineer.id && current.startsAt.getTime() === a.startsAt.getTime()) throw new AppError(409, 'Това е сегашният час на огледа.', 'same_slot')
 
   const travel = await getSetting('travelMinutes', tx)
   const hours = await getSetting('workingHours', tx)
   const duration = await visitDuration(request.package?.durationMin, tx)
   const endsAt = visitEnd(a.startsAt, duration)
   const blockedUntil = visitEnd(endsAt, travel)
+  // The same hour is booked again only to give it the length of a package chosen later.
+  const sameHour = current?.engineerId === engineer.id && current.startsAt.getTime() === a.startsAt.getTime()
+  if (sameHour && current.endsAt.getTime() === endsAt.getTime()) throw new AppError(409, 'Това е сегашният час на огледа.', 'same_slot')
   if (!a.allowOutsideHours && !isWithinWorkingHours(a.startsAt, endsAt, hours)) throw new AppError(409, `Огледът излиза извън работното време (${hours.from} до ${hours.to}).`, 'outside_hours')
   const clash = await tx.appointment.findFirst({
     where: { engineerId: engineer.id, status: 'active', requestId: { not: a.requestId }, startsAt: { lt: blockedUntil }, blockedUntil: { gt: a.startsAt } }, select: { id: true },
@@ -77,6 +79,7 @@ async function book(tx: Tx, a: Parameters<typeof confirmAppointment>[0]) {
     data: {
       requestId: a.requestId, engineerId: engineer.id, startsAt: a.startsAt, endsAt, blockedUntil,
       sequence: request.appointments.length ? request.appointments[0]!.sequence + 1 : 0, createdById: a.actor.id,
+      reminderSentAt: sameHour ? current.reminderSentAt : null,
     },
   })
   const note = a.note?.trim() || null
@@ -89,7 +92,7 @@ async function book(tx: Tx, a: Parameters<typeof confirmAppointment>[0]) {
 
   if (moving) {
     await tx.requestEvent.create({
-      data: { requestId: a.requestId, actorId: a.actor.id, fromStatus: 'scheduled', toStatus: 'scheduled', note: [current && `Преместен от ${formatDateTime(current.startsAt)}.`, note].filter(Boolean).join(' ') || null },
+      data: { requestId: a.requestId, actorId: a.actor.id, fromStatus: 'scheduled', toStatus: 'scheduled', note: [current && (sameHour ? `Нова продължителност: ${duration} мин.` : `Преместен от ${formatDateTime(current.startsAt)}.`), note].filter(Boolean).join(' ') || null },
     })
   } else {
     if (request.status !== 'calling') await transition(tx, { requestId: a.requestId, to: 'calling', actor: a.actor })
@@ -97,7 +100,7 @@ async function book(tx: Tx, a: Parameters<typeof confirmAppointment>[0]) {
     await transition(tx, { requestId: a.requestId, to: 'scheduled', actor: a.actor, note, data: { callAt: null, needsDecision: false } })
   }
   await audit({ actorId: a.actor.id, action: current ? 'appointment.moved' : 'appointment.confirmed', entity: 'appointment', entityId: appointment.id, details: { requestId: a.requestId, engineerId: engineer.id, ...(current ? { previousId: current.id } : {}) } }, tx)
-  const messages = await notify(tx, current
+  const messages = await notify(tx, current && !sameHour
     ? { type: 'appointment.moved', appointmentId: appointment.id, previousStartsAt: current.startsAt.toISOString() }
     : { type: 'appointment.confirmed', appointmentId: appointment.id })
   return { appointmentId: appointment.id, messages }
