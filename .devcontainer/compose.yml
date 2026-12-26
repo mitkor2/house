@@ -1,0 +1,21 @@
+services:
+  app:
+    # Node and the PDF browser are inside. Keep the version equal to "playwright" in package-lock.json.
+    image: mcr.microsoft.com/playwright:v1.63.0-noble
+    command: sleep infinity
+    # One network for all, so the database and the mailbox are on localhost.
+    network_mode: service:db
+    volumes: ["..:/workspaces/house:cached"]
+    depends_on: { db: { condition: service_healthy } }
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: hc, POSTGRES_PASSWORD: hc, POSTGRES_DB: housecheck }
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hc -d housecheck"]
+      interval: 2s
+      retries: 30
+  mail:
+    image: axllent/mailpit:latest
+    network_mode: service:db
+volumes: { db: {} }

@@ -1,0 +1,16 @@
+{
+  // Opens the whole platform in GitHub Codespaces for testing. Demo data only, ports stay private to the person who opened it.
+  "name": "House Check: тест",
+  "dockerComposeFile": "compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/house",
+  "remoteUser": "root",
+  "onCreateCommand": "bash .devcontainer/create.sh",
+  "postStartCommand": "bash .devcontainer/start.sh",
+  "forwardPorts": [3000, 8025],
+  "portsAttributes": {
+    "3000": { "label": "Платформата", "onAutoForward": "openBrowser" },
+    "8025": { "label": "Пощата (тестова)", "onAutoForward": "silent" }
+  },
+  "otherPortsAttributes": { "onAutoForward": "ignore" }
+}

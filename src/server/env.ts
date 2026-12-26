@@ -4,6 +4,8 @@ import { z } from 'zod'
 const schema = z.object({
   DATABASE_URL: z.string().min(1),
   APP_URL: z.url(),
+  /** Only for a private test copy: GitHub Codespaces rewrites the browser's Origin to this address. Never set it in production. */
+  TEST_ORIGIN: z.url().optional(),
   APP_SECRET: z.string().min(32),
   STORAGE_DRIVER: z.enum(['s3', 'local']).default('s3'),
   S3_ENDPOINT: z.string().optional(),
