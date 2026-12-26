@@ -127,7 +127,7 @@ type Mail = { to: string; subject: string; text: string }
 const mailsTo = (to: string): Mail[] => readdirSync(OUTBOX).filter((f) => f.includes('-mail-')).sort().map((f) => JSON.parse(readFileSync(path.join(OUTBOX, f), 'utf8')) as Mail).filter((m) => m.to === to)
 const reportLinks = () => mailsTo(clientEmail).flatMap((m) => m.text.match(/\/r\/[\w-]{20,}/g) ?? [])
 async function downloadPdf(page: Page, name: string) {
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Изтеглете PDF' }).click()])
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Свали PDF' }).click()])
   const dir = process.env.E2E_PDF_DIR ?? path.join(tmpdir(), `hc-full-path-${run}`)
   mkdirSync(dir, { recursive: true })
   const file = path.join(dir, name)
@@ -303,7 +303,7 @@ test('from the public form to the downloaded PDF, and a correction', async ({ br
   await expect.poll(() => reportLinks().length, { timeout: 90_000 }).toBe(1)
   const link = reportLinks()[0]!
   await client.goto(link)
-  await expect(client.getByRole('link', { name: 'Изтеглете PDF' })).toBeVisible()
+  await expect(client.getByRole('link', { name: 'Свали PDF' })).toBeVisible()
   await expect(client.getByText('Спалня 3')).toHaveCount(0)
   expect(await client.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
   const page1 = await client.content()
@@ -424,7 +424,7 @@ test('no package and no e-mail at first; changed after the engineer opened it; r
   await admin.getByRole('link', { name: 'Към доклада' }).click()
   await expect(admin.getByText('Клиентът няма имейл. Попитайте го и го въведете тук.')).toBeVisible()
   await admin.getByLabel('Имейл на клиента').fill(late)
-  await admin.getByRole('button', { name: 'Изпратете доклада' }).click()
+  await admin.getByRole('button', { name: 'Изпрати доклада' }).click()
   const links = () => mailsTo(late).flatMap((m) => m.text.match(/\/r\/[\w-]{20,}/g) ?? [])
   await expect.poll(() => links().length, { timeout: 60_000 }).toBe(1)
   await client.goto(links()[0]!)
