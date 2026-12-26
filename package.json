@@ -12,7 +12,7 @@
     "build": "next build",
     "start": "next start",
     "worker": "tsx --conditions=react-server worker/index.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint src worker tests prisma",
     "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration",

@@ -153,9 +153,10 @@ const RULES: Record<string, Rule> = {
     const windows = sibling('window')?.value
     const mild = item.severity ?? 'yellow'
     if (windows?.t === 'repeater' && windows.entries.length) return [{ title, observed: `${observed} Помещението има прозорец.`, severity: mild }]
-    if (windows?.t === 'not_checked' || !isAsked('window'))
+    // Unanswered is unknown, never "no window".
+    if (!windows || windows.t === 'not_checked' || !isAsked('window'))
       return [{ title, observed: `${observed} Не е проверено дали има прозорец.`, severity: mild }]
-    return [{ title: 'Мокро помещение без прозорец и без работеща вентилация', observed: `${observed} ${windows ? 'В помещението няма прозорец.' : 'В помещението не е отбелязан прозорец.'}` }]
+    return [{ title: 'Мокро помещение без прозорец и без работеща вентилация', observed: `${observed} В помещението няма прозорец.` }]
   },
   bad_condition: ({ item, value, input }) => {
     const bad = input.checklist.conditionScale[0]!

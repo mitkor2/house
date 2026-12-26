@@ -55,7 +55,7 @@ describe('mandatory table (section 12)', () => {
     expect(run([['ter', 'railing_gap', num(100)]])).toEqual([])
   })
   it('bathroom without a window, ventilation „Не“: one red finding', () => {
-    for (const w of [[], [['bt', 'window', { t: 'na' }]], [['bt', 'window', windows()]]] as A[][])
+    for (const w of [[['bt', 'window', { t: 'na' }]], [['bt', 'window', windows()]]] as A[][])
       expect(brief(run([['bt', 'has_vent', no], ...w]))).toEqual([['no_vent_no_window', 'red']])
   })
   it('bathroom with a window, ventilation „Не“: one yellow finding', () => {
@@ -66,8 +66,11 @@ describe('mandatory table (section 12)', () => {
     expect(brief(f)).toEqual([['no_vent_no_window', 'yellow']])
     expect(f[0]!.observed).toContain('Не е проверено дали има прозорец')
   })
+  it('unanswered window question: unknown, so yellow', () => {
+    expect(brief(run([['bt', 'has_vent', no]]))).toEqual([['no_vent_no_window', 'yellow']])
+  })
   it('a window in another room does not count', () => {
-    expect(brief(run([['bt', 'has_vent', no], ['t', 'window', windows([600, 600])]]))).toEqual([['no_vent_no_window', 'red']])
+    expect(brief(run([['bt', 'has_vent', no], ['bt', 'window', { t: 'na' }], ['t', 'window', windows([600, 600])]]))).toEqual([['no_vent_no_window', 'red']])
   })
   it('11 breakers without a project count: no finding', () => expect(run([['general', 'breakers', { t: 'count', fact: 11 }]])).toEqual([]))
   it('air conditioners only: district heating answers are hidden and give no finding', () => {
