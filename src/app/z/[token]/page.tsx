@@ -37,7 +37,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
                 <Ruler />
                 <div className="px-5 pb-6 pt-3 sm:px-7">
                   <h2 className="text-base font-semibold">Дата и час на огледа</h2>
-                  <p className="mt-1 text-2xl font-bold text-navy">{toSofia(view.visit.startsAt).toFormat('cccc, d MMMM yyyy')}</p>
+                  <p className="mt-1 text-2xl font-bold text-navy first-letter:uppercase">{toSofia(view.visit.startsAt).toFormat('cccc, d MMMM yyyy')}</p>
                   <p className="text-2xl font-bold text-navy">{formatTime(view.visit.startsAt)} до {formatTime(view.visit.endsAt)}</p>
                 </div>
               </section>

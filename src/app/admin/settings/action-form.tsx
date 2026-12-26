@@ -1,6 +1,7 @@
 'use client'
-import { createContext, useContext, useId, useRef, useState, useTransition, type ReactNode } from 'react'
+import { createContext, useContext, useId, useState, useTransition, type ReactNode } from 'react'
 import { Button, cx, Field, inputClass, Notice, type buttonClass } from '@/components/ui'
+import { useErrorFocus } from '@/components/ui/error-focus'
 import type { ActionResult } from '@/server/errors'
 
 /** message is shown after success; secret is shown once and never stored. */
@@ -9,12 +10,12 @@ export type FormAction = (form: FormData) => Promise<ActionResult<Saved>>
 const Errors = createContext<Record<string, string>>({})
 
 /** Keeps what was typed when the server refuses it, unlike a plain form action. */
-export function ActionForm({ action, submit = 'Запазете', variant, confirm, children, className, resetOnSuccess, buttonClassName }: {
+export function ActionForm({ action, submit = 'Запази', variant, confirm, children, className, resetOnSuccess, buttonClassName }: {
   action: FormAction; submit?: string; variant?: Parameters<typeof buttonClass>[0]; confirm?: string; children?: ReactNode; className?: string; resetOnSuccess?: boolean; buttonClassName?: string
 }) {
   const [state, setState] = useState<ActionResult<Saved> | null>(null)
   const [pending, start] = useTransition()
-  const form = useRef<HTMLFormElement>(null)
+  const form = useErrorFocus(state)
   return (
     <Errors value={state && !state.ok ? (state.fields ?? {}) : {}}>
       <form
@@ -94,7 +95,7 @@ export function Switch({ action, on, label }: { action: (on: boolean) => Promise
         onClick={() => start(async () => { const r = await action(!on).catch(() => null); setError(r?.ok ? null : (r?.error ?? 'Няма връзка. Опитайте отново.')) })}
         className="inline-flex min-h-12 items-center gap-3 font-semibold text-navy disabled:opacity-50"
       >
-        <span className="w-28 text-right">{on ? 'Одобрен' : 'Не се ползва'}</span>
+        <span className="w-28 text-right">{on ? 'Одобрено' : 'Не се ползва'}</span>
         <span aria-hidden className={cx('relative h-7 w-12 rounded-full border-2 transition-colors', on ? 'border-navy bg-navy' : 'border-[#6b7683] bg-white')}>
           <span className={cx('absolute left-0.5 top-0.5 size-5 rounded-full transition-transform', on ? 'translate-x-5 bg-white' : 'bg-[#6b7683]')} />
         </span>

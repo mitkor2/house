@@ -38,8 +38,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const base = `/admin/settings/checklist/${v.id}`
   return (
     <div className="space-y-6">
-      <Link href="/admin/settings/checklist" className="inline-flex min-h-12 items-center text-navy underline underline-offset-4">Всички версии</Link>
-      <h1 className="text-2xl">{draft ? 'Чернова на въпросника' : `Версия ${v.version}: ${v.label}`}</h1>
+      <Link href="/admin/settings/checklist" className="inline-flex min-h-12 items-center text-navy underline underline-offset-4">Към всички версии</Link>
+      <h1 className="text-2xl sm:text-3xl">{draft ? 'Чернова на въпросника' : `Версия ${v.version}: ${v.label}`}</h1>
       {draft ? <Notice>Промените се записват веднага в черновата. Огледите ги виждат след публикуване.</Notice> : <Notice>Публикувана версия, само за преглед.</Notice>}
       <nav aria-label="Части на въпросника" className="flex gap-1 overflow-x-auto border-b border-line">
         {tabs.map(([k, l]) => <Link key={k} href={`${base}?tab=${k}`} aria-current={tab === k ? 'page' : undefined} className={cx('flex min-h-12 shrink-0 items-center whitespace-nowrap border-b-3 px-4 text-navy', tab === k ? 'border-sand font-bold' : 'border-transparent')}>{l}</Link>)}
@@ -62,7 +62,7 @@ function Approve({ c, versionId, draft }: P) {
         {list.map((a) => (
           <li key={`${a.kind}:${a.key}:${a.field}`} className="flex flex-col gap-2 border-b border-line px-5 py-4 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
             <div><p className="font-semibold text-navy">{a.title}</p><p className="text-sm">{a.where}{a.note && `. ${a.note}`}</p></div>
-            {draft ? <Switch on={a.approved} label={`Одобрен: ${a.title}`} action={approveAction.bind(null, versionId, a.kind, a.key, a.field)} /> : <Badge className="self-start">{a.approved ? 'Одобрен' : 'Не се ползва'}</Badge>}
+            {draft ? <Switch on={a.approved} label={`Одобрено, ${a.title}`} action={approveAction.bind(null, versionId, a.kind, a.key, a.field)} /> : <Badge className="self-start">{a.approved ? 'Одобрено' : 'Не се ползва'}</Badge>}
           </li>
         ))}
       </ul>
@@ -76,7 +76,7 @@ function Questions({ c, versionId, draft, base, group }: P & { base: string; gro
   return (
     <div className="gap-8 md:grid md:grid-cols-[14rem_minmax(0,1fr)]">
       <nav aria-label="Раздели" className="mb-5 flex gap-1 overflow-x-auto md:mb-0 md:block">
-        {all.map((x) => <Link key={x.id} href={`${base}?tab=questions&g=${encodeURIComponent(x.id)}`} aria-current={x.id === g.id ? 'true' : undefined} className={cx('flex min-h-11 shrink-0 items-center whitespace-nowrap rounded px-3 text-navy md:whitespace-normal md:py-1.5', x.id === g.id ? 'bg-warm-2 font-bold' : 'hover:bg-warm-2')}>{x.title}</Link>)}
+        {all.map((x) => <Link key={x.id} href={`${base}?tab=questions&g=${encodeURIComponent(x.id)}`} aria-current={x.id === g.id ? 'true' : undefined} className={cx('flex min-h-12 shrink-0 items-center whitespace-nowrap rounded px-3 text-navy md:whitespace-normal md:py-1.5', x.id === g.id ? 'bg-warm-2 font-bold' : 'hover:bg-warm-2')}>{x.title}</Link>)}
       </nav>
       <div key={g.id} className="min-w-0 space-y-5">
         <h2 className="text-xl">{g.title}</h2>
@@ -121,7 +121,7 @@ function Questions({ c, versionId, draft, base, group }: P & { base: string; gro
         {draft && (
           <Card>
             <h3 className="mb-4 text-lg">Нов въпрос в „{g.title}“</h3>
-            <ActionForm action={addItemAction.bind(null, versionId, g.id)} submit="Добавете" resetOnSuccess>
+            <ActionForm action={addItemAction.bind(null, versionId, g.id)} submit="Добави" resetOnSuccess>
               <TextField name="label" label="Текст на въпроса" />
               <div className="grid gap-5 sm:grid-cols-2">
                 <SelectField name="type" label="Вид отговор" options={[['check', 'Да / Не, с констатация'], ['yesno', 'Да / Не, само информация'], ['text', 'Текст'], ['choice', 'Избор от списък'], ['photos', 'Снимки']]} />
@@ -147,7 +147,7 @@ function Rules({ c, versionId, draft }: P) {
           <p className="text-sm">Ниво: {typeof r.severity === 'string' ? SEVERITY_LABEL[r.severity] : `ново строителство ${SEVERITY_LABEL[r.severity.new].toLowerCase()}, старо ${SEVERITY_LABEL[r.severity.old].toLowerCase()}`}.{r.norm && ` Норма: ${r.norm}.`}{r.note && ` ${r.note}`}</p>
           {draft && (
             <details>
-              <summary className="flex gap-4 after:ml-auto after:shrink-0 after:text-2xl after:font-normal after:text-sand-dark after:content-['+'] min-h-12 items-center font-semibold text-navy">Редактирайте или потвърдете</summary>
+              <summary className="flex gap-4 after:ml-auto after:shrink-0 after:text-2xl after:font-normal after:text-sand-dark after:content-['+'] min-h-12 items-center font-semibold text-navy">Редактирай или потвърди</summary>
               <ActionForm action={editRuleAction.bind(null, versionId, r.key)} className="pt-2">
                 <TextField name="text" label="Описание" defaultValue={r.text} hint={r.params ? 'Ако смените числата, поправете и тук.' : undefined} />
                 {r.params && <div className="grid gap-5 sm:grid-cols-2">{Object.entries(r.params).map(([k, n]) => <TextField key={k} name={`params.${k}`} label={PARAM[k] ?? k} inputMode="decimal" defaultValue={String(n).replace('.', ',')} />)}</div>}
@@ -173,12 +173,12 @@ async function Publish({ c, versionId, label }: { c: Checklist; versionId: strin
       )}
       {diff.length > 0 && (
         <Card>
-          <ActionForm action={publishAction.bind(null, versionId)} submit="Публикувайте" confirm="След публикуване версията не се променя. Новите огледи тръгват с нея. Продължавате ли?">
+          <ActionForm action={publishAction.bind(null, versionId)} submit="Публикувай" confirm="След публикуване версията не се променя. Новите огледи тръгват с нея. Продължавате ли?">
             <TextField name="label" label="Име на версията" defaultValue={label} />
           </ActionForm>
         </Card>
       )}
-      <ActionForm action={discardAction.bind(null, versionId)} submit="Изтрийте черновата" variant="quiet" confirm="Всички промени в черновата се губят. Продължавате ли?" />
+      <ActionForm action={discardAction.bind(null, versionId)} submit="Изтрий черновата" variant="quiet" confirm="Всички промени в черновата се губят. Продължавате ли?" />
     </>
   )
 }

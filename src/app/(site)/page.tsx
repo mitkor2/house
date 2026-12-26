@@ -52,7 +52,7 @@ export default async function Page() {
           <figure className="rounded-card border border-line bg-white">
             <Ruler />
             <div className="p-5 sm:p-7">
-              <figcaption className="font-semibold text-navy">Примерен доклад</figcaption>
+              <figcaption><h2 className="text-base font-semibold">Примерен доклад</h2></figcaption>
               <p className="mt-1 text-sm">{SAMPLE.property}</p>
               <div className="mt-5"><SampleCounts /></div>
               <SampleFinding f={SAMPLE.findings[0]} />
@@ -133,7 +133,7 @@ export default async function Page() {
       <section id="kontakt" className="mx-auto max-w-6xl px-4 pt-20">
         <div className="rounded-card border border-line bg-warm px-5 py-10 sm:px-10">
           <h2 className="text-3xl">Да уговорим оглед</h2>
-          <p className="mt-3 max-w-xl">Подайте заявка по всяко време. По телефона сме на линия {formatDays(hours.days)}, {hours.from} до {hours.to}.</p>
+          <p className="mt-3 max-w-xl">Подайте заявка по всяко време. По телефона сме на линия {formatDays(hours.days)}, от {hours.from} до {hours.to}.</p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
             <ButtonLink href="/zayavi" className="px-8 text-lg">Заяви оглед</ButtonLink>
             <a href={`tel:${phone}`} className="inline-flex min-h-12 items-center justify-center px-4 text-lg font-semibold text-navy underline underline-offset-4">{tel}</a>

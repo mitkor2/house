@@ -40,7 +40,7 @@ export default async function Page() {
   }
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl">Препоръки</h1>
+      <h1 className="text-2xl sm:text-3xl">Препоръки</h1>
       <p>Готови текстове, които се предлагат към констатациите. Инженерът и проверяващият ги редактират за всеки оглед.</p>
       {rows.length === 0 ? <p className="rounded-card border border-line bg-white p-5">Още няма готови препоръки.</p> : (
         <div className="rounded-card border border-line bg-white">
@@ -49,7 +49,7 @@ export default async function Page() {
               <summary className="flex gap-4 after:ml-auto after:shrink-0 after:text-2xl after:font-normal after:text-sand-dark after:content-['+'] min-h-14 items-center py-3"><span><span className="block font-semibold text-navy">{r.title}</span><span className="text-sm">{name.get(r.matchKey ?? '') ?? r.matchKey}</span></span>{!r.active && <Badge>Спряна</Badge>}</summary>
               <div className="space-y-4 pb-6">
                 <ActionForm action={saveRecommendationAction.bind(null, r.id)}>{fields(r)}</ActionForm>
-                <ActionForm action={deleteRecommendationAction.bind(null, r.id)} submit="Изтрийте" variant="quiet" confirm="Да изтрием ли тази препоръка? Текстът в готовите доклади остава." />
+                <ActionForm action={deleteRecommendationAction.bind(null, r.id)} submit="Изтрий" variant="quiet" confirm="Да изтрием ли тази препоръка? Текстът в готовите доклади остава." />
               </div>
             </details>
           ))}
@@ -57,7 +57,7 @@ export default async function Page() {
       )}
       <Card>
         <h2 className="mb-4 text-lg">Нова препоръка</h2>
-        <ActionForm action={saveRecommendationAction.bind(null, null)} submit="Добавете" resetOnSuccess>{fields()}</ActionForm>
+        <ActionForm action={saveRecommendationAction.bind(null, null)} submit="Добави" resetOnSuccess>{fields()}</ActionForm>
       </Card>
     </div>
   )

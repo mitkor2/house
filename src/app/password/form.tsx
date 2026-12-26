@@ -1,6 +1,7 @@
 'use client'
 import { useActionState } from 'react'
 import { Button, Field, inputClass, Notice } from '@/components/ui'
+import { useErrorFocus } from '@/components/ui/error-focus'
 import { changePassword } from './actions'
 
 export function PasswordForm() {
@@ -12,7 +13,7 @@ export function PasswordForm() {
     </Field>
   )
   return (
-    <form action={submit} className="space-y-5">
+    <form ref={useErrorFocus(state)} action={submit} className="space-y-5">
       {state && !state.ok && !fields && <Notice tone="error">{state.error}</Notice>}
       {input('current', 'Сегашна парола', 'current-password')}
       {input('next', 'Нова парола', 'new-password', 'Поне 12 знака.')}

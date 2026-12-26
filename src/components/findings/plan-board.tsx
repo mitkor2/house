@@ -19,9 +19,9 @@ export function PlanBoard({ plan, findings, place }: { plan: PhotoView; findings
   const image = (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed link */}
-      <img src={plan.url} alt="Чертеж на жилището" className="block w-full" draggable={false} />
+      <img src={plan.url} alt={place ? '' : 'Чертеж на жилището'} className="block w-full" draggable={false} />
       {numbered.map((f) => f.plan && (
-        <span key={f.id} title={f.title} style={{ left: `${f.plan.x * 100}%`, top: `${f.plan.y * 100}%` }}
+        <span key={f.id} aria-hidden={!!place} title={f.title} style={{ left: `${f.plan.x * 100}%`, top: `${f.plan.y * 100}%` }}
           className={`pointer-events-none absolute grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-white text-sm font-bold ${f.severity === 'red' ? 'bg-sev-red text-white' : 'bg-sev-yellow text-navy'} ${f.id === chosen ? 'ring-4 ring-navy' : ''}`}>{f.number}</span>
       ))}
     </>
@@ -39,7 +39,7 @@ export function PlanBoard({ plan, findings, place }: { plan: PhotoView; findings
       )}
       {place ? (
         <button
-          type="button" disabled={!current} aria-label={current ? `Постави № ${current.number} върху чертежа` : 'Първо изберете констатация'}
+          type="button" disabled={!current}
           className="relative block w-full overflow-hidden border border-line disabled:cursor-default"
           onClick={(e) => {
             // Enter and Space report no position: start from the middle.
@@ -54,7 +54,7 @@ export function PlanBoard({ plan, findings, place }: { plan: PhotoView; findings
             const p = current.plan ?? { x: 0.5, y: 0.5 }
             move({ x: p.x + d[0]!, y: p.y + d[1]! })
           }}
-        >{image}</button>
+        ><span className="sr-only">{current ? `Постави № ${current.number} върху чертежа` : 'Първо изберете констатация'}</span>{image}</button>
       ) : <div className="relative overflow-hidden border border-line">{image}</div>}
       {place && current?.plan && <Button variant="secondary" disabled={pending} onClick={() => run(() => place(current.id, plan.id, null))}>Махни точка № {current.number}</Button>}
       <Failed failure={failure} />

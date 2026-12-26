@@ -1,8 +1,8 @@
-/** Bulgarian labels for every enum shown in the UI. */
+/** Bulgarian labels for every enum shown in the UI. A status names the thing it describes, so it reads right on its own. */
 export const STATUS_LABEL = {
-  new: 'Нова', calling: 'За обаждане', no_answer: 'Не вдига', scheduled: 'Насрочен', in_progress: 'Оглед в ход',
-  submitted: 'Предаден', in_review: 'На проверка', returned: 'Върнат', approved: 'Одобрен', sent: 'Изпратен',
-  closed: 'Приключен', cancelled: 'Отказан',
+  new: 'Нова', calling: 'За обаждане', no_answer: 'Не вдига', scheduled: 'Насрочен оглед', in_progress: 'Оглед в ход',
+  submitted: 'Предаден оглед', in_review: 'На проверка', returned: 'Върнат за допълване', approved: 'Одобрен доклад', sent: 'Изпратен доклад',
+  closed: 'Приключена', cancelled: 'Отказана',
 } as const
 export const ROLE_LABEL = { admin: 'Админ', engineer: 'Инженер', reviewer: 'Проверяващ' } as const
 export const SEVERITY_LABEL = { red: 'Червено', yellow: 'Жълто', green: 'Зелено', info: 'Информация' } as const

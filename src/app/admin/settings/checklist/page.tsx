@@ -21,13 +21,13 @@ export default async function Page() {
   const rules = c ? c.rules.filter((r) => !r.confirmed).length : 0
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl">Въпросник</h1>
+      <h1 className="text-2xl sm:text-3xl">Въпросник</h1>
       <p>Публикувана версия не се променя. Правите чернова, редактирате я и я публикувате. Започнатите огледи пазят своята версия.</p>
       <Card>
         <h2 className="text-lg">{draft ? 'Имате чернова' : 'Редакция'}</h2>
         {draft ? (
-          <><p className="mb-4 mt-1">Още не се ползва в огледи.</p><ButtonLink href={`/admin/settings/checklist/${draft.id}`}>Продължете черновата</ButtonLink></>
-        ) : <ActionForm action={openDraftAction} submit="Направете чернова" className="mt-4" />}
+          <><p className="mb-4 mt-1">Още не се ползва в огледи.</p><ButtonLink href={`/admin/settings/checklist/${draft.id}`}>Продължи черновата</ButtonLink></>
+        ) : <ActionForm action={openDraftAction} submit="Направи чернова" className="mt-4" />}
       </Card>
       {(waiting > 0 || rules > 0) && <Notice tone="warn">Сега в употреба: {waiting} неща чакат одобрение, {rules} норми чакат потвърждение от инженер.</Notice>}
       <h2 className="text-lg">Версии</h2>

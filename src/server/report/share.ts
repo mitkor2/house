@@ -17,7 +17,7 @@ export async function createShare(token: string, label: string): Promise<{ linkI
   await enforce('report-share', own.reportId, 20, 3600)
   return db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM reports WHERE id = ${own.reportId}::uuid FOR UPDATE`
-    if ((await tx.reportLink.count({ where: { reportId: own.reportId, kind: 'share', revokedAt: null } })) >= MAX_SHARES) throw new AppError(409, 'Имате твърде много активни връзки. Спрете някоя от тях.', 'too_many')
+    if ((await tx.reportLink.count({ where: { reportId: own.reportId, kind: 'share', revokedAt: null } })) >= MAX_SHARES) throw new AppError(409, 'Имате твърде много активни линкове. Спрете някой от тях.', 'too_many')
     const made = await createReportLink(tx, { reportId: own.reportId, kind: 'share', label })
     // A shared link never outlives the link it was made from.
     if (own.expiresAt) await tx.reportLink.updateMany({ where: { id: made.linkId, expiresAt: { gt: own.expiresAt } }, data: { expiresAt: own.expiresAt } })

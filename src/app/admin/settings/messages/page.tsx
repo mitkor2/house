@@ -13,7 +13,7 @@ export default async function Page() {
   const own = await getSetting('messageTemplates')
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl">Съобщения</h1>
+      <h1 className="text-2xl sm:text-3xl">Съобщения</h1>
       <p>Всяко съобщение има готов текст. Променете го само ако искате друг. Думите в скоби { } се попълват сами.</p>
       <div className="rounded-card border border-line bg-white">
         {Object.entries(TEMPLATES).map(([k, t]) => (
@@ -25,7 +25,7 @@ export default async function Page() {
                 {t.channel === 'email' && <TextField name="subject" label="Тема на имейла" defaultValue={own[k]?.subject ?? t.subject} />}
                 <AreaField name="body" label="Текст" rows={t.channel === 'sms' ? 3 : 10} defaultValue={own[k]?.body ?? t.body} />
               </ActionForm>
-              {own[k] && <ActionForm action={saveTemplate.bind(null, k)} submit="Върнете готовия текст" variant="quiet" confirm="Вашият текст се изтрива. Продължавате ли?"><input type="hidden" name="mode" value="default" /></ActionForm>}
+              {own[k] && <ActionForm action={saveTemplate.bind(null, k)} submit="Върни готовия текст" variant="quiet" confirm="Вашият текст се изтрива. Продължавате ли?"><input type="hidden" name="mode" value="default" /></ActionForm>}
             </div>
           </details>
         ))}

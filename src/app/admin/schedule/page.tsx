@@ -35,8 +35,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <div className="space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl">График</h1>
-            <p className="mt-1 text-lg text-navy">{title}</p>
+            <h1 className="text-2xl sm:text-3xl">График</h1>
+            <p className="mt-1 text-lg text-navy first-letter:uppercase">{title}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link href={href({ date: iso(at.minus(step)) })} aria-label={q.view === 'week' ? 'Предишна седмица' : 'Предишен ден'} className={buttonClass('secondary', 'px-4')}>‹</Link>
@@ -68,7 +68,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <div className="space-y-5 lg:hidden">
               {days.map((d) => (
                 <section key={iso(d)} aria-label={d.toFormat('cccc, d MMMM')}>
-                  <h2 className="mb-2 text-lg"><Link href={href({ view: 'day', date: iso(d) })} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{d.toFormat('cccc, d MMMM')}</Link>{iso(d) === today && <Badge className="ml-2">днес</Badge>}</h2>
+                  <h2 className="mb-2 text-lg"><Link href={href({ view: 'day', date: iso(d) })} className="inline-block py-3 first-letter:uppercase underline-offset-4 hover:underline">{d.toFormat('cccc, d MMMM')}</Link>{iso(d) === today && <Badge className="ml-2">днес</Badge>}</h2>
                   {on(d).length ? <ul className="space-y-2">{on(d).map((v) => <li key={v.id}><VisitCard v={v} engineer={engineers.find((e) => e.id === v.engineerId)?.name} /></li>)}</ul>
                     : <p className="text-sm">{hours.days.includes(d.weekday) ? 'Няма огледи.' : 'Почивен ден.'}</p>}
                 </section>
@@ -82,7 +82,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     <th scope="col" className="w-36 border border-line p-3 text-left text-navy">Инженер</th>
                     {days.map((d) => (
                       <th key={iso(d)} scope="col" className={cx('border border-line p-3 text-left text-navy', iso(d) === today ? 'bg-warm-2' : !hours.days.includes(d.weekday) && 'bg-warm')}>
-                        <Link href={href({ view: 'day', date: iso(d) })} className="underline-offset-4 hover:underline">{d.toFormat('ccc, d.MM')}</Link>
+                        <Link href={href({ view: 'day', date: iso(d) })} className="-my-3 inline-block py-3 underline-offset-4 hover:underline">{d.toFormat('ccc, d.MM')}</Link>
                         {iso(d) === today && <span className="block text-sm font-normal">днес</span>}
                       </th>
                     ))}

@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const description = 'Независим технически оглед на апартамент или къща в София, Софийска област и близките региони. Писмен доклад с препоръки, проверен от втори експерт.'
   return {
     metadataBase: new URL(env().APP_URL),
-    title: { default: title, template: '%s | House Check' },
+    title: { absolute: title, template: '%s | House Check' },
     description,
     openGraph: { type: 'website', locale: 'bg_BG', siteName: 'House Check', title, description, images: ['/brand/logo.png'] },
     formatDetection: { telephone: false },
@@ -54,11 +54,11 @@ export default async function Layout({ children }: { children: React.ReactNode }
             <p className="font-semibold">Контакт</p>
             <a href={`tel:${phone}`} className="inline-flex min-h-12 items-center text-lg font-semibold underline-offset-4 hover:underline">{internationalPhone(phone)}</a>
             {company.email && <a href={`mailto:${company.email}`} className="flex min-h-12 items-center underline-offset-4 hover:underline">{company.email}</a>}
-            <p className="text-sm">{formatDays(hours.days)}, {hours.from} до {hours.to}</p>
+            <p className="text-sm first-letter:uppercase">{formatDays(hours.days)}, от {hours.from} до {hours.to}</p>
           </div>
           <ul>
             {[...NAV, ['/poveritelnost', 'Поверителност'], ['/obshti-uslovia', 'Общи условия']].map(([href, label]) => (
-              <li key={href}><Link href={href!} className="inline-flex min-h-10 items-center underline-offset-4 hover:underline">{label}</Link></li>
+              <li key={href}><Link href={href!} className="inline-flex min-h-12 items-center underline-offset-4 hover:underline">{label}</Link></li>
             ))}
           </ul>
         </div>

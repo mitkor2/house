@@ -36,9 +36,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return (
     <StaffShell user={user}>
       <div className="space-y-6">
-        <Link href="/admin/clients" className="inline-flex min-h-11 items-center underline underline-offset-4">Към всички клиенти</Link>
+        <Link href="/admin/clients" className="inline-flex min-h-12 items-center text-navy underline underline-offset-4">Към всички клиенти</Link>
         <div>
-          <h1 className="text-2xl">{c.name}</h1>
+          <h1 className="text-2xl [overflow-wrap:anywhere] sm:text-3xl">{c.name}</h1>
           <p className="mt-1">Клиент от {formatDate(c.createdAt)}</p>
         </div>
         {c.anonymizedAt ? <Notice>Личните данни са изтрити на {formatDate(c.anonymizedAt)}. Остават номерата и датите на заявките за отчета.</Notice> : (

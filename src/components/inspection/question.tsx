@@ -236,7 +236,7 @@ export function Question({ scope, item }: { scope: string; item: Item }) {
   return (
     <article id={`q-${item.key}`} tabIndex={-1} aria-labelledby={id} className="scroll-mt-32 space-y-3 rounded-card border border-line bg-white p-4 focus:outline-none">
       <div className="flex items-start justify-between gap-3">
-        <h4 id={id} className="text-base leading-snug">{item.label}</h4>
+        <h3 id={id} className="text-base leading-snug">{item.label}</h3>
         {item.internal && <Badge>вътрешно</Badge>}
       </div>
       {item.note && item.type !== 'auto' && (
@@ -266,7 +266,7 @@ export function Question({ scope, item }: { scope: string; item: Item }) {
             <div className="-mx-2 -mb-2 flex flex-wrap items-center">
               <QuickPhoto target={{ scope, questionKey: item.key }} className={action} label={item.label} />
               {!note && !noteOpen && item.type !== 'text' && <button type="button" className={action} onClick={() => setNoteOpen(true)} aria-label={`Бележка: ${item.label}`}><Icon name="note" />Бележка</button>}
-              {item.type === 'repeater' && !value && !isOptional(item) && <button type="button" className={cx(action, 'ml-auto')} onClick={() => set(() => ({ t: 'repeater', entries: [] }))} aria-label={`Няма: ${item.label}`}><Icon name="close" />{item.key === 'window' ? 'Няма прозорец' : 'Няма такива'}</button>}
+              {item.type === 'repeater' && !value && !isOptional(item) && <button type="button" className={cx(action, 'ml-auto')} onClick={() => set(() => ({ t: 'repeater', entries: [] }))} aria-label={`${item.key === 'window' ? 'Няма прозорец' : 'Няма такива'}: ${item.label}`}><Icon name="close" />{item.key === 'window' ? 'Няма прозорец' : 'Няма такива'}</button>}
               {item.type !== 'check' && value?.t !== 'repeater' && !isOptional(item) && <button type="button" className={cx(action, item.type !== 'repeater' && 'ml-auto')} onClick={() => setAsking(true)} aria-label={`Без отговор: ${item.label}`}>Без отговор</button>}
             </div>
           )}

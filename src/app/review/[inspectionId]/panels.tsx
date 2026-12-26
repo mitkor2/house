@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Failed, FindingCard, useRun } from '@/components/findings/finding-card'
 import { Button, Card, Field, inputClass, Notice } from '@/components/ui'
+import { useErrorFocus } from '@/components/ui/error-focus'
 import { countSentences, SUMMARY_MAX_SENTENCES } from '@/domain/findings'
 import type { FindingView, PhotoView, TemplateOption } from '@/server/findings/view'
 import { approve, reopen, saveFinding, sendBack, start, summary } from './actions'
@@ -23,7 +24,7 @@ export function SummaryForm({ id, saved, confirmed }: { id: string; saved: strin
     <Card className="space-y-4">
       <h2 className="text-xl">Обобщение за клиента</h2>
       <Field id="summary" label="До три изречения" hint={`${n} от ${SUMMARY_MAX_SENTENCES} изречения. Само това, което е в констатациите.`} error={failure?.fields?.summary ?? (n > SUMMARY_MAX_SENTENCES ? 'Обобщението е до три изречения.' : undefined)}>
-        <textarea id="summary" aria-describedby="summary-d" rows={5} className={inputClass} value={text} onChange={(e) => setText(e.target.value)} />
+        <textarea id="summary" aria-describedby="summary-d" aria-invalid={!!failure?.fields?.summary || n > SUMMARY_MAX_SENTENCES} rows={5} className={inputClass} value={text} onChange={(e) => setText(e.target.value)} />
       </Field>
       {confirmed && !dirty ? <Notice tone="ok">Обобщението е потвърдено.</Notice> : <Notice tone="warn">Обобщението не е потвърдено.</Notice>}
       {!failure?.fields && <Failed failure={failure} />}
@@ -39,9 +40,9 @@ function ReasonForm({ id, label, hint, button, danger, send }: { id: string; lab
   const { pending, failure, run } = useRun()
   const [text, setText] = useState('')
   return (
-    <form className="space-y-3" noValidate onSubmit={(e) => { e.preventDefault(); run(() => send(text)) }}>
+    <form ref={useErrorFocus(failure)} className="space-y-3" noValidate onSubmit={(e) => { e.preventDefault(); run(() => send(text)) }}>
       <Field id={id} label={label} hint={hint} error={failure?.fields?.reason}>
-        <textarea id={id} aria-describedby={`${id}-d`} rows={3} className={inputClass} value={text} onChange={(e) => setText(e.target.value)} />
+        <textarea id={id} aria-describedby={`${id}-d`} aria-invalid={!!failure?.fields?.reason} rows={3} className={inputClass} value={text} onChange={(e) => setText(e.target.value)} />
       </Field>
       {!failure?.fields && <Failed failure={failure} />}
       <Button type="submit" variant={danger ? 'danger' : 'secondary'} disabled={pending || !text.trim()}>{button}</Button>

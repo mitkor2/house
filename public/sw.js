@@ -117,7 +117,7 @@ async function keepPage(path) {
 async function keepAssets(first) {
   const cache = await caches.open(ASSETS)
   const seen = new Set()
-  let queue = [...first, '/manifest.webmanifest', '/icons/icon-192.png', '/brand/logo-light.png', '/brand/logo.png', '/brand/mark.png']
+  let queue = [...first, '/manifest.webmanifest', '/icons/icon-192.png', '/brand/logo-light-168.png', '/brand/logo-168.png']
   while (queue.length && seen.size < 1500) {
     const batch = [...new Set(queue)].filter((u) => !seen.has(u))
     queue = []

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Card } from '@/components/ui'
+import { placeName } from '@/domain/site'
 import { requirePage } from '@/server/auth/session'
 import { getSetting } from '@/server/settings'
 import { ActionForm, AreaField, ChecksField, TextField } from '../action-form'
@@ -13,7 +14,7 @@ export default async function Page() {
   const [hours, travel, regions] = await Promise.all([getSetting('workingHours'), getSetting('travelMinutes'), getSetting('regions')])
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl">Региони и време</h1>
+      <h1 className="text-2xl sm:text-3xl">Региони и време</h1>
       <Card>
         <h2 className="mb-4 text-lg">Работно време</h2>
         <ActionForm action={saveWork}>
@@ -28,7 +29,7 @@ export default async function Page() {
       <Card>
         <h2 className="mb-4 text-lg">Региони</h2>
         <ActionForm action={saveRegions}>
-          <AreaField name="regions" label="Градове и области, в които работите" hint="Всеки на нов ред. Заявка извън списъка се приема с етикет „Извън региона“." rows={14} defaultValue={regions.join('\n')} />
+          <AreaField name="regions" label="Градове и области, в които работите" hint="Всеки на нов ред. Заявка извън списъка се приема с етикет „Извън района“." rows={14} defaultValue={regions.map(placeName).join('\n')} />
         </ActionForm>
       </Card>
     </div>

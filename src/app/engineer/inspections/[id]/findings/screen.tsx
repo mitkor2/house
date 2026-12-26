@@ -1,12 +1,12 @@
 'use client'
 import dynamic from 'next/dynamic'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useRef, useState } from 'react'
 import { AdviceFields, Dismissed, Failed, FindingCard, LevelPicker, useRun, type Due } from '@/components/findings/finding-card'
 import { PhotoPicker } from '@/components/findings/photo'
 import { PlanBoard } from '@/components/findings/plan-board'
-import { Button, Card, Field, inputClass, Notice } from '@/components/ui'
+import { Button, ButtonLink, Card, Field, inputClass, Notice } from '@/components/ui'
+import { useErrorFocus } from '@/components/ui/error-focus'
 import type { MissingItem } from '@/domain/checklist/completeness'
 import type { FindingView, PhotoView, TemplateOption } from '@/server/findings/view'
 import { addFinding, dismiss, place, restore, saveFinding, submit } from './actions'
@@ -64,12 +64,13 @@ function AddForm({ id, photos, templates, scopes }: Pick<Props, 'id' | 'photos' 
   const [photoIds, setPhotoIds] = useState<string[]>([])
   // One id per filled form: pressing twice or retrying after a lost answer adds one finding.
   const key = useRef<string | null>(null)
+  const form = useErrorFocus(failure)
   if (!open) return <Button variant="secondary" className="w-full sm:w-auto" onClick={() => setOpen(true)}>Добави констатация</Button>
   const close = () => { setOpen(false); setV(EMPTY); setPhotoIds([]); setSeverity('yellow'); key.current = null; clear() }
   const errors = failure?.fields
   return (
     <Card>
-      <form className="space-y-4" noValidate onSubmit={(e) => {
+      <form ref={form} className="space-y-4" noValidate onSubmit={(e) => {
         e.preventDefault()
         key.current ??= crypto.randomUUID()
         const findingId = key.current
@@ -127,12 +128,13 @@ function SubmitPanel({ id, missing, noPhoto }: { id: string; missing: MissingIte
       {noPhoto.length > 0 && (
         <Notice tone="error">
           <p className="font-semibold">Червена констатация без снимка. Добавете снимка или напишете причина:</p>
-          <ul className="list-disc pl-5">{noPhoto.map((f) => <li key={f.id}><a className="inline-block py-1 underline underline-offset-4" href={`#f-${f.id}`}>№ {f.number} {f.title}</a></li>)}</ul>
+          <ul>{noPhoto.map((f) => <li key={f.id}><a className="inline-flex min-h-12 items-center underline underline-offset-4" href={`#f-${f.id}`}>№ {f.number} {f.title}</a></li>)}</ul>
         </Notice>
       )}
       {missing.length > 0 ? (
         <div className="space-y-3">
-          <p><b className="text-navy">Без отговор: {missing.length}.</b> <Link className="underline underline-offset-4" href={`/engineer/inspections/${id}`}>Довършете ги във въпросника</Link> или потвърдете, че остават непроверени.</p>
+          <p><b className="text-navy">Без отговор: {missing.length}.</b> Довършете ги във въпросника или потвърдете, че остават непроверени.</p>
+          <ButtonLink variant="secondary" href={`/engineer/inspections/${id}`}>Към въпросника</ButtonLink>
           {rooms.map((r) => (
             <details key={r.scope} open={missing.length <= 10} className="group rounded-md border border-line">
               <summary className="flex min-h-12 items-center justify-between gap-2 px-3 font-semibold text-navy">{r.items[0]!.title} ({r.items.length})<span aria-hidden className="transition group-open:rotate-90">›</span></summary>

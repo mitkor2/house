@@ -39,9 +39,9 @@ export default async function Page({ params }: PageProps<'/review/[inspectionId]
       <div className="space-y-6">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-2">
-            <Link href="/review" className="inline-flex min-h-12 items-center underline underline-offset-4">Към списъка за проверка</Link>
+            <Link href="/review" className="inline-flex min-h-12 items-center text-navy underline underline-offset-4">Към списъка за проверка</Link>
             <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl sm:text-3xl">Проверка {view.number}</h1><Badge>{STATUS_LABEL[status]}</Badge>{version && <Badge>Версия {version}</Badge>}</div>
-            <p>{facts.join(' · ')}</p>
+            <p>{facts.join(', ')}</p>
             <p>Инженер: {view.engineer.name}.{view.submittedAt && ` Предаден на ${formatDateTime(view.submittedAt)}.`}{view.report?.dueAt && ` Срок: ${formatDateTime(view.report.dueAt)}.`}</p>
           </div>
           <ButtonLink variant="secondary" href={`/admin/reports/${id}/preview`} prefetch={false}>Виж черновата</ButtonLink>

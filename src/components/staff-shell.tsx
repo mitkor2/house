@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { logout } from '@/app/login/actions'
 import { Logo } from '@/components/ui'
 import type { SessionUser } from '@/server/auth/session'
+import { StaffNav } from './staff-nav'
 
 /** Header with navigation for every signed-in screen. */
 export function StaffShell({ user, children, wide }: { user: SessionUser; children: React.ReactNode; wide?: boolean }) {
@@ -17,18 +18,14 @@ export function StaffShell({ user, children, wide }: { user: SessionUser; childr
     <div className="min-h-dvh bg-warm">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">Към съдържанието</a>
       <header className="bg-navy text-white print:hidden">
-        <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-4 py-3">
-          <Link href="/home"><Logo light className="h-9" /></Link>
+        <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-4 pt-2">
+          <Link href="/home" className="flex min-h-12 shrink-0 items-center"><Logo light className="h-9" /></Link>
           <form action={logout} className="flex items-center gap-3 text-sm">
-            <Link href="/password" className="flex min-h-11 items-center underline-offset-4 hover:underline" aria-label="Смяна на парола"><span className="hidden sm:inline">{user.name}</span><span className="sm:hidden">Профил</span></Link>
-            <button className="min-h-11 px-2 underline underline-offset-4">Изход</button>
+            <Link href="/password" className="flex min-h-12 items-center underline-offset-4 hover:underline"><span className="hidden sm:inline">{user.name}</span><span className="sm:hidden">Профил</span><span className="sr-only">, смяна на парола</span></Link>
+            <button className="min-h-12 px-2 underline underline-offset-4">Изход</button>
           </form>
         </div>
-        <nav aria-label="Основно меню" className="mx-auto flex max-w-[1400px] gap-1 overflow-x-auto px-2 pb-1">
-          {nav.map(([href, label]) => (
-            <Link key={href} href={href} className="min-h-11 shrink-0 whitespace-nowrap rounded px-3 py-2.5 font-semibold hover:bg-navy-soft">{label}</Link>
-          ))}
-        </nav>
+        <StaffNav links={nav} />
       </header>
       <main id="main" className={`mx-auto px-4 py-6 ${wide ? 'max-w-[1400px]' : 'max-w-4xl'}`}>{children}</main>
     </div>

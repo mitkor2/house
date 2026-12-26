@@ -30,8 +30,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return (
     <StaffShell user={user}>
       <div className="space-y-6">
-        <Link href="/admin/partners" className="inline-flex min-h-11 items-center underline underline-offset-4">Към всички партньори</Link>
-        <h1 className="text-2xl">{partner?.name ?? 'Нов партньор'}</h1>
+        <Link href="/admin/partners" className="inline-flex min-h-12 items-center text-navy underline underline-offset-4">Към всички партньори</Link>
+        <h1 className="text-2xl sm:text-3xl">{partner?.name ?? 'Нов партньор'}</h1>
         <Card>
           <PartnerForm partner={partner && { id: partner.id, name: partner.name, code: partner.code, kind: partner.kind, contact: partner.contact ?? '', discount: partner.discountCents === null ? '' : formatScaled(partner.discountCents, 2), active: partner.active }} />
         </Card>

@@ -18,7 +18,7 @@ export default async function Page() {
   ])
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl">Пакети и цени</h1>
+      <h1 className="text-2xl sm:text-3xl">Пакети и цени</h1>
       <p>Промяната важи за нови заявки. Подадените пазят своята цена.</p>
       <Card>
         <h2 className="mb-4 text-lg">ДДС</h2>
@@ -28,7 +28,7 @@ export default async function Page() {
         <Card key={p.id}>
           <h2 className="flex flex-wrap items-center gap-3 text-xl">{p.name}{!p.active && <Badge>Спрян</Badge>}{!p.priceRules.length && <Badge>По запитване</Badge>}</h2>
           <h3 className="mb-3 mt-5 text-base">Цени</h3>
-          <ActionForm action={savePriceRulesAction.bind(null, p.id)} submit="Запазете цените">
+          <ActionForm action={savePriceRulesAction.bind(null, p.id)} submit="Запази цените">
             <PriceRows
               vatRateBp={vat}
               rows={p.priceRules.map((r) => ({ type: r.propertyType, over: r.areaOverDm2 === null ? '' : formatScaled(r.areaOverDm2, 2), upTo: r.areaUpToDm2 === null ? '' : formatScaled(r.areaUpToDm2, 2), net: formatScaled(r.netCents, 2) }))}

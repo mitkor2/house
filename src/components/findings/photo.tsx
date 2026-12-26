@@ -61,11 +61,12 @@ export function PhotoPicker({ photos, scope, selected, onChange }: { photos: Pho
         return (
           <li key={p.id}>
             <button
-              type="button" aria-pressed={on} aria-label={`Снимка ${n + 1}${p.caption ? `: ${p.caption}` : ''}`}
+              type="button" aria-pressed={on}
               onClick={() => onChange(on ? selected.filter((id) => id !== p.id) : [...selected, p.id])}
-              className={cx('block rounded border-2 text-sm', on ? 'border-navy bg-navy text-white' : 'border-line bg-white')}
+              className={cx('relative block rounded border-2 text-sm', on ? 'border-navy bg-navy text-white' : 'border-line bg-white')}
             >
               <Marked photo={p} alt="" className="h-20 w-24" />
+              <span className="sr-only">Снимка {n + 1}{p.caption && `: ${p.caption}`}, </span>
               <span className="block py-1">{on ? 'Избрана' : 'Избери'}</span>
             </button>
           </li>
