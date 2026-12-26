@@ -26,7 +26,7 @@ export type ReportSnapshot = {
   /** severity 'info' notes, e.g. height in an old building */
   notes: { room: string; text: string }[]
   rooms: ReportRoom[]
-  measurements: { room: string; device: string; place: string; value: string; problem: boolean; photo: ReportPhoto | null }[]
+  measurements: { room: string; device: string; place: string; value: string; /** null = the engineer did not mark it */ problem: boolean | null; photo: ReportPhoto | null }[]
   inventory: { room: string; name: string; qty: number | null; mount: string | null; condition: string | null; works: string | null; note: string | null }[]
   ok: { room: string; items: string[] }[]
   /** Rooms/sections counted as green (decision D14). */

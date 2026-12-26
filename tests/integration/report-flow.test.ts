@@ -61,6 +61,15 @@ describe('report versions', () => {
     await db.inspection.update({ where: { id: s.inspectionId }, data: { summary: 'Друго.' } })
     expect((await db.reportVersion.findUniqueOrThrow({ where: { id: reportVersionId } })).snapshotSha).toBe(row.snapshotSha)
   })
+  it('refuses a word the company never uses, wherever the device wrote it (D37)', async () => {
+    const s = await seedReportInspection()
+    await db.answer.updateMany({ where: { inspectionId: s.inspectionId, scope: 'general', questionKey: 'pe' }, data: { value: { t: 'not_checked', reason: 'other', detail: 'Няма сертифициран уред' } } })
+    await expect(approve(s)).rejects.toMatchObject({ code: 'forbidden_word', message: expect.stringContaining('Няма сертифициран уред') })
+    await db.answer.updateMany({ where: { inspectionId: s.inspectionId, scope: 'general', questionKey: 'pe' }, data: { value: { t: 'not_checked', reason: 'no_device' } } })
+    await db.finding.updateMany({ where: { inspectionId: s.inspectionId, severity: 'red' }, data: { observed: 'Гарантираме, че парапетът е нисък.' } })
+    await expect(approve(s)).rejects.toMatchObject({ code: 'forbidden_word' })
+    expect(await status(s)).toBe('in_review')
+  })
   it('refuses the inspecting engineer, a missing summary, a missing recommendation and a report not under review', async () => {
     const s = await seedReportInspection()
     const make = (approvedById = s.reviewer.id) => db.$transaction((tx) => createReportVersion(tx, { inspectionId: s.inspectionId, approvedById, reason: null }))

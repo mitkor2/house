@@ -26,11 +26,13 @@ function filled(item: Item, v: AnswerValue | null | undefined, height = true): b
   }
 }
 
+/** An opening without a door has nothing else to describe. */
+export const hasNoDoor = (fields: Record<string, AnswerValue>) => Object.values(fields).some((f) => f.t === 'choice' && f.v.startsWith('Няма врата'))
+
 /** Labels of the fields still empty in one repeater entry. */
 export function missingFields(item: Item, fields: Record<string, AnswerValue>, input: Pick<InspectionInput, 'context' | 'rooms'>): string[] {
   const visible = visibleFields(item, fields, input)
-  // An opening without a door has nothing else to describe.
-  const noDoor = Object.values(fields).some((f) => f.t === 'choice' && f.v.startsWith('Няма врата'))
+  const noDoor = hasNoDoor(fields)
   return visible
     .filter((f) => !['text', 'photo', 'count', 'auto'].includes(f.type) && !(noDoor && f.type !== 'room_ref') && !filled(f, fields[f.key]))
     .map((f) => f.label)

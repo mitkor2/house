@@ -100,7 +100,8 @@ export async function approveInspection(user: StaffUser, inspectionId: string) {
 
 /** Correction after approval: back to review with a reason; approving again makes a new version and keeps the old one. */
 export async function reopenForCorrection(user: StaffUser, inspectionId: string, rawReason: string) {
-  const reason = parseReason(rawReason)
+  // Printed in the new version, so it follows the rules for client text.
+  const { reason } = z.object({ reason: clientText(2000, 'Напишете причина.') }).parse({ reason: parseReason(rawReason) })
   await db.$transaction(async (tx) => {
     const i = await reviewerEdits(tx, user, inspectionId, REOPENABLE, false)
     await transition(tx, { requestId: i.requestId, to: 'in_review', actor: user, note: reason })
