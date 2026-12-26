@@ -25,5 +25,7 @@ if [ -d "${FILES_DIR:-}/storage" ]; then
   fi
 fi
 # Old archives also hold erased clients, so they must not live forever.
-find "$BACKUP_DIR" \( -name 'housecheck-*.dump*' -o -name 'housecheck-*.files.tar*' \) -mtime "+${BACKUP_KEEP_DAYS:-30}" -delete
+find "$BACKUP_DIR" -name 'housecheck-*.dump*' -mtime "+${BACKUP_KEEP_DAYS:-30}" -delete
+# Every files archive holds all the files, so a few are enough and a month of them would fill the disk.
+find "$BACKUP_DIR" -name 'housecheck-*.files.tar*' -mtime "+${BACKUP_FILES_KEEP_DAYS:-3}" -delete
 echo "$out"

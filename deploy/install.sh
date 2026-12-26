@@ -5,12 +5,21 @@ set -euo pipefail
 umask 077
 [ "$(id -u)" = 0 ] || { echo "Стартирайте като root." >&2; exit 1; }
 conf=/root/housecheck.conf; dir=/opt/housecheck; branch="${BRANCH:-main}"
-get() { [ -f "$conf" ] && sed -n "s/^$1=//p" "$conf" | tail -1 | sed 's/^"\(.*\)"$/\1/' || true; }
+fail() { echo "$1" >&2; exit 1; }
+get() { [ ! -f "$conf" ] || sed -n "s/^$1=//p" "$conf" | tail -1 | sed 's/[[:space:]]*$//; s/^"\(.*\)"$/\1/'; }
 # Single quotes keep $ and # in passwords as they are.
-put() { case "$2" in *\'*) echo "$1: апостроф не се поддържа." >&2; exit 1;; esac; echo "$1='$2'"; }
+put() { case "$2" in *\'*|*\\) fail "$1: апостроф и обратна черта накрая не се поддържат.";; esac; echo "$1='$2'"; }
+host() { get "$1" | sed 's#^https*://##; s#/.*##'; }
+
+export ADMIN_EMAIL="$(get ADMIN_EMAIL)" ADMIN_NAME="$(get ADMIN_NAME)" ADMIN_TEMP_PASSWORD="$(get ADMIN_TEMP_PASSWORD)"
+[ -z "$ADMIN_EMAIL" ] || [ "${#ADMIN_TEMP_PASSWORD}" -ge 12 ] || fail "ADMIN_TEMP_PASSWORD: поне 12 знака."
 
 export DEBIAN_FRONTEND=noninteractive
-command -v docker > /dev/null && docker compose version > /dev/null 2>&1 || { apt-get update -q; apt-get install -yq docker.io docker-compose-v2 docker-buildx git openssl cron ufw; }
+# A new server is often still installing its own updates: wait for them.
+apt() { apt-get -q -o DPkg::Lock::Timeout=600 -o Acquire::Retries=5 "$@"; }
+for _ in $(seq 30); do apt update && break; sleep 10; done
+apt install -y git openssl cron ufw
+docker compose version > /dev/null 2>&1 || apt install -y docker.io docker-compose-v2 docker-buildx
 # Building needs more memory than a small server has.
 if ! swapon --show | grep -q .; then fallocate -l 3G /swapfile; chmod 600 /swapfile; mkswap /swapfile > /dev/null; swapon /swapfile; grep -q /swapfile /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab; fi
 if command -v ufw > /dev/null; then ufw allow OpenSSH > /dev/null; ufw allow 80/tcp > /dev/null; ufw allow 443 > /dev/null; ufw --force enable > /dev/null; fi
@@ -24,7 +33,7 @@ if command -v ufw > /dev/null; then ufw allow OpenSSH > /dev/null; ufw allow 80/
 cd $dir
 
 if [ ! -f deploy/.env ]; then
-  site="$(get SITE_DOMAIN)"; app="$(get APP_DOMAIN)"; app="${app:-app.housecheck.bg}"; pg="$(openssl rand -hex 24)"
+  site="$(host SITE_DOMAIN)"; app="$(host APP_DOMAIN)"; app="${app:-app.housecheck.bg}"; pg="$(openssl rand -hex 24)"
   {
     echo "POSTGRES_PASSWORD=$pg"
     echo "DATABASE_URL=postgresql://hc:$pg@db:5432/housecheck"
@@ -35,26 +44,31 @@ if [ ! -f deploy/.env ]; then
     echo "STORAGE_DRIVER=local"
     if [ -n "$(get SMTP_HOST)" ]; then
       echo "MAIL_DRIVER=smtp"
-      for k in SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASSWORD MAIL_FROM; do put "$k" "$(get "$k")"; done
+      for k in SMTP_HOST SMTP_USER SMTP_PASSWORD; do put "$k" "$(get "$k")"; done
+      port="$(get SMTP_PORT)"; put SMTP_PORT "${port:-465}"
+      from="$(get MAIL_FROM)"; put MAIL_FROM "${from:-House Check <$(get SMTP_USER)>}"
     else echo "MAIL_DRIVER=file"; fi
     echo "SMS_DRIVER=fake"
     echo "TRUST_PROXY=true"
     echo "SEED_DEMO=false"
-  } > deploy/.env
+  } > deploy/.env.new
+  # Only a complete file counts, otherwise the next run would keep half of it.
+  mv deploy/.env.new deploy/.env
 fi
 [ -f /root/housecheck-backup.key ] || openssl rand -base64 48 > /root/housecheck-backup.key
 mkdir -p /var/backups/housecheck
 
 dc() { docker compose -f deploy/compose.yml --env-file deploy/.env "$@"; }
-dc build
+dc build web
 dc run --rm migrate
-if [ -n "$(get ADMIN_EMAIL)" ]; then
-  dc run --rm -e ADMIN_EMAIL="$(get ADMIN_EMAIL)" -e ADMIN_NAME="$(get ADMIN_NAME)" -e ADMIN_TEMP_PASSWORD="$(get ADMIN_TEMP_PASSWORD)" web npm run -s admin:create
-fi
-dc up -d
+dc up -d --wait --wait-timeout 180
+# Reads a new Caddyfile and asks for the certificates again at once.
+dc restart proxy
 echo "40 2 * * * root cd $dir && docker compose -f deploy/compose.yml --env-file deploy/.env run --rm backup > /var/log/housecheck-backup.log 2>&1" > /etc/cron.d/housecheck
 chmod 644 /etc/cron.d/housecheck
-docker image prune -f > /dev/null
+if [ -n "$ADMIN_EMAIL" ]; then dc run --rm -e ADMIN_EMAIL -e ADMIN_NAME -e ADMIN_TEMP_PASSWORD web npm run -s admin:create; fi
+# Only leftovers of earlier builds. Volumes with data are never touched.
+docker image prune -f > /dev/null; docker builder prune -f --filter until=720h > /dev/null
 # The passwords are already in deploy/.env and in the database.
 rm -f "$conf"
 echo "Готово: $(sed -n 's/^APP_URL=//p' deploy/.env)"
