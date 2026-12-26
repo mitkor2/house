@@ -15,6 +15,8 @@ const schema = z.object({
   MAIL_DRIVER: z.enum(['smtp', 'file']).default('smtp'),
   SMTP_HOST: z.string().default('localhost'),
   SMTP_PORT: z.coerce.number().default(1025),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASSWORD: z.string().optional(),
   MAIL_FROM: z.string().default('House Check <noreply@housecheck.invalid>'),
   SMS_DRIVER: z.enum(['fake']).default('fake'),
   TRUST_PROXY: z.enum(['true', 'false']).default('false'),
