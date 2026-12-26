@@ -122,7 +122,7 @@ export function ReportView({ report: s, photoUrl, actions }: { report: ReportSna
         <Section id="izmervania" title="Измервания с уред">
           {s.measurements.map((m, i) => (
             <div key={i} className="space-y-2 border-t border-line pt-2">
-              <p><strong className="text-navy">{m.room}{m.place && `, ${m.place}`}:</strong> {[m.device, m.value].filter(Boolean).join(', ') || '–'}. {m.problem ? 'Показва проблем.' : 'Не показва проблем.'}</p>
+              <p><strong className="text-navy">{m.room}{m.place && `, ${m.place}`}:</strong> {[m.device, m.value].filter(Boolean).join(', ') || '–'}. {m.problem === null ? 'Не е отбелязано дали показва проблем.' : m.problem ? 'Показва проблем.' : 'Не показва проблем.'}</p>
               {m.photo && <div className="max-w-xs"><Photo p={m.photo} url={photoUrl} alt="Показание на уреда" /></div>}
             </div>
           ))}

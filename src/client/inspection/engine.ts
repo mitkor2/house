@@ -344,7 +344,7 @@ export class Engine {
       added.push(photo)
     }
     if (problems.length)
-      throw new Error([...new Set(problems), ...(added.length ? [`Записани са ${added.length} от ${files.length} снимки.`] : [])].join(' '))
+      throw new UserError([...new Set(problems), ...(added.length ? [`Записани са ${added.length} от ${files.length} снимки.`] : [])].join(' '))
     return this.toLocalPhotos(id, added)
   }
   updatePhoto(id: string, photoId: string, patch: { caption?: string | null; annotations?: Annotation[] }) {

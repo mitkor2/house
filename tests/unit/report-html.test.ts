@@ -26,6 +26,13 @@ describe('report html', () => {
     expect(h).not.toMatch(/сертифициран|гарантираме|патентован/i)
     expect(h).not.toMatch(/(src|href)="https?:/)
   })
+  it('lets an endless word break inside a table and leaves ordinary text alone', async () => {
+    const input = exampleInput('detailed')
+    input.rooms = input.rooms.map((r, n) => (n ? r : { ...r, name: 'К'.repeat(26) }))
+    const h = await html({ input })
+    expect(h).toContain(`<td>${'К'.repeat(25)}<wbr>К</td>`)
+    expect(await html()).not.toContain('<wbr>')
+  })
   it('omits empty sections', async () => {
     const input = exampleInput('detailed', { answers: {} })
     input.answers = input.answers.filter((a) => a.questionKey !== 'item')

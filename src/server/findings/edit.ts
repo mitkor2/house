@@ -6,6 +6,7 @@ import type { Prisma } from '@/generated/prisma/client'
 import { audit } from '../audit'
 import { db, type Tx } from '../db'
 import { AppError, notFound } from '../errors'
+import { switchPlan } from '../inspections/photos'
 import { engineerEdits, reviewerEdits, type StaffUser } from './access'
 import { createManualFinding, recalculateFindings } from './index'
 
@@ -140,11 +141,7 @@ export async function placeOnPlan(user: StaffUser, inspectionId: string, finding
     const f = await findingOf(tx, inspectionId, findingId)
     const plan = await tx.photo.findFirst({ where: { id: z.uuid().parse(planPhotoId), inspectionId, kind: 'plan', deletedAt: null }, select: { id: true } })
     if (!plan) throw notFound()
-    if (i.planPhotoId !== plan.id) {
-      // Points belong to one drawing; a new drawing starts empty.
-      await tx.finding.updateMany({ where: { inspectionId }, data: { planX: null, planY: null } })
-      await tx.inspection.update({ where: { id: inspectionId }, data: { planPhotoId: plan.id } })
-    }
+    if (i.planPhotoId !== plan.id) await switchPlan(tx, inspectionId, plan.id)
     await tx.finding.update({ where: { id: f.id }, data: { planX: point?.x ?? null, planY: point?.y ?? null } })
   })
 }

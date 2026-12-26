@@ -42,6 +42,27 @@ describe('report: nothing is invented', () => {
     expect(lift[0]).toMatch(/^Влизат от пакет „Детайлна“ нагоре и не са проверени: /)
     expect(out.find((t) => t.startsWith('Влизат само в пакет „Цялостна“'))).toContain('мазе / склад')
   })
+  it('half a size, an unmarked reading and one failed field of a window are all stated', () => {
+    const half = buildReport(withAnswers({ 'general|entry_size': { t: 'dimensions', fact: { width: 900, height: null } } }))
+    expect(half.notChecked).toContainEqual({ room: 'Входна врата', item: 'Светъл отвор: височина', reason: UNMARKED })
+    expect(half.greenScopes).not.toContain('Входна врата')
+
+    const input = exampleInput('detailed', { answers: {
+      [`${ROOM.bed1}|window`]: { t: 'repeater', entries: [{ id: 'w1', fields: { works: { t: 'check', v: 'no' }, shutter: { t: 'choice', v: 'Ръчни' }, shutter_ok: { t: 'check', v: 'no' } } }] },
+      'general|door': { t: 'repeater', entries: [{ id: 'd1', fields: { to: { t: 'choice', v: ROOM.bed1 }, material: { t: 'choice', v: 'Няма врата / свод' } } }] },
+    } })
+    for (const i of input.checklist.blocks.measure!.items) i.approved = true
+    input.answers.push({ scope: ROOM.bed1, questionKey: 'reading', value: { t: 'repeater', entries: [{ id: 'r1', fields: { place: { t: 'text', v: 'Стена' } } }] } })
+    // The shutters were reported, the suggestion about the window itself was dismissed.
+    const shutters = { ...exampleFindings[0]!, scope: ROOM.bed1, questionKey: 'window', ruleKey: null, entryId: 'w1', dedupeKey: `${ROOM.bed1}|window.shutter_ok|answer|w1`, photoIds: [] }
+    const r = buildReport(exampleReport({ input, findings: [shutters, { ...shutters, dedupeKey: `${ROOM.bed1}|window.works|answer|w1`, active: false }] }))
+    expect(r.measurements.map((m) => m.problem)).toEqual([null])
+    const remarks = r.notes.filter((n) => n.room === 'Спалня 1').map((n) => n.text)
+    expect(remarks.filter((t) => t.includes('отваря се и затваря нормално'))).toHaveLength(1)
+    expect(remarks.some((t) => t.includes('щорите работят'))).toBe(false)
+    // An opening without a door has no size, state or trim to check.
+    expect(r.notChecked.some((n) => n.item.startsWith('Врата към Спалня 1'))).toBe(false)
+  })
   it('writing down the kind of heating is not a check and makes nothing green', () => {
     const r = buildReport(withAnswers({ 'general|heating': { t: 'multi', v: ['Климатици'] } }))
     expect(r.notChecked.some((n) => n.room === 'Отопление')).toBe(false)

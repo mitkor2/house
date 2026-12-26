@@ -1,11 +1,24 @@
 import 'server-only'
 import type { Prisma } from '@/generated/prisma/client'
+import { FORBIDDEN_WORDS } from '@/domain/findings'
+import type { ReportSnapshot } from '@/domain/report/types'
 import { canonicalJson } from '@/domain/report/build'
 import { audit } from '../audit'
 import { sha256 } from '../crypto'
 import type { Tx } from '../db'
 import { AppError, notFound } from '../errors'
 import { loadReportSnapshot, reportDueAt } from './snapshot'
+
+/** First text from the inspection with a word the company never uses (D37). Answers, captions and room names come from the device unchecked. */
+function forbiddenText({ findings, notes, rooms, measurements, inventory, notChecked, plan }: ReportSnapshot): string | null {
+  const find = (v: unknown): string | null => {
+    if (typeof v === 'string') return FORBIDDEN_WORDS.test(v) ? v.slice(0, 200) : null
+    if (!v || typeof v !== 'object') return null
+    for (const x of Object.values(v)) { const hit = find(x); if (hit) return hit }
+    return null
+  }
+  return find([findings, notes, rooms, measurements, inventory, notChecked, plan])
+}
 
 /**
  * Called by the approve action in the same transaction as in_review -> approved. Caller enqueues 'report.pdf' after commit.
@@ -35,6 +48,9 @@ export async function createReportVersion(tx: Tx, a: { inspectionId: string; app
   const snapshot = await loadReportSnapshot(a.inspectionId, { version, versionReason: version > 1 ? reason : null, issuedAt: new Date(), reviewerName: approver.name }, tx)
   const bare = snapshot.findings.find((f) => !f.recommendation)
   if (bare) throw new AppError(422, `Липсва препоръка: ${bare.room}, ${bare.title}.`, 'recommendation_required')
+
+  const unwanted = forbiddenText(snapshot)
+  if (unwanted) throw new AppError(422, `Не използваме думите „сертифициран“, „гарантираме“ и „патентован“. Поправете текста или върнете огледа на инженера: „${unwanted}“.`, 'forbidden_word')
 
   const json = canonicalJson(snapshot)
   const row = await tx.reportVersion.create({
