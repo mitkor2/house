@@ -21,7 +21,7 @@ const due = z.enum(['before_signing', 'before_moving_in', 'within_month', 'at_re
 
 export const findingPatch = z.object({
   title: clientText(200),
-  observed: clientText(2000),
+  observed: clientText(4000),
   recommendation: optional(2000),
   specialist: optional(200),
   due,
@@ -113,7 +113,7 @@ export const manualFinding = z.object({
   id: z.uuid(),
   scope: z.union([z.literal('general'), z.uuid()]),
   title: clientText(200),
-  observed: clientText(2000),
+  observed: clientText(4000),
   severity: z.enum(['red', 'yellow']),
   recommendation: optional(2000).default(null),
   specialist: optional(200).default(null),
