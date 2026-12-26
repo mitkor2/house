@@ -8,9 +8,13 @@ import { db } from '@/server/db'
 import { env } from '@/server/env'
 import { ipSubject } from '@/server/rate-limit'
 import { submitRequest } from '@/server/requests/submit'
+import { eraseClient } from '@/server/maintenance'
+import { createReportVersion } from '@/server/report/version'
 import { seedBase } from '@/server/seed/base'
 import { storage } from '@/server/storage'
 import { createUser } from '../helpers/factory'
+import { CANARY } from '../helpers/report-example'
+import { seedReportInspection } from '../helpers/report-seed'
 import { filled } from '../helpers/submission'
 
 const web = vi.hoisted(() => ({ jar: new Map<string, string>(), options: null as unknown, ip: null as string | null }))
@@ -123,4 +127,27 @@ describe('files', () => {
     await expect(s.get(`${dir}photos/a/old.jpg`)).rejects.toThrow()
     await s.deletePrefix(dir)
   })
+})
+
+it('erasure leaves no trace of the client in any table', async () => {
+  const s = await seedReportInspection({ email: 'erase-me@client.invalid' })
+  const { client, property } = await db.request.findUniqueOrThrow({ where: { id: s.request.id }, include: { client: true, property: true } })
+  await db.$transaction((tx) => createReportVersion(tx, { inspectionId: s.inspectionId, approvedById: s.reviewer.id, reason: null }))
+  const requestId = s.request.id
+  await db.requestEvent.create({ data: { requestId, toStatus: 'closed', note: client.phone } })
+  await db.callAttempt.create({ data: { requestId, actorId: s.reviewer.id, outcome: 'talked', note: client.name } })
+  await db.syncOp.create({ data: { id: randomUUID(), inspectionId: s.inspectionId, result: { theirs: { note: CANARY.internal } } } })
+  await db.messageLog.create({ data: { requestId, channel: 'email', template: 'client.report_ready', recipient: client.email!, subject: client.name, body: property.address! } })
+  await db.request.update({ where: { id: requestId }, data: { status: 'closed', cancelReason: client.name } })
+  const personal = [client.phone, client.phone.slice(4), client.email!, client.name, property.address!, CANARY.internal]
+  const found = async () => {
+    const tables = await db.$queryRaw<{ t: string }[]>`SELECT quote_ident(tablename) AS t FROM pg_tables WHERE schemaname = 'public'`
+    const out: string[] = []
+    for (const { t } of tables) for (const p of personal) if ((await db.$queryRawUnsafe<unknown[]>(`SELECT 1 FROM ${t} x WHERE x::text LIKE $1 LIMIT 1`, `%${p}%`)).length) out.push(`${t}: ${p}`)
+    return out
+  }
+  expect(new Set((await found()).map((x) => x.split(':')[0]))).toEqual(new Set(['answers', 'call_attempts', 'clients', 'findings', 'inspections', 'message_log', 'properties', 'report_versions', 'request_events', 'requests', 'sync_ops']))
+  const admin = await createUser('admin')
+  await eraseClient(client.id, { id: admin.id, name: admin.name, email: admin.email, roles: ['admin'] })
+  expect(await found()).toEqual([])
 })
