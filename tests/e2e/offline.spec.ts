@@ -18,7 +18,7 @@ const ui = {
     if (await back.isVisible()) await back.click()
     await expect(p.getByRole('button', { name: 'Добави помещение' })).toBeVisible()
   },
-  open: async (p: Page, room: string) => { await ui.list(p); await p.getByRole('button', { name: new RegExp(`^${room}`) }).click(); await expect(q(p, 'walls')).toBeVisible() },
+  open: async (p: Page, room: string) => { await ui.list(p); await p.getByRole('button', { name: new RegExp(`^${room} \\d+ от`) }).click(); await expect(q(p, 'walls')).toBeVisible() },
   confirmWithOneBedroom: async (p: Page) => { await p.getByRole('button', { name: /^Започни с/ }).click(); await expect(p.getByRole('button', { name: /^Спалня/ })).toHaveCount(1) },
   addBedroom: async (p: Page) => { await ui.list(p); await p.getByRole('button', { name: 'Добави помещение' }).click(); await p.getByRole('dialog').getByRole('button', { name: /^Спалня/ }).click(); await expect(q(p, 'walls')).toBeVisible() },
   answer: async (p: Page, room: string, question: string, value: string) => { await ui.open(p, room); await q(p, question).getByRole('button', { name: value, exact: true }).click() },
@@ -58,7 +58,7 @@ test('visit without a connection: answers, 20 photos and a browser restart arriv
   await context.setOffline(true)
   await ui.confirmWithOneBedroom(page)
   await ui.addBedroom(page)
-  await ui.answer(page, 'Спалня 1', 'walls', 'Добро')
+  await ui.answer(page, 'Спалня', 'walls', 'Добро')
   await ui.answer(page, 'Спалня 2', 'walls', 'Компрометирано')
   await ui.answer(page, 'Спалня 2', 'floor', 'Добро')
   await ui.addPhotos(page, 'Спалня 2', await Promise.all(Array.from({ length: 20 }, async (_, n) => ({ name: `${n}.jpg`, mimeType: 'image/jpeg', buffer: await picture(n) }))))
@@ -76,8 +76,9 @@ test('visit without a connection: answers, 20 photos and a browser restart arriv
   await ui.open(page, 'Спалня 2')
   await expect(ui.photos(page)).toHaveCount(20)
   await ui.expectAnswer(page, 'Спалня 2', 'walls', 'Компрометирано')
+  await ui.photos(page).first().scrollIntoViewIfNeeded()
   await expect.poll(() => ui.photos(page).first().locator('img').evaluate((i: HTMLImageElement) => [i.naturalWidth, i.naturalHeight])).toEqual([1000, 2000])
-  await ui.answer(page, 'Спалня 1', 'floor', 'Добро')
+  await ui.answer(page, 'Спалня', 'floor', 'Добро')
   await expect(ui.save(page)).toHaveText('Чака връзка (26)')
 
   // Back online with a bad signal: the first answers from the server get lost on the way.
@@ -95,7 +96,7 @@ test('visit without a connection: answers, 20 photos and a browser restart arriv
     expect(await count('SELECT count(*) n FROM inspection_rooms WHERE inspection_id = $1 AND deleted_at IS NULL AND kind = \'bedroom\'')).toBe(2)
     const answers = await c.query(`SELECT r.name, a.question_key, a.value->>'v' v, a.rev FROM answers a JOIN inspection_rooms r ON r.id::text = a.scope WHERE a.inspection_id = $1 ORDER BY 1, 2`, [inspectionId])
     expect(answers.rows).toEqual([
-      { name: 'Спалня 1', question_key: 'floor', v: 'Добро', rev: 1 }, { name: 'Спалня 1', question_key: 'walls', v: 'Добро', rev: 1 },
+      { name: 'Спалня', question_key: 'floor', v: 'Добро', rev: 1 }, { name: 'Спалня', question_key: 'walls', v: 'Добро', rev: 1 },
       { name: 'Спалня 2', question_key: 'floor', v: 'Добро', rev: 1 }, { name: 'Спалня 2', question_key: 'walls', v: 'Компрометирано', rev: 1 },
     ])
   })
@@ -110,7 +111,7 @@ test('moving between screens offline works; signing out removes saved pages but 
   await signIn(page, 'engineer@demo.invalid')
   await keptOffline(page, '/engineer')
   await page.goto(ui.path(inspectionId))
-  await ui.addBedroom(page)
+  await ui.confirmWithOneBedroom(page)
   await expect(ui.save(page)).toHaveText('Записано')
   await keptOffline(page, ui.path(inspectionId))
   cable.unplug()
@@ -118,7 +119,7 @@ test('moving between screens offline works; signing out removes saved pages but 
   await page.getByRole('link', { name: 'Към моите огледи' }).click()
   await expect(page.getByRole('banner')).toBeVisible()
   await page.goBack()
-  await ui.answer(page, 'Спалня 1', 'walls', 'Добро')
+  await ui.answer(page, 'Спалня', 'walls', 'Добро')
   await expect(ui.save(page)).toHaveText('Чака връзка (1)')
   const cached = () => page.evaluate(async () => (await Promise.all((await caches.keys()).map(async (n) => (await (await caches.open(n)).keys()).map((r) => new URL(r.url).pathname)))).flat())
   expect((await cached()).filter((p) => p.startsWith('/api/') || p.startsWith('/admin'))).toEqual([])
@@ -133,9 +134,8 @@ test('moving between screens offline works; signing out removes saved pages but 
   await expect.poll(async () => (await cached()).includes(ui.path(inspectionId))).toBe(false)
   await page.unroute('**/sync')
   await signIn(page, 'engineer2@demo.invalid')
-  await page.goto(ui.path(inspectionId))
-  await expect(page.getByRole('alert').first()).toContainText('не е достъпен')
-  await expect(page.getByText('Спалня 1')).toHaveCount(0)
+  expect((await page.goto(ui.path(inspectionId)))?.status()).toBe(404)
+  await expect(page.getByText('Спалня')).toHaveCount(0)
 
   // The first person comes back: the change is sent.
   await page.goto('/engineer')
@@ -144,6 +144,6 @@ test('moving between screens offline works; signing out removes saved pages but 
   await signIn(page, 'engineer@demo.invalid')
   await page.goto(ui.path(inspectionId))
   await expect(ui.save(page)).toHaveText('Записано')
-  await ui.expectAnswer(page, 'Спалня 1', 'walls', 'Добро')
+  await ui.expectAnswer(page, 'Спалня', 'walls', 'Добро')
   await withDb(async (c) => expect((await c.query('SELECT 1 FROM answers WHERE inspection_id = $1', [inspectionId])).rowCount).toBe(1))
 })
