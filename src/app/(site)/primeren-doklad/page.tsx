@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
-import { ButtonLink, Notice, Ruler, SeverityBadge } from '@/components/ui'
+import { Notice, Ruler, SeverityBadge } from '@/components/ui'
 import { NOT_A_CERTIFICATE, SEVERITY_MEANING } from '@/domain/labels'
+import { Book } from '../book'
 import { SAMPLE } from '../sample'
 import { SampleCounts, SampleFinding } from '../sample-parts'
 
@@ -32,7 +33,7 @@ export default function Page() {
           <section><h2 className="mb-2 text-xl">Обхват на доклада</h2><p>{NOT_A_CERTIFICATE}</p></section>
         </div>
       </div>
-      <ButtonLink href="/zayavi" className="mt-8 w-full px-8 sm:w-auto">Заяви оглед</ButtonLink>
+      <Book className="mt-8 w-full px-8 sm:w-auto" />
     </div>
   )
 }

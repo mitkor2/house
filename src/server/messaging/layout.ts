@@ -1,9 +1,9 @@
 import 'server-only'
-import { env } from '../env'
+import { ownOrigins, siteLink } from '../addresses'
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 /** Only our own addresses become links: text typed by a visitor must not turn into a clickable URL. */
-const own = (url: string) => { try { return new URL(url).origin === new URL(env().APP_URL).origin } catch { return false } }
+const own = (url: string) => { try { return ownOrigins().includes(new URL(url).origin) } catch { return false } }
 
 function line(raw: string): string {
   const button = /^(.{2,60}?):\s*(https?:\/\/\S+)$/.exec(raw)
@@ -15,7 +15,7 @@ function line(raw: string): string {
 /** Branded layout around the plain text. Everything is escaped; the text itself carries no markup. */
 export function emailHtml(subject: string, text: string): string {
   const paragraphs = text.split(/\n{2,}/).map((p) => `<p style="margin:0 0 18px">${p.split('\n').map(line).join('<br>')}</p>`).join('\n')
-  const logo = new URL('/brand/logo.png', env().APP_URL).toString()
+  const logo = siteLink('/brand/logo.png')
   return `<!doctype html>
 <html lang="bg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(subject)}</title></head>
 <body style="margin:0;padding:0;background:#FAF7F3">

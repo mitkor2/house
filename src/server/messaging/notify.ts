@@ -6,7 +6,7 @@ import { formatDate, formatTime } from '@/domain/time'
 import { formatArea } from '@/domain/units'
 import { sha256 } from '../crypto'
 import type { Tx } from '../db'
-import { env } from '../env'
+import { staffLink } from '../addresses'
 import { log } from '../log'
 import { enqueue } from '../queue'
 import { getSetting } from '../settings'
@@ -43,7 +43,6 @@ type RequestInfo = {
 const join = (...parts: (string | null | undefined | false)[]) => parts.map((p) => p && p.trim()).filter(Boolean).join(', ')
 const cut = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s)
 export const visitAddress = (p: { address: string | null; district: string | null; city: string }) => join(p.address, p.district, p.city)
-const staffLink = (path: string) => new URL(path, env().APP_URL).toString()
 
 function requestValues(r: RequestInfo): Values {
   const access = join(

@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ButtonLink, Logo, Ruler } from '@/components/ui'
+import { Logo, Ruler } from '@/components/ui'
 import { formatDays, internationalPhone } from '@/domain/site'
-import { env } from '@/server/env'
+import { siteLink } from '@/server/addresses'
 import { siteSettings } from '@/server/site/data'
+import { Book, byPhone } from './book'
 import { RefKeeper } from './ref-keeper'
 
 /** Prices and contacts come from the database, so nothing here is fixed at build time. */
@@ -13,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const title = 'House Check: технически оглед преди покупка на жилище'
   const description = 'Независим технически оглед на апартамент или къща в София, Софийска област и близките региони. Писмен доклад с препоръки, проверен от втори експерт.'
   return {
-    metadataBase: new URL(env().APP_URL),
+    metadataBase: new URL(siteLink('/')),
     title: { absolute: title, template: '%s | House Check' },
     description,
     openGraph: { type: 'website', locale: 'bg_BG', siteName: 'House Check', title, description, images: ['/brand/logo.png'] },
@@ -38,7 +39,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
           </nav>
           <div className="flex items-center gap-6">
             {tel}
-            <div className="hidden md:block"><ButtonLink href="/zayavi">Заяви оглед</ButtonLink></div>
+            <div className="hidden md:block"><Book /></div>
           </div>
         </div>
       </header>
@@ -57,7 +58,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
             <p className="text-sm first-letter:uppercase">{formatDays(hours.days)}, от {hours.from} до {hours.to}</p>
           </div>
           <ul>
-            {[...NAV, ['/poveritelnost', 'Поверителност'], ['/obshti-uslovia', 'Общи условия']].map(([href, label]) => (
+            {[...NAV, ...(byPhone() ? [] : [['/poveritelnost', 'Поверителност'], ['/obshti-uslovia', 'Общи условия']])].map(([href, label]) => (
               <li key={href}><Link href={href!} className="inline-flex min-h-12 items-center underline-offset-4 hover:underline">{label}</Link></li>
             ))}
           </ul>

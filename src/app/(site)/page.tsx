@@ -1,10 +1,12 @@
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import Link from 'next/link'
-import { ButtonLink, cx, Ruler } from '@/components/ui'
+import { cx, Ruler } from '@/components/ui'
 import { NOT_A_CERTIFICATE } from '@/domain/labels'
 import { formatDays, formatRate, fromPrice, internationalPhone, tierLabel } from '@/domain/site'
 import { formatEuro } from '@/domain/units'
 import { publicPackages, siteSettings } from '@/server/site/data'
+import { Book, byPhone } from './book'
 import { SAMPLE } from './sample'
 import { SampleCounts, SampleFinding } from './sample-parts'
 
@@ -23,6 +25,14 @@ const STEPS = [
   ['Втори експерт проверява', 'Докладът не излиза, преди друг човек да го прегледа.'],
   ['Получавате доклада', 'На следващия ден, с личен линк. Отваря се на телефон и се сваля като PDF.'],
 ] as const
+/** The same steps when requests are taken only by phone. */
+const PHONE_STEPS = [
+  ['Обаждате се', 'Казвате ни какъв е имотът и докога Ви трябва отговор.'],
+  ['Уговаряме часа', 'Уточняваме адреса, достъпа и точния час.'],
+  STEPS[2],
+  STEPS[3],
+  ['Получавате доклада', 'На следващия ден, като PDF.'],
+] as const
 const FAQ = [
   ['Докладът сертификат ли е?', `${NOT_A_CERTIFICATE} Ако видим нещо, което иска специалист, пишем какъв.`],
   ['Червена констатация значи ли да се откажа?', 'Не. Значи, че има сериозен проблем. Казваме какво да направите и какъв специалист да потърсите. Решението е Ваше.'],
@@ -36,6 +46,9 @@ const FAQ = [
 export default async function Page() {
   const [packages, { phone, hours, vatRateBp }] = await Promise.all([publicPackages(), siteSettings()])
   const tel = internationalPhone(phone)
+  const phoneOnly = byPhone()
+  const steps = phoneOnly ? PHONE_STEPS : STEPS
+  const faq = phoneOnly ? FAQ.map(([q, a]) => [q, a.replace('подайте заявка и ще Ви кажем', 'обадете се и ще Ви кажем').replace('Изберете „Не съм сигурен“ във формата. ', '')] as const) : FAQ
   return (
     <>
       <section className="border-b border-line bg-warm">
@@ -44,7 +57,7 @@ export default async function Page() {
             <h1 className="text-[2rem] leading-[1.12] sm:text-5xl">Технически оглед, преди да купите жилище</h1>
             <p className="mt-5 max-w-xl text-lg">Инженер проверява апартамента или къщата и описва видимото състояние. Получавате писмен доклад: какво видяхме, какво да направите и до кога.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <ButtonLink href="/zayavi" className="px-8 text-lg">Заяви оглед</ButtonLink>
+              <Book className="px-8 text-lg" />
               <a href={`tel:${phone}`} className="inline-flex min-h-12 items-center justify-center rounded-md px-4 text-lg font-semibold text-navy underline underline-offset-4">{tel}</a>
             </div>
             <p className="mt-6">Докладът е Ваш. Брокерът го вижда само ако Вие го споделите.</p>
@@ -73,7 +86,7 @@ export default async function Page() {
 
       <section id="paketi" className="mx-auto max-w-6xl scroll-mt-6 px-4 pt-20">
         <h2 className="text-3xl">Пакети и цени</h2>
-        <p className="mt-3 max-w-2xl">Цените са крайни, с {formatRate(vatRateBp)} ДДС. Цената в деня на заявката не се променя по-късно.</p>
+        <p className="mt-3 max-w-2xl">Цените са крайни, с {formatRate(vatRateBp)} ДДС. Цената в деня на {phoneOnly ? 'уговорката' : 'заявката'} не се променя по-късно.</p>
         <div className="mt-8 grid items-start gap-5 lg:grid-cols-3">
           {packages.map((p) => {
             const price = fromPrice(p.tiers)
@@ -87,7 +100,7 @@ export default async function Page() {
                   {p.includes.map((x) => <li key={x} className="flex gap-3"><span aria-hidden className="mt-3 h-px w-4 shrink-0 bg-sand" />{x}</li>)}
                 </ul>
                 <div className="mt-auto pt-6">
-                  <ButtonLink href={`/zayavi?paket=${p.level}`} variant={p.featured ? 'primary' : 'secondary'} className="w-full" aria-label={`Заяви оглед, пакет ${p.name}`}>Заяви оглед</ButtonLink>
+                  <Book pack={p.level} variant={p.featured ? 'primary' : 'secondary'} className="w-full" label={`пакет ${p.name}`} />
                 </div>
               </article>
             )
@@ -101,13 +114,13 @@ export default async function Page() {
             </dl>
           </div>
         ))}
-        <p className="mt-8">Не сте сигурни кой е за Вас? <Link href="/zayavi?paket=unsure" className="font-semibold text-navy underline underline-offset-4">Ще Ви посъветваме.</Link></p>
+        <p className="mt-8">Не сте сигурни кой е за Вас? {phoneOnly ? <a href={`tel:${phone}`} className="font-semibold text-navy underline underline-offset-4">Обадете се, ще Ви посъветваме.</a> : <Link href="/zayavi?paket=unsure" className="font-semibold text-navy underline underline-offset-4">Ще Ви посъветваме.</Link>}</p>
       </section>
 
       <section id="kak-protica" className="mx-auto max-w-6xl scroll-mt-6 px-4 pt-20">
         <h2 className="text-3xl">Как протича</h2>
         <ol className="mt-8 grid gap-8 lg:grid-cols-5 lg:gap-6">
-          {STEPS.map(([t, d], i) => (
+          {steps.map(([t, d], i) => (
             <li key={t} className="flex gap-4 lg:block">
               <span aria-hidden className="w-8 shrink-0 text-3xl font-bold leading-none text-sand-dark">{i + 1}</span>
               <div><h3 className="text-lg lg:mt-4">{t}</h3><p className="mt-1.5">{d}</p></div>
@@ -119,7 +132,7 @@ export default async function Page() {
       <section id="vaprosi" className="mx-auto max-w-6xl scroll-mt-6 px-4 pt-20 lg:grid lg:grid-cols-[1fr_2fr] lg:gap-12">
         <h2 className="text-3xl">Въпроси и отговори</h2>
         <div className="mt-6 border-t border-line lg:mt-0">
-          {FAQ.map(([q, a]) => (
+          {faq.map(([q, a]) => (
             <details key={q} className="group border-b border-line">
               <summary className="flex min-h-14 list-none items-center justify-between gap-4 py-3 text-lg font-semibold text-navy [&::-webkit-details-marker]:hidden">
                 {q}<span aria-hidden className="text-2xl font-normal text-sand-dark group-open:rotate-45">+</span>
@@ -131,13 +144,16 @@ export default async function Page() {
       </section>
 
       <section id="kontakt" className="mx-auto max-w-6xl px-4 pt-20">
-        <div className="rounded-card border border-line bg-warm px-5 py-10 sm:px-10">
+        <div className="overflow-hidden rounded-card border border-line bg-warm md:grid md:grid-cols-[1.2fr_1fr]">
+          <div className="px-5 py-10 sm:px-10">
           <h2 className="text-3xl">Да уговорим оглед</h2>
-          <p className="mt-3 max-w-xl">Подайте заявка по всяко време. По телефона сме на линия {formatDays(hours.days)}, от {hours.from} до {hours.to}.</p>
+          <p className="mt-3 max-w-xl">{!phoneOnly && 'Подайте заявка по всяко време. '}По телефона сме на линия {formatDays(hours.days)}, от {hours.from} до {hours.to}.</p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <ButtonLink href="/zayavi" className="px-8 text-lg">Заяви оглед</ButtonLink>
+            <Book className="px-8 text-lg" />
             <a href={`tel:${phone}`} className="inline-flex min-h-12 items-center justify-center px-4 text-lg font-semibold text-navy underline underline-offset-4">{tel}</a>
           </div>
+          </div>
+          <Image src="/brand/building.jpg" alt="" width={439} height={920} unoptimized className="h-56 w-full object-cover md:h-80" />
         </div>
       </section>
     </>

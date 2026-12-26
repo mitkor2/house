@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next'
 
 // Forms are accepted only from the app's own address, also when a proxy hides it. TEST_ORIGIN: see src/server/env.ts.
-const own = [process.env.APP_URL, process.env.TEST_ORIGIN].flatMap((u) => (u ? [new URL(u).host] : []))
+const own = [process.env.APP_URL, process.env.SITE_URL, process.env.TEST_ORIGIN].flatMap((u) => (u ? [new URL(u).host] : []))
 
 const config: NextConfig = {
   // Separate build dirs let several dev servers share one checkout.

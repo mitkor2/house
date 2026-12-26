@@ -2,6 +2,7 @@ import 'server-only'
 import { createReportLink } from '../report/links'
 import { trackToken } from '../crypto'
 import { db, type Tx } from '../db'
+import { siteLink } from '../addresses'
 import { env } from '../env'
 import { log } from '../log'
 import { buildIcs } from './ics'
@@ -48,7 +49,7 @@ async function context(tx: Tx, m: Row): Promise<{ link?: string; ics?: Mail['ics
   const [type, entityId] = (m.dedupeKey ?? '').split(':')
   if (!type || !entityId || !m.recipient) throw new Obsolete('данните са изтрити')
   if (type === 'report.ready') return { link: await reportLink(tx, entityId, m.recipient) }
-  const link = m.requestId && m.template.startsWith('client.') ? new URL(`/z/${trackToken(m.requestId)}`, env().APP_URL).toString() : undefined
+  const link = m.requestId && m.template.startsWith('client.') ? siteLink(`/z/${trackToken(m.requestId)}`) : undefined
   return { link, ics: type.startsWith('appointment.') ? await visitFile(tx, type, entityId, m) : undefined }
 }
 

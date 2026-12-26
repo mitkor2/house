@@ -3,7 +3,12 @@ import { z } from 'zod'
 
 const schema = z.object({
   DATABASE_URL: z.string().min(1),
+  /** Where the team signs in, e.g. https://app.housecheck.bg */
   APP_URL: z.url(),
+  /** Public site and client links when they live on another address, e.g. https://housecheck.bg */
+  SITE_URL: z.preprocess((v) => v || undefined, z.url().optional()),
+  /** 'phone' shows the phone instead of the request form, for a copy of the site without the platform behind it. */
+  SITE_BOOKING: z.enum(['form', 'phone']).default('form'),
   /** Only for a private test copy: GitHub Codespaces rewrites the browser's Origin to this address. Never set it in production. */
   TEST_ORIGIN: z.url().optional(),
   APP_SECRET: z.string().min(32),

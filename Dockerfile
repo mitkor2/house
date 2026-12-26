@@ -11,6 +11,7 @@ WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 COPY --from=build /app /app
 RUN npx playwright install --with-deps --only-shell chromium && rm -rf /var/lib/apt/lists/*
+RUN mkdir -p .data && chown node:node .data
 USER node
 EXPOSE 3000
 CMD ["npm", "start"]
