@@ -24,10 +24,9 @@ function Watch({ id, onChange }: { id: string; onChange: (s: SyncStatus) => void
 class Boundary extends Component<{ children: ReactNode; onChange: (s: SyncStatus) => void }, { failed: boolean }> {
   override state = { failed: false }
   static getDerivedStateFromError() { return { failed: true } }
-  override componentDidCatch(e: unknown) {
-    // The placeholder store keeps nothing on the device; any other failure means we cannot know, so submission stays closed.
-    const placeholder = e instanceof Error && e.message === 'not implemented'
-    this.props.onChange(placeholder ? { clear: true, message: null } : { clear: false, message: 'Не можем да прочетем записаното на устройството. Отворете въпросника и опитайте отново.' })
+  override componentDidCatch() {
+    // We cannot know what the device holds, so submission stays closed.
+    this.props.onChange({ clear: false, message: 'Не можем да прочетем записаното на устройството. Отворете въпросника и опитайте отново.' })
   }
   override render() { return this.state.failed ? null : this.props.children }
 }

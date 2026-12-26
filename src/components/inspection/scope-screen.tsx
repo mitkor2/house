@@ -85,7 +85,7 @@ function RoomMenu({ scope }: { scope: VisibleScope }) {
   const id = useId()
   const [open, setOpen] = useState<'edit' | 'remove' | null>(null)
   const [name, setName] = useState(room.name)
-  const answers = state.answers.filter((a) => a.scope === room.id && (a.value || a.note)).length
+  const answers = state.answers.filter((a) => a.scope === room.id && (a.value || a.note)).length + state.looseNotes.filter((n) => n.scope === room.id).length
   const pictures = photos(room.id).length
   const remove = async () => {
     setOpen(null)

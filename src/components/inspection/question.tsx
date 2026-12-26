@@ -217,13 +217,13 @@ function NoteField({ scope, item, note, onClose }: { scope: string; item: Item; 
 const ToFinding = ({ onClick }: { onClick: () => void }) => <Button variant="secondary" className="w-full sm:w-auto" onClick={onClick}><Icon name="flag" />Направи констатация</Button>
 
 export function Question({ scope, item }: { scope: string; item: Item }) {
-  const { answer, update, photos, readOnly, openFinding, clearDrafts } = useCtx()
+  const { state, answer, update, photos, readOnly, openFinding, clearDrafts } = useCtx()
   const id = useId()
   const [noteOpen, setNoteOpen] = useState(false)
   const [asking, setAsking] = useState(false)
   const record = answer(scope, item.key)
   const value = record?.value ?? null
-  const note = record?.note ?? ''
+  const note = record?.note ?? state.looseNotes.find((n) => n.scope === scope && n.questionKey === item.key)?.note ?? ''
   const draftId = `${scope}|${item.key}`
   const set: SetValue = (fn) => update(scope, item.key, fn)
   const isPhotos = item.type === 'photos'

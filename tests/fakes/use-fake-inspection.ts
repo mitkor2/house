@@ -21,7 +21,7 @@ export function fakeState(o: FakeOptions = {}): InspectionState {
     id: 'fake', requestNumber: 'HC-2026-0001', status: o.status ?? 'in_progress', returnNote: o.status === 'returned' ? 'Добавете снимка на таблото и проверете височината в коридора.' : null,
     address: 'София, кв. Примерен, ул. Измислена 1', checklist: fakeChecklist(), packageLevel: 'detailed',
     context: { propertyType: 'apartment', stage: 'old', construction: 'panel', floor: 3, above20m: false, hasGas: false, hasPlan: false },
-    setupConfirmed: !!o.ready, rooms: o.ready ? FAKE_ROOMS : [], answers: o.conflict ? [{ scope: 'general', questionKey: 'rcd', value: { t: 'check', v: 'yes' } }] : [], photos: [],
+    setupConfirmed: !!o.ready, rooms: o.ready ? FAKE_ROOMS : [], answers: o.conflict ? [{ scope: 'general', questionKey: 'rcd', value: { t: 'check', v: 'yes' } }] : [], photos: [], looseNotes: [],
     conflicts: o.conflict ? [{ id: 'c1', scope: 'general', questionKey: 'rcd', mine: { value: { t: 'check', v: 'yes' }, note: null }, theirs: { value: { t: 'check', v: 'no' }, note: 'Няма ДТЗ в таблото', answeredAt: '2026-12-26T08:15:00Z' } }] : [],
     save: o.save === 'waiting' ? { kind: 'waiting', count: 12 } : o.save === 'error' ? { kind: 'error', count: 3, message: 'Сървърът не отговаря.' } : { kind: 'saved' },
     online: o.save !== 'waiting',
