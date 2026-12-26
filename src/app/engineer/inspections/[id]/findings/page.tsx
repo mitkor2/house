@@ -33,7 +33,7 @@ export default async function Page({ params }: PageProps<'/engineer/inspections/
     <StaffShell user={user}>
       <div className="space-y-6">
         <header className="space-y-2">
-          <Link href={editable ? `/engineer/inspections/${id}` : '/engineer'} className="inline-flex min-h-12 items-center underline underline-offset-4">{editable ? 'Към въпросника' : 'Към моите огледи'}</Link>
+          <Link href={editable ? `/engineer/inspections/${id}` : '/engineer'} className="inline-flex min-h-12 items-center text-navy underline underline-offset-4">{editable ? 'Към въпросника' : 'Към моите огледи'}</Link>
           <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl sm:text-3xl">Констатации</h1><Badge>{STATUS_LABEL[view.status]}</Badge></div>
           <p>{view.number}, {place}</p>
         </header>

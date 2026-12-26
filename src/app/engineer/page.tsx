@@ -28,7 +28,7 @@ export default async function Page() {
   return (
     <StaffShell user={user}>
       <div className="space-y-8">
-        <h1 className="text-2xl">Моите огледи</h1>
+        <h1 className="text-2xl sm:text-3xl">Моите огледи</h1>
         {groups.map(([title, visits]) => (visits.length > 0 || title === 'Днес') && (
           <section key={title} className="space-y-3">
             <h2 className="text-xl">{title}</h2>

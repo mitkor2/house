@@ -15,7 +15,7 @@ export default async function Page() {
   const people = await db.user.findMany({ orderBy: [{ active: 'desc' }, { name: 'asc' }], select: { id: true, name: true, email: true, active: true, totpEnabledAt: true, roles: { select: { role: true } } } })
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl">Хора и роли</h1>
+      <h1 className="text-2xl sm:text-3xl">Хора и роли</h1>
       <ul className="overflow-hidden rounded-card border border-line bg-white">
         {people.map((p) => (
           <li key={p.id} className="border-b border-line last:border-b-0">
@@ -31,7 +31,7 @@ export default async function Page() {
       </ul>
       <Card>
         <h2 className="mb-4 text-lg">Нов човек</h2>
-        <ActionForm action={createPersonAction} submit="Създайте профил" resetOnSuccess><PersonFields /></ActionForm>
+        <ActionForm action={createPersonAction} submit="Създай профил" resetOnSuccess><PersonFields /></ActionForm>
       </Card>
     </div>
   )

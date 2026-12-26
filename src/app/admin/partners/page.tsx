@@ -19,7 +19,7 @@ export default async function Page() {
   return (
     <StaffShell user={user}>
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4"><h1 className="text-2xl">Партньори</h1><ButtonLink href="/admin/partners/new">Нов партньор</ButtonLink></div>
+        <div className="flex flex-wrap items-center justify-between gap-4"><h1 className="text-2xl sm:text-3xl">Партньори</h1><ButtonLink href="/admin/partners/new">Нов партньор</ButtonLink></div>
         {partners.length === 0 && <p>Още няма партньори. Всеки партньор получава код и личен линк, по който броим заявките му.</p>}
         <ul className="space-y-4">
           {partners.map((p) => (

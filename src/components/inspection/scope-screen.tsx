@@ -43,7 +43,7 @@ export function ScopeScreen({ scope, next, question, open }: { scope: VisibleSco
         const hidden = g.items.filter(isNa)
         return (
           <section key={g.key} aria-label={g.title} className="space-y-3">
-            <h3 className="px-1 text-lg">{g.title}</h3>
+            <h2 className="px-1 text-lg">{g.title}</h2>
             {shown.map((i) => <Question key={i.key} scope={scope.scope} item={i} />)}
             {hidden.length > 0 && <HiddenItems scope={scope.scope} items={hidden} />}
           </section>

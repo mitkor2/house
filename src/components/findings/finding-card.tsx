@@ -1,11 +1,13 @@
 'use client'
 import { useRouter } from 'next/navigation'
-import { useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
+import { flushSync } from 'react-dom'
 import { Badge, Button, Card, cx, Field, inputClass, Notice, SeverityBadge } from '@/components/ui'
 import { DUE_LABEL, SEVERITY_LABEL } from '@/domain/labels'
 import type { ActionResult } from '@/server/errors'
 import type { FindingPatch } from '@/server/findings/edit'
 import type { FindingView, PhotoView, TemplateOption } from '@/server/findings/view'
+import { useErrorFocus } from '@/components/ui/error-focus'
 import { PhotoPicker, Thumbs } from './photo'
 
 type Failure = Extract<ActionResult, { ok: false }>
@@ -31,6 +33,9 @@ export type CardActions = {
 }
 export function FindingCard({ f, photos, templates, actions, role }: { f: FindingView; photos: PhotoView[]; templates: TemplateOption[]; actions: CardActions | null; role: 'engineer' | 'reviewer' }) {
   const [mode, setMode] = useState<'view' | 'edit' | 'dismiss'>('view')
+  const editButton = useRef<HTMLButtonElement>(null)
+  // The form replaced the button that opened it; hand the focus back.
+  const close = () => { flushSync(() => setMode('view')); editButton.current?.focus() }
   const own = f.photoIds.map((id) => photos.find((p) => p.id === id)).filter((p) => !!p)
   const defect = f.severity === 'red' || f.severity === 'yellow'
   const edge = { red: 'border-l-sev-red', yellow: 'border-l-sev-yellow', green: 'border-l-sev-green', info: 'border-l-line' }[f.severity]
@@ -46,19 +51,15 @@ export function FindingCard({ f, photos, templates, actions, role }: { f: Findin
         <h3 className="text-lg [overflow-wrap:anywhere]">{f.title}</h3>
       </header>
       {mode === 'edit' && actions ? (
-        <EditForm f={f} photos={photos} templates={templates} role={role} save={actions.save} close={() => setMode('view')} />
+        <EditForm f={f} photos={photos} templates={templates} role={role} save={actions.save} close={close} />
       ) : (
         <>
           <dl className="space-y-2 [overflow-wrap:anywhere]">
             <Row term="Какво видяхме">{f.observed}</Row>
             {f.measurement && <Row term="Измерване">{f.measurement}</Row>}
             {defect && <Row term="Препоръка">{f.recommendation ?? <strong className="text-sev-red">Няма препоръка. Нужна е преди одобрение.</strong>}</Row>}
-            {(f.specialist || f.due) && (
-              <div className="grid grid-cols-2 gap-4">
-                {f.specialist && <Row term="Специалист">{f.specialist}</Row>}
-                {f.due && <Row term="Срок">{DUE_LABEL[f.due]}</Row>}
-              </div>
-            )}
+            {f.specialist && <Row term="Специалист">{f.specialist}</Row>}
+            {f.due && <Row term="Срок">{DUE_LABEL[f.due]}</Row>}
           </dl>
           <Thumbs photos={own} label={f.title} />
           {f.severity === 'red' && !own.length && (
@@ -67,10 +68,10 @@ export function FindingCard({ f, photos, templates, actions, role }: { f: Findin
           )}
           <Internal f={f} />
           {mode === 'dismiss' && actions?.dismiss ? (
-            <DismissForm f={f} dismiss={actions.dismiss} close={() => setMode('view')} />
+            <DismissForm f={f} dismiss={actions.dismiss} close={close} />
           ) : actions && (
             <div className="flex flex-wrap gap-2">
-              <Button variant="secondary" onClick={() => setMode('edit')} aria-label={`Редактирай: ${f.title}`}>Редактирай</Button>
+              <Button variant="secondary" ref={editButton} onClick={() => setMode('edit')} aria-label={`Редактирай: ${f.title}`}>Редактирай</Button>
               {actions.dismiss && !f.locked && <Button variant="quiet" onClick={() => setMode('dismiss')} aria-label={`Отхвърли: ${f.title}`}>Отхвърли</Button>}
             </div>
           )}
@@ -117,11 +118,11 @@ export function AdviceFields({ id, value, onChange, templates, errors }: {
         </select>
       </Field>
       <Field id={`${id}-rec`} label="Препоръка" error={errors?.recommendation}>
-        <textarea id={`${id}-rec`} aria-describedby={`${id}-rec-d`} rows={4} className={inputClass} value={value.recommendation} onChange={(e) => onChange({ ...value, recommendation: e.target.value })} />
+        <textarea id={`${id}-rec`} aria-describedby={`${id}-rec-d`} aria-invalid={!!errors?.recommendation} rows={4} className={inputClass} value={value.recommendation} onChange={(e) => onChange({ ...value, recommendation: e.target.value })} />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id={`${id}-spec`} label="Специалист" optional error={errors?.specialist}>
-          <input id={`${id}-spec`} aria-describedby={`${id}-spec-d`} className={inputClass} value={value.specialist} onChange={(e) => onChange({ ...value, specialist: e.target.value })} />
+          <input id={`${id}-spec`} aria-describedby={`${id}-spec-d`} aria-invalid={!!errors?.specialist} className={inputClass} value={value.specialist} onChange={(e) => onChange({ ...value, specialist: e.target.value })} />
         </Field>
         <Field id={`${id}-due`} label="Срок" optional>
           <select id={`${id}-due`} aria-describedby={`${id}-due-d`} className={inputClass} value={value.due} onChange={(e) => onChange({ ...value, due: e.target.value })}>
@@ -177,7 +178,7 @@ function EditForm({ f, photos, templates, role, save, close }: { f: FindingView;
     run(() => save(f.id, patch), close)
   }
   return (
-    <form className="space-y-4" noValidate onSubmit={(e) => { e.preventDefault(); submit() }}>
+    <form ref={useErrorFocus(failure)} className="space-y-4" noValidate onSubmit={(e) => { e.preventDefault(); submit() }}>
       <Field id={`${id}-title`} label="Заглавие" error={errors?.title}>
         <input id={`${id}-title`} aria-describedby={`${id}-title-d`} aria-invalid={!!errors?.title} autoFocus className={inputClass} value={text.title} onChange={(e) => setText({ ...text, title: e.target.value })} />
       </Field>
@@ -205,7 +206,7 @@ function EditForm({ f, photos, templates, role, save, close }: { f: FindingView;
       </div>
       {severity === 'red' && !photoIds.length && (
         <Field id={`${id}-nop`} label="Защо няма снимка" hint="Без снимка или причина огледът не може да се предаде." error={errors?.noPhotoReason}>
-          <textarea id={`${id}-nop`} aria-describedby={`${id}-nop-d`} rows={2} className={inputClass} value={text.noPhotoReason} onChange={(e) => setText({ ...text, noPhotoReason: e.target.value })} />
+          <textarea id={`${id}-nop`} aria-describedby={`${id}-nop-d`} aria-invalid={!!errors?.noPhotoReason} rows={2} className={inputClass} value={text.noPhotoReason} onChange={(e) => setText({ ...text, noPhotoReason: e.target.value })} />
         </Field>
       )}
       <Failed failure={failure} />
@@ -222,9 +223,9 @@ function DismissForm({ f, dismiss, close }: { f: FindingView; dismiss: NonNullab
   const [reason, setReason] = useState('')
   const id = `d-${f.id}`
   return (
-    <form className="space-y-3 border-t border-line pt-4" noValidate onSubmit={(e) => { e.preventDefault(); run(() => dismiss(f.id, reason)) }}>
+    <form ref={useErrorFocus(failure)} className="space-y-3 border-t border-line pt-4" noValidate onSubmit={(e) => { e.preventDefault(); run(() => dismiss(f.id, reason)) }}>
       <Field id={id} label="Защо отхвърляте констатацията" hint="Проверяващият вижда причината. Тя не влиза в доклада." error={failure?.fields?.reason}>
-        <textarea id={id} aria-describedby={`${id}-d`} autoFocus rows={2} className={inputClass} value={reason} onChange={(e) => setReason(e.target.value)} />
+        <textarea id={id} aria-describedby={`${id}-d`} aria-invalid={!!failure?.fields?.reason} autoFocus rows={2} className={inputClass} value={reason} onChange={(e) => setReason(e.target.value)} />
       </Field>
       {!failure?.fields && <Failed failure={failure} />}
       <div className="flex flex-wrap gap-2">

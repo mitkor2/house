@@ -22,7 +22,7 @@ export default async function Page() {
   const open = ([
     retention === null && ['/company', 'Няма срок за пазене на данни', 'Личните данни се пазят безсрочно, докато не въведете срок.'],
     Object.values(company).some((v) => !v) && ['/company', 'Данните на фирмата са непълни', 'Празните полета излизат като „за попълване“ в общите условия.'],
-    !teamEmail && ['/company', 'Няма имейл на екипа', 'Екипът няма да получава известие за нови заявки.'],
+    !teamEmail && ['/company', 'Няма общ имейл на екипа', 'Новите заявки отиват до имейлите на активните админи.'],
     engineers === 0 && ['/people', 'Няма активен инженер', 'Не може да се потвърди час за оглед.'],
     unpriced.length > 0 && ['/prices', `Без цена: ${unpriced.map((p) => p.name).join(', ')}`, 'На сайта пише „По запитване“.'],
     waiting > 0 && ['/checklist', `За одобрение във въпросника: ${waiting}`, 'Не се ползват в оглед, докато не ги включите.'],
@@ -30,7 +30,7 @@ export default async function Page() {
   ] as (false | [string, string, string])[]).filter((x) => x !== false)
   return (
     <>
-      <h1 className="text-2xl">Настройки</h1>
+      <h1 className="text-2xl sm:text-3xl">Настройки</h1>
       <h2 className="mt-8 text-lg">Чака Вашето решение</h2>
       {open.length === 0 ? <p className="mt-2">Всичко е попълнено.</p> : (
         <ul className="mt-3 overflow-hidden rounded-card border border-line bg-white">

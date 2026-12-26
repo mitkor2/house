@@ -16,7 +16,7 @@ export default async function Page() {
   const hint = (v: string) => (v ? undefined : 'За попълване.')
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl">Фирма и доклад</h1>
+      <h1 className="text-2xl sm:text-3xl">Фирма и доклад</h1>
       <Card>
         <h2 className="mb-4 text-lg">Данни на фирмата</h2>
         <ActionForm action={saveCompany}>
@@ -27,7 +27,7 @@ export default async function Page() {
             <TextField name="phone" label="Телефон за документи" defaultValue={company.phone} hint={hint(company.phone)} />
             <TextField name="email" label="Имейл за клиенти" type="email" defaultValue={company.email} hint={hint(company.email)} />
             <TextField name="contactPhone" label="Телефон на сайта" type="tel" defaultValue={internationalPhone(contactPhone)} />
-            <TextField name="teamEmail" label="Имейл на екипа" type="email" defaultValue={teamEmail} hint={teamEmail ? undefined : 'За попълване. Тук идват новите заявки.'} />
+            <TextField name="teamEmail" label="Имейл на екипа" type="email" defaultValue={teamEmail} hint={teamEmail ? undefined : 'Тук идват новите заявки. Докато е празно, ги получават активните админи.'} />
           </div>
         </ActionForm>
       </Card>

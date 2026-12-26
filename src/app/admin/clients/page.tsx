@@ -37,7 +37,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return (
     <StaffShell user={user} wide>
       <div className="space-y-6">
-        <h1 className="text-2xl">Клиенти</h1>
+        <h1 className="text-2xl sm:text-3xl">Клиенти</h1>
         <form className="grid gap-3 sm:flex sm:items-end" role="search">
           <div className="sm:w-96"><Field id="q" label="Име, телефон или имейл"><input id="q" name="q" type="search" defaultValue={q} maxLength={100} className={inputClass} /></Field></div>
           <Button type="submit" className="mb-1.5">Търси</Button>

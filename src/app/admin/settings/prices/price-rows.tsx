@@ -23,11 +23,11 @@ export function PriceRows({ rows: initial, vatRateBp }: { rows: Row[]; vatRateBp
             <label className="text-sm">До, кв.м вкл.<input name="upTo" inputMode="decimal" value={r.upTo} onChange={(e) => set(r.id, { upTo: e.target.value })} className={small} /></label>
             <label className="text-sm">Без ДДС, €<input name="net" inputMode="decimal" value={r.net} onChange={(e) => set(r.id, { net: e.target.value })} className={small} /></label>
             <p className="text-sm">С ДДС<span className="flex min-h-12 items-center text-base font-semibold text-navy">{net ? formatEuro(grossFromNet(net, vatRateBp)) : 'няма'}</span></p>
-            <Button variant="quiet" className="col-span-2 sm:col-span-1" onClick={() => setRows((all) => all.filter((x) => x.id !== r.id))} aria-label={`Махнете ред ${i + 1}`}>Махнете</Button>
+            <Button variant="quiet" className="col-span-2 sm:col-span-1" onClick={() => setRows((all) => all.filter((x) => x.id !== r.id))} aria-label={`Махни ред ${i + 1}`}>Махни</Button>
           </div>
         )
       })}
-      <Button variant="secondary" onClick={() => { setRows((all) => [...all, { type: 'apartment', over: '', upTo: '', net: '', id: next }]); setNext(next + 1) }}>Добавете ред</Button>
+      <Button variant="secondary" onClick={() => { setRows((all) => [...all, { type: 'apartment', over: '', upTo: '', net: '', id: next }]); setNext(next + 1) }}>Добави ред</Button>
     </div>
   )
 }

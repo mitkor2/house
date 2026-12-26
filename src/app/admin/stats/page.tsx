@@ -34,7 +34,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     <StaffShell user={user} wide>
       <div className="space-y-8">
         <div className="space-y-4">
-          <h1 className="text-2xl">Отчет</h1>
+          <h1 className="text-2xl sm:text-3xl">Отчет</h1>
           <nav aria-label="Период" className="flex flex-wrap gap-2">
             {presets.map(([label, a, b]) => {
               const on = a.toISODate() === from && b.toISODate() === to
@@ -131,7 +131,7 @@ function duration(min: number) {
   if (min < 60) return `${min} мин`
   const join = (a: number, x: string, b: number, y: string) => (b ? `${a} ${x} ${b} ${y}` : `${a} ${x}`)
   if (min < 48 * 60) return join(Math.floor(min / 60), 'ч', min % 60, 'мин')
-  return join(Math.floor(min / 1440), 'дни', Math.floor((min % 1440) / 60), 'ч')
+  return join(Math.floor(min / 1440), min < 2880 ? 'ден' : 'дни', Math.floor((min % 1440) / 60), 'ч')
 }
 function Time({ title, s, none }: { title: string; s: Spread; none: string }) {
   return (

@@ -1,6 +1,7 @@
 'use client'
 import { useActionState, useState } from 'react'
 import { Button, Field, inputClass, Notice } from '@/components/ui'
+import { useErrorFocus } from '@/components/ui/error-focus'
 import { deletePartner, savePartner } from './actions'
 
 const KINDS = { broker: 'Брокер', agency: 'Агенция', credit_consultant: 'Кредитен консултант', other: 'Друго' } as const
@@ -16,7 +17,7 @@ export function PartnerForm({ partner }: { partner: PartnerInput | null }) {
     'aria-describedby': `${name}-d`, 'aria-invalid': !!errors[name], className: inputClass,
   })
   return (
-    <form action={submit} className="space-y-5">
+    <form ref={useErrorFocus(state)} action={submit} className="space-y-5">
       {state && !state.ok && <Notice tone="error">{state.error}</Notice>}
       <Field id="name" label="Име" error={errors.name}><input {...text('name')} required maxLength={200} /></Field>
       <Field id="code" label="Код за линка" hint="Латински букви, цифри и тире. Пример: IMOTI-1. Смяната спира стария линк." error={errors.code}><input {...text('code')} required maxLength={30} autoCapitalize="characters" /></Field>

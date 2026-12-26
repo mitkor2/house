@@ -1,6 +1,7 @@
 'use client'
 import { useState, useTransition } from 'react'
 import { Button, Field, inputClass, Notice } from '@/components/ui'
+import { useErrorFocus } from '@/components/ui/error-focus'
 import type { ActionResult } from '@/server/errors'
 import { extendLinkAction, resendAction, retryPdfAction, revokeLinkAction, sendAction } from './actions'
 
@@ -28,14 +29,14 @@ export function SendForm({ inspectionId, email }: { inspectionId: string; email:
   const [busy, start] = useTransition()
   return (
     <form
-      className="space-y-3" noValidate
+      className="space-y-3" ref={useErrorFocus(error)} noValidate
       onSubmit={(e) => { e.preventDefault(); start(async () => { setError(null); const r = await sendAction(inspectionId, value); if (!r.ok) setError(Object.values(r.fields ?? {})[0] ?? r.error) }) }}
     >
       {!email && <Notice tone="warn">Клиентът няма имейл. Попитайте го и го въведете тук.</Notice>}
       <Field id="send-email" label="Имейл на клиента" error={error ?? undefined}>
         <input id="send-email" type="email" inputMode="email" autoComplete="off" aria-describedby="send-email-d" aria-invalid={!!error} className={inputClass} value={value} onChange={(e) => setValue(e.target.value)} />
       </Field>
-      <Button type="submit" disabled={busy}>Изпратете доклада</Button>
+      <Button type="submit" disabled={busy}>Изпрати доклада</Button>
     </form>
   )
 }

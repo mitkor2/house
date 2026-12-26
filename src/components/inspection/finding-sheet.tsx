@@ -18,7 +18,8 @@ export function FindingSheet({ seed }: { seed: FindingSeed }) {
   const bad = { title: !title.trim(), observed: !observed.trim() }
   async function save() {
     setTried(true)
-    if (bad.title || bad.observed || saving) return
+    if (bad.title || bad.observed) return document.getElementById(bad.title ? 'f-title' : 'f-observed')?.focus()
+    if (saving) return
     setSaving(true)
     const done = await run(actions.createManualFinding({ scope: seed.scope, questionKey: seed.questionKey, title: title.trim(), observed: observed.trim(), severity, photoIds: picked }).then(() => true))
     setSaving(false)

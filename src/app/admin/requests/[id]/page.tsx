@@ -38,7 +38,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const wrongLength = visit && r.package && r.status === 'scheduled' && (visit.endsAt.getTime() - visit.startsAt.getTime()) / 60_000 !== r.package.durationMin
   return (
     <StaffShell user={user} wide>
-      <Link href="/admin/requests" className="-mt-3 inline-flex min-h-12 items-center font-semibold text-navy underline underline-offset-4">Към заявките</Link>
+      <Link href="/admin/requests" className="-mt-3 inline-flex min-h-12 items-center text-navy underline underline-offset-4">Към всички заявки</Link>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_26rem]">
         <div className="min-w-0 space-y-6">
           <Card className="space-y-4">
@@ -72,7 +72,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           />
           <Card className="space-y-4">
             <h2 className="text-xl">Инженер и час</h2>
-            {visit && <p className="text-lg font-semibold text-navy">{formatDateTime(visit.startsAt)}, {visit.engineer.name}</p>}
+            {visit && r.status !== 'calling' && r.status !== 'scheduled' && <p className="text-lg font-semibold text-navy">{formatDateTime(visit.startsAt)}, {visit.engineer.name}</p>}
             {wrongLength && <Notice tone="warn">Запазеното време не отговаря на избрания пакет ({r.package!.durationMin} мин). Преместете часа, за да се запази вярната продължителност.</Notice>}
             {r.status === 'calling' || r.status === 'scheduled'
               ? <SchedulePicker requestId={r.id} />
@@ -88,7 +88,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               <h2 className="text-xl">Оглед и доклад</h2>
               <div className="flex flex-wrap gap-3">
                 <ButtonLink variant="secondary" href={`/review/${r.inspection.id}`}>Към огледа</ButtonLink>
-                <ButtonLink variant="secondary" href="/admin/reports">Доклади</ButtonLink>
+                <ButtonLink variant="secondary" href={`/admin/reports/${r.inspection.id}`}>Към доклада</ButtonLink>
               </div>
             </Card>
           )}

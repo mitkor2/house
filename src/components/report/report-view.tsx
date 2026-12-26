@@ -145,7 +145,7 @@ export function ReportView({ report: s, photoUrl, actions }: { report: ReportSna
       )}
       {(unchecked.length > 0 || s.outOfScope.length > 0) && (
         <Section id="neprovereno" title="Какво не е проверено и защо">
-          {unchecked.length > 0 && <Rows rows={unchecked.map((g): [string, string] => [g.room, g.reasons.map((r) => `${r.reason}: ${r.items.join('; ')}`).join('\n')])} />}
+          {unchecked.length > 0 && <Rows rows={unchecked.map((g): [string, string] => [g.room, g.reasons.map((r) => `Непроверено: ${r.items.join('; ')}. Причина: ${r.reason}.`).join('\n')])} />}
           {s.outOfScope.length > 0 && <ul className="list-disc space-y-1 pl-5">{s.outOfScope.map((t) => <li key={t}>{t}</li>)}</ul>}
         </Section>
       )}

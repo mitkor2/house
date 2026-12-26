@@ -17,7 +17,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   const late = rows.filter((r) => r.overdue).length
   return (
     <StaffShell user={user} wide>
-      <h1 className="mb-4 text-2xl">Доклади</h1>
+      <h1 className="mb-4 text-2xl sm:text-3xl">Доклади</h1>
       <nav aria-label="Състояние" className="mb-5 flex flex-wrap gap-2">
         {(Object.keys(REPORT_VIEWS) as ReportViewKey[]).map((k) => (
           <Link key={k} href={`/admin/reports?view=${k}`} aria-current={k === view ? 'page' : undefined} className={cx('inline-flex min-h-12 items-center rounded-md border px-4 font-semibold', k === view ? 'border-navy bg-navy text-white' : 'border-line bg-white text-navy hover:bg-warm-2')}>

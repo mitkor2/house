@@ -58,7 +58,7 @@ describe('site texts', () => {
     expect(fromPrice([t(20_400, 15_000, null), t(18_000, null, 15_000)])).toBe('От 180 €')
     expect(fromPrice([t(18_000, null, null)])).toBe('180 €')
     expect(tierLabel(t(1, null, 15_000))).toBe('Апартамент до 150 кв.м')
-    expect(formatDays([1, 2, 3, 4, 5, 6])).toBe('понеделник до събота')
+    expect(formatDays([1, 2, 3, 4, 5, 6])).toBe('от понеделник до събота')
     expect(formatDays([1, 3])).toBe('понеделник, сряда')
     expect(internationalPhone('+359884547882')).toBe('+359 884 547 882')
   })

@@ -111,13 +111,14 @@ export function PickerForm(p: Props) {
             const off = !p.workingHours.days.includes(x.weekday)
             const liked = upcoming.some((s) => s.date === d)
             const n = busy.filter((b) => sofiaToday(new Date(b.startsAt)) === d).length
+            const tag = liked ? 'удобен' : off ? 'почивен' : n ? `огледи: ${n}` : ''
             return (
               <button key={d} type="button" aria-pressed={d === date} onClick={() => pick(d)}
-                aria-label={`${x.toFormat('cccc, d MMMM')}${liked ? ', предпочитан от клиента' : ''}${off ? ', почивен' : ''}${n ? `, огледи: ${n}` : ''}`}
-                className={cx('flex min-h-20 w-18 shrink-0 flex-col items-center justify-center rounded-md border px-1 py-1', d === date ? 'border-navy bg-navy text-white' : liked ? 'border-2 border-sand bg-warm text-navy' : off ? 'border-line bg-warm-2 text-ink' : 'border-[#8a93a0] bg-white text-navy')}>
+                className={cx('relative flex min-h-20 w-18 shrink-0 flex-col items-center justify-center rounded-md border px-1 py-1', d === date ? 'border-navy bg-navy text-white' : liked ? 'border-2 border-sand bg-warm text-navy' : off ? 'border-line bg-warm-2 text-ink' : 'border-[#8a93a0] bg-white text-navy')}>
                 <span className="text-sm">{x.toFormat('ccc')}</span>
                 <span className="text-lg font-bold leading-tight">{x.toFormat('d.MM')}</span>
-                <span className="text-xs">{liked ? 'удобен' : off ? 'почивен' : n ? `огледи: ${n}` : ' '}</span>
+                <span className="text-xs">{tag || ' '}</span>
+                <span className="sr-only">, {x.toFormat('cccc, d MMMM')}{liked && ', предпочитан от клиента'}{liked && off && ', почивен'}{n > 0 && (liked || off) && `, огледи: ${n}`}</span>
               </button>
             )
           })}
@@ -168,12 +169,12 @@ export function PickerForm(p: Props) {
       {problem && <Notice tone="warn">{problem}</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
       {ready && startsAt && endsAt && (
-        <Notice>
+        <Notice><p className="first-letter:uppercase">
           {day(date).toFormat('cccc, d MMMM')}, {formatTime(startsAt)} до {formatTime(endsAt)}. {p.engineers.find((e) => e.id === engineerId)?.name}.
           {wanted.size > 0 && !wanted.has(dayPart(time)) && ' Клиентът предпочита друга част от деня.'}
           {p.deadline && date > p.deadline && ' След срока за подписване.'}
           {p.byEmail ? ' Клиентът ще получи имейл с файл за календара.' : ' Клиентът няма имейл и ще получи SMS.'}
-        </Notice>
+        </p></Notice>
       )}
       <div className="flex flex-wrap gap-3">
         <Button onClick={submit} disabled={!ready || pending} className="w-full sm:w-auto">{pending ? 'Записваме…' : p.current ? 'Потвърди новия час' : 'Потвърди часа'}</Button>

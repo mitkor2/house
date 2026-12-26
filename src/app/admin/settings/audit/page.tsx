@@ -4,7 +4,7 @@ import { buttonClass, inputClass } from '@/components/ui'
 import { formatDateTime } from '@/domain/time'
 import { requirePage } from '@/server/auth/session'
 import { db } from '@/server/db'
-import { ACTION_LABEL, ENTITY_LABEL } from './labels'
+import { ACTION_LABEL, auditDetails, ENTITY_LABEL } from './labels'
 
 export const metadata: Metadata = { title: 'Дневник' }
 const PAGE = 50
@@ -22,23 +22,24 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const link = (p: Record<string, string>) => `/admin/settings/audit?${new URLSearchParams({ ...(entity ? { entity } : {}), ...p })}`
   return (
     <div>
-      <h1 className="text-2xl">Дневник</h1>
+      <h1 className="text-2xl sm:text-3xl">Дневник</h1>
       <p className="mt-2">Кой какво е променил. Записите не се трият и не се редактират.</p>
       <form className="mt-5 flex flex-wrap items-end gap-3">
-        <label className="font-semibold text-navy">Покажете<select name="entity" defaultValue={entity} className={inputClass}><option value="">Всичко</option>{Object.entries(ENTITY_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-        <button className={buttonClass('secondary')}>Филтрирайте</button>
+        <label className="font-semibold text-navy">Записи за<select name="entity" defaultValue={entity} className={inputClass}><option value="">Всичко</option>{Object.entries(ENTITY_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+        <button className={buttonClass('secondary')}>Покажи</button>
       </form>
       {page.length === 0 ? <p className="mt-6">Няма записи.</p> : (
-        <div className="relative mt-5 overflow-x-auto rounded-card border border-line bg-white">
-          <table className="w-full min-w-[40rem] text-left">
-            <thead><tr className="border-b border-line text-navy"><th className="px-4 py-3">Кога</th><th className="px-4 py-3">Кой</th><th className="px-4 py-3">Какво</th><th className="px-4 py-3">Подробности</th></tr></thead>
-            <tbody>
+        <div className="mt-5 rounded-card border border-line bg-white">
+          {/* A phone shows the same rows one under another. */}
+          <table className="block w-full text-left md:table">
+            <thead className="hidden md:table-header-group"><tr className="border-b border-line text-navy"><th scope="col" className="px-4 py-3">Кога</th><th scope="col" className="px-4 py-3">Кой</th><th scope="col" className="px-4 py-3">Какво</th><th scope="col" className="px-4 py-3">Подробности</th></tr></thead>
+            <tbody className="block md:table-row-group">
               {page.map((r) => (
-                <tr key={String(r.id)} className="border-b border-line align-top last:border-b-0">
-                  <td className="whitespace-nowrap px-4 py-3">{formatDateTime(r.createdAt)}</td>
-                  <td className="px-4 py-3">{r.actorId ? (actors.get(r.actorId) ?? 'Изтрит профил') : 'Системата'}</td>
-                  <td className="px-4 py-3"><span className="font-semibold text-navy">{ACTION_LABEL[r.action] ?? r.action}</span><span className="block text-sm">{ENTITY_LABEL[r.entity] ?? r.entity}{r.entityId && numbers.has(r.entityId) ? ` ${numbers.get(r.entityId)}` : ''}</span></td>
-                  <td className="break-words px-4 py-3 text-sm">{Object.entries((r.details ?? {}) as Record<string, unknown>).map(([k, v]) => <span key={k} className="block">{k}: {Array.isArray(v) ? v.join(', ') : String(v)}</span>)}{r.entity === 'setting' && r.entityId}</td>
+                <tr key={String(r.id)} className="block border-b border-line px-4 py-3 align-top last:border-b-0 md:table-row md:p-0">
+                  <td className="block text-sm md:table-cell md:whitespace-nowrap md:px-4 md:py-3 md:text-base">{formatDateTime(r.createdAt)}</td>
+                  <td className="block md:table-cell md:px-4 md:py-3">{r.actorId ? (actors.get(r.actorId) ?? 'Изтрит профил') : 'Системата'}</td>
+                  <td className="block md:table-cell md:px-4 md:py-3"><span className="font-semibold text-navy">{ACTION_LABEL[r.action] ?? r.action}</span><span className="block text-sm">{ENTITY_LABEL[r.entity] ?? r.entity}{r.entityId && numbers.has(r.entityId) ? ` ${numbers.get(r.entityId)}` : ''}</span></td>
+                  <td className="block text-sm [overflow-wrap:anywhere] md:table-cell md:px-4 md:py-3">{auditDetails(r.entity, r.entityId, r.details).map((line) => <span key={line} className="block">{line}</span>)}</td>
                 </tr>
               ))}
             </tbody>

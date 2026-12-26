@@ -44,7 +44,7 @@ export default async function Page() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div>
           <h1 className="text-2xl sm:text-3xl">Днес</h1>
-          <p>{toSofia(now).toFormat('cccc, d LLLL yyyy')}</p>
+          <p className="first-letter:uppercase">{toSofia(now).toFormat('cccc, d LLLL yyyy')}</p>
         </div>
         <NewRequestWatcher knownIds={knownIds} />
       </div>

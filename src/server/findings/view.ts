@@ -92,7 +92,7 @@ export async function loadInspectionView(inspectionId: string) {
         const photoIds = photos.filter((p) => p.scope === s.scope && p.questionKey === i.key).map((p) => p.id)
         const viaPhotos = i.type === 'photos' && !a && photoIds.length > 0
         return {
-          key: i.key, label: i.label, answer: viaPhotos ? `${photoIds.length} снимки` : formatAnswer(i, a?.value, rooms), answered: !!a || viaPhotos,
+          key: i.key, label: i.label, answer: viaPhotos ? photoIds.length === 1 ? '1 снимка' : `${photoIds.length} снимки` : formatAnswer(i, a?.value, rooms), answered: !!a || viaPhotos,
           notChecked: a?.value.t === 'not_checked', note: a?.note?.trim() || null, internal: i.internal === true, photoIds,
         }
       }),

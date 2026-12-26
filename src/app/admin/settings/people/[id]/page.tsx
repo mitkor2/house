@@ -26,14 +26,14 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!p) notFound()
   return (
     <div className="space-y-6">
-      <Link href="/admin/settings/people" className="inline-flex min-h-12 items-center text-navy underline underline-offset-4">Всички хора</Link>
-      <h1 className="text-2xl">{p.name}</h1>
+      <Link href="/admin/settings/people" className="inline-flex min-h-12 items-center text-navy underline underline-offset-4">Към всички хора</Link>
+      <h1 className="text-2xl sm:text-3xl">{p.name}</h1>
       {!p.active && <Notice tone="warn">Профилът е спрян. Човекът не може да влезе.</Notice>}
       {p._count.appointments > 0 && <Notice>Предстоящи огледи: {p._count.appointments}. Преди да спрете профила, прехвърлете ги на друг инженер.</Notice>}
       <Card>
         <ActionForm action={updatePersonAction.bind(null, p.id)}>
           <PersonFields value={{ name: p.name, email: p.email, phone: p.phone ? formatPhone(p.phone) : '', fee: p.feeCents === null ? '' : formatScaled(p.feeCents, 2), roles: p.roles.map((r) => r.role) }} />
-          <p className="text-sm">Смяна на роля излиза човека от всички устройства.</p>
+          <p className="text-sm">При смяна на роля човекът излиза от всички устройства.</p>
         </ActionForm>
       </Card>
       <Card className="space-y-6">
@@ -41,12 +41,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         <ActionForm action={resetPasswordAction.bind(null, p.id)} submit="Нова временна парола" variant="secondary" confirm="Старата парола спира да важи и човекът излиза от всички устройства. Продължавате ли?" />
         <div className="border-t border-line pt-6">
           <p className="mb-3">Двуфакторна защита: <strong className="text-navy">{p.totpEnabledAt ? 'включена' : 'не е настроена'}</strong></p>
-          {p.totpEnabledAt && <ActionForm action={resetSecondFactorAction.bind(null, p.id)} submit="Нулирайте втората стъпка" variant="secondary" confirm="Използвайте го, ако човекът е загубил телефона си. Продължавате ли?" />}
+          {p.totpEnabledAt && <ActionForm action={resetSecondFactorAction.bind(null, p.id)} submit="Нулирай втората стъпка" variant="secondary" confirm="Направете го само ако човекът е загубил телефона си. Продължавате ли?" />}
         </div>
         <div className="border-t border-line pt-6">
           {p.active
-            ? <ActionForm action={setActiveAction.bind(null, p.id, false)} submit="Спрете профила" variant="danger" confirm={p.id === me.id ? 'Това е Вашият профил. Ще излезете веднага. Продължавате ли?' : 'Човекът излиза веднага и не може да влезе. Продължавате ли?'} />
-            : <ActionForm action={setActiveAction.bind(null, p.id, true)} submit="Пуснете профила отново" variant="secondary" />}
+            ? <ActionForm action={setActiveAction.bind(null, p.id, false)} submit="Спри профила" variant="danger" confirm={p.id === me.id ? 'Това е Вашият профил. Ще излезете веднага. Продължавате ли?' : 'Човекът излиза веднага и не може да влезе. Продължавате ли?'} />
+            : <ActionForm action={setActiveAction.bind(null, p.id, true)} submit="Пусни профила отново" variant="secondary" />}
         </div>
       </Card>
     </div>

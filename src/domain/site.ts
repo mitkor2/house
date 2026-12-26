@@ -1,12 +1,14 @@
 import { formatArea, formatEuro } from './units'
 
 const DAYS = ['понеделник', 'вторник', 'сряда', 'четвъртък', 'петък', 'събота', 'неделя']
-/** [1..6] -> "понеделник до събота" */
+/** Regions are stored in lower case: "елин пелин" -> "Елин Пелин", "софийска област" -> "Софийска област". */
+export const placeName = (s: string) => s.replace(/(^|\s)(?!област)\p{L}/gu, (c) => c.toUpperCase())
+/** [1..6] -> "от понеделник до събота" */
 export function formatDays(days: number[]): string {
   const d = [...new Set(days)].sort((a, b) => a - b)
   if (!d.length) return ''
   const run = d.every((x, i) => i === 0 || x === d[i - 1]! + 1)
-  return run && d.length > 2 ? `${DAYS[d[0]! - 1]} до ${DAYS[d.at(-1)! - 1]}` : d.map((x) => DAYS[x - 1]).join(', ')
+  return run && d.length > 2 ? `от ${DAYS[d[0]! - 1]} до ${DAYS[d.at(-1)! - 1]}` : d.map((x) => DAYS[x - 1]).join(', ')
 }
 /** +359884547882 -> "+359 884 547 882" */
 export const internationalPhone = (e164: string) => e164.replace(/^(\+359)(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4')

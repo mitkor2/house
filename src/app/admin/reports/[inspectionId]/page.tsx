@@ -22,9 +22,9 @@ export default async function Page({ params }: { params: Promise<{ inspectionId:
   const now = new Date()
   return (
     <StaffShell user={user}>
-      <Link href="/admin/reports" className="inline-flex min-h-11 items-center text-navy underline underline-offset-4">Всички доклади</Link>
+      <Link href="/admin/reports" className="inline-flex min-h-12 items-center text-navy underline underline-offset-4">Към всички доклади</Link>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl">Доклад {request.number}</h1><Badge>{STATUS_LABEL[request.status]}</Badge>{i.overdue && <Badge className="!bg-sev-red !text-white">Просрочен</Badge>}
+        <h1 className="text-2xl sm:text-3xl">Доклад {request.number}</h1><Badge>{STATUS_LABEL[request.status]}</Badge>{i.overdue && <Badge className="!bg-sev-red !text-white">Просрочен</Badge>}
       </div>
       <div className="space-y-5">
         <Card className="space-y-1">
@@ -34,7 +34,7 @@ export default async function Page({ params }: { params: Promise<{ inspectionId:
           {i.due && <p>Срок: {formatDate(i.due)}{report?.sentAt && `. Изпратен: ${formatDateTime(report.sentAt)}`}</p>}
           <div className="flex flex-wrap gap-3 pt-3">
             <ButtonLink href={`/admin/requests/${request.id}`} variant="secondary">Към заявката</ButtonLink>
-            {!isSent && request.status !== 'approved' && <ButtonLink href={`${base}/preview`} variant="secondary">Вижте черновата</ButtonLink>}
+            {!isSent && request.status !== 'approved' && <ButtonLink href={`${base}/preview`} variant="secondary">Виж черновата</ButtonLink>}
           </div>
         </Card>
 
@@ -42,12 +42,12 @@ export default async function Page({ params }: { params: Promise<{ inspectionId:
           <Card className="space-y-3">
             <h2 className="text-lg">Изпращане</h2>
             {newest?.pdfKey ? <SendForm inspectionId={i.id} email={request.client.email} /> : (
-              <><Notice>PDF файлът се прави. Обикновено отнема под минута.</Notice><ActionButton kind="retryPdf" id={i.id} done="Пуснато е отново.">Направете PDF отново</ActionButton></>
+              <><Notice>PDF файлът се прави. Обикновено отнема под минута.</Notice><ActionButton kind="retryPdf" id={i.id} done="Пуснато е отново.">Направи PDF отново</ActionButton></>
             )}
           </Card>
         )}
         {isSent && report && (
-          <Card className="space-y-3"><h2 className="text-lg">Изпращане</h2><p>Клиентът получава нов имейл с нова лична връзка. Старите връзки продължават да работят.</p><ActionButton kind="resend" id={report.id} done="Изпратено е отново.">Изпратете отново</ActionButton></Card>
+          <Card className="space-y-3"><h2 className="text-lg">Изпращане</h2><p>Клиентът получава нов имейл с нов личен линк. Старите линкове продължават да работят.</p><ActionButton kind="resend" id={report.id} done="Изпратено е отново.">Изпрати отново</ActionButton></Card>
         )}
 
         <Card>
@@ -69,17 +69,17 @@ export default async function Page({ params }: { params: Promise<{ inspectionId:
 
         {report && (
           <Card>
-            <h2 className="mb-2 text-lg">Връзки към доклада</h2>
-            {!report.links.length && <p>Още няма връзки.</p>}
+            <h2 className="mb-2 text-lg">Линкове към доклада</h2>
+            {!report.links.length && <p>Още няма линкове.</p>}
             <ul className="divide-y divide-line">
               {report.links.map((l) => {
                 const expired = !!l.expiresAt && l.expiresAt <= now
-                const what = `${l.kind === 'client' ? 'Лична връзка на клиента' : `Споделена от клиента${l.label ? `: ${l.label}` : ''}`}`
+                const what = `${l.kind === 'client' ? 'Личен линк на клиента' : `Споделен от клиента${l.label ? `: ${l.label}` : ''}`}`
                 return (
                   <li key={l.id} className="space-y-2 py-3">
                     <p className="break-words"><strong className="text-navy">{what}</strong></p>
-                    <p className="text-sm">Създадена {formatDate(l.createdAt)}. {l.openedAt ? `Отворена ${formatDateTime(l.openedAt)}.` : 'Не е отваряна.'} {l.revokedAt ? `Спряна ${formatDate(l.revokedAt)}.` : l.expiresAt && `${expired ? 'Изтекла' : 'Важи до'} ${formatDate(l.expiresAt)}.`}</p>
-                    {!l.revokedAt && <div className="flex flex-wrap gap-3"><ActionButton kind="extend" id={l.id} done="Срокът е удължен.">Удължете срока</ActionButton><ActionButton kind="revoke" id={l.id} done="Спряна е." confirm="Връзката спира веднага и не може да се върне.">Спрете</ActionButton></div>}
+                    <p className="text-sm">Създаден {formatDate(l.createdAt)}. {l.openedAt ? `Отворен ${formatDateTime(l.openedAt)}.` : 'Не е отварян.'} {l.revokedAt ? `Спрян ${formatDate(l.revokedAt)}.` : l.expiresAt && `${expired ? 'Изтекъл' : 'Важи до'} ${formatDate(l.expiresAt)}.`}</p>
+                    {!l.revokedAt && <div className="flex flex-wrap gap-3"><ActionButton kind="extend" id={l.id} done="Срокът е удължен.">Удължи срока</ActionButton><ActionButton kind="revoke" id={l.id} done="Спрян е." confirm="Линкът спира веднага и не може да се върне.">Спри</ActionButton></div>}
                   </li>
                 )
               })}

@@ -5,7 +5,7 @@ import { requirePage } from '@/server/auth/session'
 export const metadata: Metadata = {
   manifest: '/manifest.webmanifest',
   appleWebApp: { capable: true, title: 'House Check' },
-  icons: { icon: '/brand/mark.png', apple: '/icons/apple-touch-icon.png' },
+  icons: { icon: '/icons/icon-192.png', apple: '/icons/apple-touch-icon.png' },
 }
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const user = await requirePage('engineer')
