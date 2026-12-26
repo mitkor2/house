@@ -1,5 +1,5 @@
 'use client'
-import { useSearchParams } from 'next/navigation'
+import { unstable_isUnrecognizedActionError as isOldPage, useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Button, buttonClass, cx, Field, inputClass, Notice, Ruler } from '@/components/ui'
 import { ACCESS_LABEL, CONSTRUCTION_LABEL, CONTACT_ROLE_LABEL, DAY_PART_LABEL, PROPERTY_LABEL, STAGE_LABEL } from '@/domain/labels'
@@ -89,8 +89,9 @@ export function RequestForm({ packages, phone, facts, places }: { packages: Publ
         if (fields.length) showErrors(Object.fromEntries(fields))
         setFailure(r.error)
       }
-    } catch {
-      setFailure('Няма връзка. Въведеното е запазено в този раздел. Опитайте отново.')
+    } catch (e) {
+      // The site was updated while this tab was open: trying again from the old page can never work.
+      setFailure(isOldPage(e) ? 'Обновихме сайта, докато попълвахте. Въведеното е запазено в този раздел. Презаредете страницата и изпратете отново.' : 'Няма връзка. Въведеното е запазено в този раздел. Опитайте отново.')
     } finally {
       setSending(false)
     }
