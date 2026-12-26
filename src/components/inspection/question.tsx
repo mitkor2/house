@@ -242,9 +242,9 @@ export function Question({ scope, item }: { scope: string; item: Item }) {
       {item.note && item.type !== 'auto' && (
         <details className="-my-2 text-sm"><summary className="min-h-12 py-3.5 text-sand-dark">Пояснение</summary>{item.note}</details>
       )}
-      {value?.t === 'not_checked' && (
+      {(value?.t === 'not_checked' || (value?.t === 'repeater' && !value.entries.length)) && (
         <p className="flex flex-wrap items-center justify-between gap-2 border-l-4 border-sand bg-warm px-3 py-1 text-navy">
-          {formatAnswer(item, value)}
+          {value.t === 'repeater' && item.key === 'window' ? 'Няма прозорец' : formatAnswer(item, value)}
           {!readOnly && <button type="button" className={action} onClick={() => set(() => null)}>Изчисти</button>}
         </p>
       )}
@@ -266,7 +266,7 @@ export function Question({ scope, item }: { scope: string; item: Item }) {
             <div className="-mx-2 -mb-2 flex flex-wrap items-center">
               <QuickPhoto target={{ scope, questionKey: item.key }} className={action} label={item.label} />
               {!note && !noteOpen && item.type !== 'text' && <button type="button" className={action} onClick={() => setNoteOpen(true)} aria-label={`Бележка: ${item.label}`}><Icon name="note" />Бележка</button>}
-              {item.type === 'repeater' && !value && !isOptional(item) && <button type="button" className={cx(action, 'ml-auto')} onClick={() => set(() => ({ t: 'na' }))} aria-label={`Няма такива: ${item.label}`}><Icon name="close" />Няма такива</button>}
+              {item.type === 'repeater' && !value && !isOptional(item) && <button type="button" className={cx(action, 'ml-auto')} onClick={() => set(() => ({ t: 'repeater', entries: [] }))} aria-label={`Няма: ${item.label}`}><Icon name="close" />{item.key === 'window' ? 'Няма прозорец' : 'Няма такива'}</button>}
               {item.type !== 'check' && value?.t !== 'repeater' && !isOptional(item) && <button type="button" className={cx(action, item.type !== 'repeater' && 'ml-auto')} onClick={() => setAsking(true)} aria-label={`Без отговор: ${item.label}`}>Без отговор</button>}
             </div>
           )}

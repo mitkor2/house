@@ -3,8 +3,8 @@ import { AnswerIndex, visibleFields, visibleScopes, type InspectionInput, type V
 
 export type MissingItem = { scope: string; title: string; questionKey: string; label: string }
 
-/** Free text, inventories and extra photos are never demanded. */
-export const isOptional = (item: Item) => item.type === 'text' || item.type === 'photo' || item.type === 'auto' || item.affectsFindings === false || (item.type === 'photos' && !item.min)
+/** Free text, internal fields, inventories and extra photos are never demanded. */
+export const isOptional = (item: Item) => item.internal || item.type === 'text' || item.type === 'photo' || item.type === 'auto' || item.affectsFindings === false || (item.type === 'photos' && !item.min)
   // Readings are only there when a device was used.
   || (item.type === 'repeater' && item.key === 'reading')
 
@@ -21,7 +21,8 @@ function filled(item: Item, v: AnswerValue | null | undefined, height = true): b
     case 'dimensions': return has(v.fact.width) && (item.type === 'dimensions2' ? has(v.fact.height) : has(v.fact.length) && (!height || has(v.fact.height)))
     case 'choice': case 'text': return v.v.trim() !== ''
     case 'multi': return v.v.length > 0
-    case 'repeater': return v.entries.length > 0
+    // An empty list is an explicit "none"; an untouched question has no value at all.
+    case 'repeater': return true
   }
 }
 
@@ -40,22 +41,29 @@ function missingInItem(item: Item, scope: VisibleScope, value: AnswerValue | nul
   if (item.type === 'photos') return value?.t === 'na' || value?.t === 'not_checked' || photos >= item.min! ? [] : [`${item.label}: ${photos} от ${item.min}`]
   if (!filled(item, value, needsHeight(input, scope.room))) return [item.label]
   if (value?.t !== 'repeater') return []
-  return value.entries.flatMap((e, i) => {
+  const open = value.entries.flatMap((e, i) => {
     const m = missingFields(item, e.fields, input)
-    return m.length ? [`${item.label} ${i + 1}: ${m.join(', ')}`] : []
+    return m.length ? [`№ ${i + 1}: ${m.join(', ')}`] : []
   })
+  return open.length ? [`${item.label} ${open.join('; ')}`] : []
 }
 
+/** Photos of a room, whichever question they were taken for. */
+const photosIn = (scope: string, counts: Record<string, number>) =>
+  Object.entries(counts).reduce((n, [k, c]) => (k.startsWith(`${scope}|`) ? n + c : n), 0)
+
 /**
- * What is still open before submitting, in the order it is asked.
- * photoCounts: scope -> number of its photos (kind 'photo', not removed), question photos included.
+ * What is still open before submitting, in the order it is asked; at most one item per question.
+ * photoCounts keys: `${scope}|${questionKey}` (kind 'photo', not removed).
  */
 export function missing(input: InspectionInput, photoCounts: Record<string, number>): MissingItem[] {
   const index = new AnswerIndex(input.answers)
-  return visibleScopes(input).flatMap((s) =>
-    s.groups.flatMap((g) => g.items.flatMap((item) =>
-      missingInItem(item, s, index.get(s.scope, item.key)?.value, photoCounts[s.scope] ?? 0, input)
-        .map((label) => ({ scope: s.scope, title: s.title, questionKey: item.key, label })))))
+  return visibleScopes(input).flatMap((s) => {
+    const photos = photosIn(s.scope, photoCounts)
+    return s.groups.flatMap((g) => g.items.flatMap((item) =>
+      missingInItem(item, s, index.get(s.scope, item.key)?.value, photos, input)
+        .map((label) => ({ scope: s.scope, title: s.title, questionKey: item.key, label }))))
+  })
 }
 
 /** Required questions answered / asked, per scope. */

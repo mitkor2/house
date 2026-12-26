@@ -72,7 +72,7 @@ export function InspectionProvider({ state, actions, children }: { state: Inspec
   const index = useMemo(() => new AnswerIndex(state.answers), [state.answers])
   const photoCounts = useMemo(() => {
     const c: Record<string, number> = {}
-    for (const p of state.photos) if (p.kind === 'photo') c[p.scope] = (c[p.scope] ?? 0) + 1
+    for (const p of state.photos) if (p.kind === 'photo') { const k = `${p.scope}|${p.questionKey}`; c[k] = (c[k] ?? 0) + 1 }
     return c
   }, [state.photos])
 

@@ -23,6 +23,7 @@ export function formatAnswer(item: Item | undefined, v: AnswerValue | null | und
     case 'yesno': return v.v ? 'Да' : 'Не'
     case 'photo': return 'Снимка'
     case 'repeater':
+      if (!v.entries.length) return 'Няма такива'
       return v.entries.map((e, i) => `${i + 1}) ${(item?.fields ?? []).filter((f) => e.fields[f.key]).map((f) => `${f.label}: ${formatAnswer(f, e.fields[f.key], rooms)}`).join('; ') || 'празно'}`).join(' ')
   }
 }

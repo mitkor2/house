@@ -101,8 +101,8 @@ describe('completeness', () => {
     expect(keys([a('general', 'entry_size', { t: 'dimensions', fact: { width: 900, height: 2000 } })], 'general')).not.toContain('entry_size')
   })
   it('needs the minimum of photos per room', () => {
-    expect(keys([], bedroom.id, { [bedroom.id]: 1 })).toContain('photos')
-    expect(keys([], bedroom.id, { [bedroom.id]: 2 })).not.toContain('photos')
+    expect(keys([], bedroom.id, { [`${bedroom.id}|photos`]: 1 })).toContain('photos')
+    expect(keys([], bedroom.id, { [`${bedroom.id}|photos`]: 1, [`${bedroom.id}|walls`]: 1 })).not.toContain('photos')
   })
   it('names the unfinished entry of a list', () => {
     const w = (fields: Record<string, AnswerValue>): AnswerValue => ({ t: 'repeater', entries: [{ id: 'x', fields }] })
@@ -112,7 +112,9 @@ describe('completeness', () => {
     }
     expect(keys([a(bedroom.id, 'window', w(full))], bedroom.id)).not.toContain('window')
     const m = missing(input([a(bedroom.id, 'window', w({ ...full, shutter: { t: 'choice', v: 'Ръчни' } }))]), {}).find((x) => x.scope === bedroom.id && x.questionKey === 'window')
-    expect(m?.label).toBe('Прозорец / балконска врата 1: Щорите работят')
+    expect(m?.label).toBe('Прозорец / балконска врата № 1: Щорите работят')
+    expect(keys([], bedroom.id)).toContain('window')
+    expect(keys([a(bedroom.id, 'window', { t: 'repeater', entries: [] })], bedroom.id)).not.toContain('window')
     expect(keys([a(bedroom.id, 'window', { t: 'na' })], bedroom.id)).not.toContain('window')
     expect(keys([a('general', 'door', w({ to: { t: 'choice', v: bedroom.id }, material: { t: 'choice', v: 'Няма врата / свод' } }))], 'general')).not.toContain('door')
   })

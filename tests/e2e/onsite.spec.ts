@@ -69,6 +69,10 @@ test('answers, conditions, numbers and collapsing', async ({ page }) => {
 test('windows, photo marks, note to finding, rooms', async ({ page }) => {
   await open(page, '?ready=1#s/00000000-0000-4000-8000-000000000002')
   const w = q(page, 'window')
+  await w.getByRole('button', { name: /^Няма:/ }).click()
+  await expect(w).toContainText('Няма прозорец')
+  await w.getByRole('button', { name: 'Изчисти' }).click()
+  await expect(w.getByRole('button', { name: /^Няма:/ })).toBeVisible()
   await w.getByRole('button', { name: /^Добави/ }).click()
   await w.getByRole('textbox', { name: 'Ширина (м)' }).fill('1,2')
   await w.getByRole('button', { name: 'Ръчни' }).click()
