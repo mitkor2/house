@@ -1,0 +1,166 @@
+import { randomUUID } from 'node:crypto'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import type { Role } from '@/domain/workflow'
+import { db } from '@/server/db'
+import { loadRequest } from '@/server/requests/detail'
+import { filtersSchema, listRequests } from '@/server/requests/list'
+import { loadToday } from '@/server/requests/today'
+import { applyPrice, priceState, updateDetails, updateInternal } from '@/server/requests/update'
+import { seedBase } from '@/server/seed/base'
+import { createRequest, createUser } from '../helpers/factory'
+
+let admin: { id: string; roles: Role[] }
+let packages: Record<string, string>
+beforeAll(async () => {
+  await seedBase(db)
+  admin = { id: (await createUser('admin')).id, roles: ['admin'] }
+  packages = Object.fromEntries((await db.package.findMany()).map((p) => [p.level, p.id]))
+})
+afterAll(() => db.$disconnect())
+const load = (id: string) => db.request.findUniqueOrThrow({ where: { id }, include: { client: true, property: true } })
+async function priced(areaDm2 = 15_000) {
+  const r = await createRequest({ areaDm2 })
+  await db.request.update({ where: { id: r.id }, data: { packageId: packages.detailed, netCents: 15_000, vatRateBp: 2000, grossCents: 18_000 } })
+  return r.id
+}
+
+describe('price snapshot', () => {
+  it('never changes by itself; the admin applies the new price', async () => {
+    const id = await priced()
+    expect((await priceState(id)).canApply).toBe(false)
+    await updateDetails({ requestId: id, input: { area: '151' }, actor: admin })
+    expect((await load(id)).grossCents).toBe(18_000)
+    expect(await priceState(id)).toMatchObject({ agreed: { grossCents: 18_000 }, current: { grossCents: 20_400 }, canApply: true })
+    await expect(applyPrice({ requestId: id, expectedGrossCents: 99, actor: admin })).rejects.toMatchObject({ code: 'price_changed' })
+    expect((await load(id)).grossCents).toBe(18_000)
+    await applyPrice({ requestId: id, expectedGrossCents: 20_400, actor: admin })
+    expect(await load(id)).toMatchObject({ netCents: 17_000, vatRateBp: 2000, grossCents: 20_400 })
+    expect(await db.auditLog.findFirst({ where: { entityId: id, action: 'request.price_applied' } })).toMatchObject({ actorId: admin.id, details: { fromGrossCents: 18_000, toGrossCents: 20_400 } })
+    await expect(applyPrice({ requestId: id, expectedGrossCents: 20_400, actor: admin })).rejects.toMatchObject({ status: 409 })
+  })
+  it('a package without prices gives „По запитване“ only after the admin applies it', async () => {
+    const id = await priced()
+    await updateDetails({ requestId: id, input: { packageId: packages.full }, actor: admin })
+    expect(await load(id)).toMatchObject({ packageId: packages.full, grossCents: 18_000 })
+    await applyPrice({ requestId: id, expectedGrossCents: null, actor: admin })
+    expect(await load(id)).toMatchObject({ netCents: null, vatRateBp: null, grossCents: null })
+  })
+  it('missing details never offer to erase a price', async () => {
+    const id = await priced()
+    await updateDetails({ requestId: id, input: { area: '' }, actor: admin })
+    expect(await priceState(id)).toMatchObject({ missing: 'area', canApply: false, agreed: { grossCents: 18_000 } })
+  })
+})
+
+describe('details', () => {
+  it('saves only what was sent', async () => {
+    const id = await priced()
+    await updateDetails({ requestId: id, input: { address: ' ул. Примерна 1 ', hasGas: false, floor: '-1', email: 'client@test.invalid', accessBy: 'broker' }, actor: admin })
+    await Promise.all([
+      updateDetails({ requestId: id, input: { entranceBell: 'Б, 12' }, actor: admin }),
+      updateDetails({ requestId: id, input: { parkingNote: 'Синя зона' }, actor: admin }),
+    ])
+    expect(await load(id)).toMatchObject({
+      accessBy: 'broker', packageId: packages.detailed, client: { email: 'client@test.invalid' },
+      property: { address: 'ул. Примерна 1', hasGas: false, hasTerrace: null, floor: -1, entranceBell: 'Б, 12', parkingNote: 'Синя зона', areaDm2: 15_000 },
+    })
+    const rows = await db.auditLog.findMany({ where: { entityId: id } })
+    expect(JSON.stringify(rows.map((r) => r.details))).not.toMatch(/Примерна|test\.invalid/)
+  })
+  it('refuses bad values and unknown fields', async () => {
+    const id = await priced()
+    for (const input of [{ area: 'много' }, { area: '0' }, { floor: '1,5' }, { email: 'не е имейл' }, { city: ' ' }, { grossCents: 1 }, { packageId: 'x' }])
+      await expect(updateDetails({ requestId: id, input: input as never, actor: admin }), JSON.stringify(input)).rejects.toThrow()
+    await expect(updateDetails({ requestId: id, input: { packageId: randomUUID() }, actor: admin })).rejects.toMatchObject({ status: 422 })
+  })
+  it('locks the package once the inspection has started', async () => {
+    const id = await priced()
+    await db.request.update({ where: { id }, data: { status: 'in_progress' } })
+    await expect(updateDetails({ requestId: id, input: { packageId: packages.basic }, actor: admin })).rejects.toMatchObject({ status: 409 })
+    await updateDetails({ requestId: id, input: { parkingNote: 'Двор' }, actor: admin })
+  })
+  it('keeps internal money exact in cents', async () => {
+    const id = await priced()
+    await updateInternal({ requestId: id, input: { engineerFee: '45,50', partnerDiscount: '10', internalNote: 'Вътрешно' }, actor: admin })
+    expect(await load(id)).toMatchObject({ engineerFeeCents: 4550, partnerDiscountCents: 1000, internalNote: 'Вътрешно' })
+    await updateInternal({ requestId: id, input: { engineerFee: '' }, actor: admin })
+    expect(await load(id)).toMatchObject({ engineerFeeCents: null, partnerDiscountCents: 1000 })
+  })
+})
+
+describe('search and filters', () => {
+  const find = async (query: Record<string, string>) => (await listRequests(filtersSchema.parse(query))).rows.map((r) => r.id)
+  it('finds a phone in any typed form', async () => {
+    const r = await createRequest()
+    const local = r.client.phone.slice(4)
+    const spaced = `${local.slice(0, 3)} ${local.slice(3, 6)} ${local.slice(6)}`
+    for (const q of [r.client.phone, `0${local}`, `0${spaced}`, `+359 ${spaced}`, `00359${local}`, `0${local.slice(0, 7)}`, local.slice(3), `0${local.slice(0, 3)}-${local.slice(3, 6)}/${local.slice(6)}`])
+      expect(await find({ q }), q).toContain(r.id)
+    expect(await find({ q: '0999999999' })).toEqual([])
+  })
+  it('finds by name, address and number, all words together, without wildcards', async () => {
+    const r = await createRequest()
+    await db.client.update({ where: { id: r.clientId }, data: { name: 'Пробна Измислена' } })
+    await updateDetails({ requestId: r.id, input: { address: 'ул. Несъществуваща 77', district: 'Младост' }, actor: admin })
+    for (const q of ['измислена', 'ПРОБНА', 'несъществуваща', 'пробна младост', r.number.toLowerCase()]) expect(await find({ q }), q).toEqual([r.id])
+    expect(await find({ q: 'пробна люлин' })).toEqual([])
+    expect(await find({ q: '%' })).toEqual([])
+    expect(await find({ q: '_' })).toEqual([])
+  })
+  it('combines filters and ignores malformed ones', async () => {
+    const r = await createRequest()
+    await db.request.update({ where: { id: r.id }, data: { outOfRegion: true, needsDecision: true, status: 'no_answer', createdAt: new Date('2025-03-29T22:30:00Z') } })
+    // 00:30 on 30 March in Sofia
+    expect(await find({ from: '2025-03-30', to: '2025-03-30', region: '1', decision: '1', status: 'no_answer', package: 'none', partner: 'none' })).toEqual([r.id])
+    expect(await find({ to: '2025-03-29' })).toEqual([])
+    expect(filtersSchema.parse({ page: '-3', status: 'x', package: 'y', from: 'z', view: 'q' })).toMatchObject({ page: 1, status: undefined, package: undefined, from: undefined, view: 'table' })
+    const last = await listRequests(filtersSchema.parse({ page: '9999' }))
+    expect(last.page).toBe(last.pages)
+  })
+  it('never selects internal money or notes for lists', async () => {
+    const id = await priced()
+    await updateInternal({ requestId: id, input: { engineerFee: '77,77', internalNote: 'тайна' }, actor: admin })
+    const out = JSON.stringify(await listRequests(filtersSchema.parse({})))
+    expect(out).not.toMatch(/7777|тайна|engineerFee|partnerDiscount|internalNote/)
+  })
+})
+
+describe('today', () => {
+  it('puts requests where the work is', async () => {
+    const now = new Date('2032-05-12T09:00:00Z')
+    const engineer = await createUser('engineer')
+    const make = async (data: object, visit?: string) => {
+      const { id } = await createRequest()
+      await db.request.update({ where: { id }, data })
+      if (visit) {
+        const startsAt = new Date(visit)
+        const endsAt = new Date(startsAt.getTime() + 7200_000)
+        await db.appointment.create({ data: { requestId: id, engineerId: engineer.id, createdById: admin.id, startsAt, endsAt, blockedUntil: endsAt } })
+      }
+      return id
+    }
+    const fresh = await make({})
+    const due = await make({ status: 'calling', callAt: new Date('2032-05-12T08:00:00Z') })
+    const tomorrow = await make({ status: 'calling', callAt: new Date('2032-05-13T08:00:00Z') })
+    const decide = await make({ status: 'no_answer', needsDecision: true })
+    const visitToday = await make({ status: 'scheduled' }, '2032-05-12T06:00:00Z')
+    const yesterday = await make({ status: 'submitted' }, '2032-05-11T06:00:00Z')
+    const late = await make({ status: 'submitted' }, '2032-05-10T06:00:00Z')
+    const t = await loadToday(now)
+    const ids = (x: { rows: { id: string }[] }) => x.rows.map((r) => r.id)
+    expect(ids(t.fresh)).toContain(fresh)
+    expect(ids(t.calls)[0]).toBe(due)
+    expect(ids(t.calls)).not.toContain(tomorrow)
+    expect(ids(t.calls)).not.toContain(decide)
+    expect(ids(t.decisions)).toContain(decide)
+    expect(t.visits.map((v) => v.request.id)).toEqual([visitToday])
+    expect(ids(t.reviews)).toEqual(expect.arrayContaining([yesterday, late]))
+    expect(ids(t.overdue)).toEqual([late])
+  })
+  it('loads the call screen and answers null for unknown ids', async () => {
+    const id = await priced()
+    expect(await loadRequest(id)).toMatchObject({ id, price: { agreed: { grossCents: 18_000 } } })
+    expect(await loadRequest('nope')).toBeNull()
+    expect(await loadRequest(randomUUID())).toBeNull()
+  })
+})
