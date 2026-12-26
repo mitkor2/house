@@ -11,7 +11,8 @@ import { saveSettings } from '@/server/config/general'
 import { createPerson, resetPassword, resetSecondFactor, setPersonActive, updatePerson } from '@/server/config/people'
 import { savePackage, savePriceRules } from '@/server/config/prices'
 import { deleteRecommendation, saveRecommendation } from '@/server/config/recommendations'
-import { action, AppError, type ActionResult } from '@/server/errors'
+import { action, AppError, notFound, type ActionResult } from '@/server/errors'
+import { TEMPLATES, unknownPlaceholders } from '@/server/messaging/templates'
 import { getSetting } from '@/server/settings'
 import type { Saved } from './action-form'
 
@@ -117,10 +118,15 @@ export async function saveRetention(f: FormData) {
 // Messages
 export async function saveTemplate(key: string, f: FormData) {
   return change(async (actor) => {
-    const k = z.string().regex(/^[a-z0-9_.:-]{1,80}$/i).parse(key)
+    const template = TEMPLATES[key]
+    if (!template) throw notFound()
+    const known = (v: string) => unknownPlaceholders(key, v).length === 0
     const all = { ...(await getSetting('messageTemplates')) }
-    if (s(f, 'mode') === 'default') delete all[k]
-    else all[k] = z.object({ subject: publicText(200), body: publicText(4000, 5) }).parse({ subject: s(f, 'subject'), body: s(f, 'body') })
+    if (s(f, 'mode') === 'default') delete all[key]
+    else all[key] = z.object({
+      subject: template.channel === 'sms' ? z.literal('') : publicText(200, 1).refine(known, 'Има непозната дума в скоби { }.'),
+      body: publicText(4000, 5).refine(known, 'Има непозната дума в скоби { }.'),
+    }).parse({ subject: s(f, 'subject'), body: s(f, 'body') })
     await saveSettings(actor, { messageTemplates: all })
   })
 }
