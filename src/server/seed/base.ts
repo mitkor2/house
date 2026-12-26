@@ -4,6 +4,7 @@ import path from 'node:path'
 import { parseChecklist } from '@/domain/checklist/schema'
 import type { Checklist } from '@/domain/checklist/types'
 import type { PrismaClient } from '@/generated/prisma/client'
+import { seedRecommendations } from './recommendations'
 
 /** checklist.json as shipped, plus the one approval the owner already gave (DECISIONS.md D11). */
 export async function shippedChecklist(): Promise<Checklist> {
@@ -39,4 +40,5 @@ export async function seedBase(db: PrismaClient) {
     const content = await shippedChecklist()
     await db.checklistVersion.create({ data: { label: `${content.source} (${content.version})`, content: JSON.parse(JSON.stringify(content)), publishedAt: new Date() } })
   }
+  await seedRecommendations(db)
 }
