@@ -33,6 +33,8 @@ export async function submitRequest(raw: unknown): Promise<Submitted> {
   if (d.extra) throw new AppError(422, 'Заявката не беше приета. Моля, обадете ни се по телефона.', 'rejected')
   const phone = normalizePhone(d.phone)!
   await enforce('request-phone', phone, 5, 86_400)
+  // The confirmation goes to whatever address was typed: it must not become a way to flood a stranger.
+  if (d.email) await enforce('request-email', d.email.toLowerCase(), 5, 86_400)
 
   const areaDm2 = parseArea(d.area)!
   const propertyType = d.propertyType as 'apartment' | 'house'

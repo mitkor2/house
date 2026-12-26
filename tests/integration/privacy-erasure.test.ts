@@ -9,7 +9,7 @@ import { createUser } from '../helpers/factory'
 import { inspectionFor, reportFor, requestReady, sessionFor } from '../helpers/visits'
 
 const files = vi.hoisted(() => ({ deleted: [] as string[], broken: false }))
-vi.mock('@/server/storage', () => ({ storage: () => ({ delete: async (k: string) => { if (files.broken) throw new Error('store down'); files.deleted.push(k) } }) }))
+vi.mock('@/server/storage', () => ({ storage: () => ({ delete: async (k: string) => { if (files.broken) throw new Error('store down'); files.deleted.push(k) }, deletePrefix: async (k: string) => { if (files.broken) throw new Error('store down'); files.deleted.push(k) } }) }))
 beforeEach(() => { files.deleted.length = 0; files.broken = false })
 afterAll(() => db.$disconnect())
 
@@ -38,7 +38,7 @@ async function expectErased(x: Awaited<ReturnType<typeof finished>>) {
   for (const s of ['Тест Клиент', x.r.client.phone, 'client.invalid', 'Измислена', 'СЕКРЕТ', 'Бележка на клиента', 'лично', x.r.trackTokenHash]) expect(dump).not.toContain(s)
   const i = await db.inspection.findUniqueOrThrow({ where: { id: x.i.id }, include: { answers: true, photos: true, report: { include: { versions: true, links: true } } } })
   expect([i.answers, i.photos, i.report!.versions, i.report!.links]).toEqual([[], [], [], []])
-  for (const k of [`o/${x.i.id}`, `r/${x.i.id}`, `a/${x.i.id}`, `pdf/${x.i.id}-1.pdf`, `pdf/${x.i.id}-2.pdf`]) expect(files.deleted).toContain(k)
+  for (const k of [`o/${x.i.id}`, `r/${x.i.id}`, `a/${x.i.id}`, `pdf/${x.i.id}-1.pdf`, `pdf/${x.i.id}-2.pdf`, `inspections/${x.i.id}/`, `reports/${x.report.id}/`]) expect(files.deleted).toContain(k)
 }
 
 describe('eraseClient', () => {

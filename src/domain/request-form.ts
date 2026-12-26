@@ -98,6 +98,8 @@ const CHECKS: [Check, Check, Check, Check] = [
   },
   (d, _f, bad) => {
     if (d.name.length < 2) bad('name', 'Напишете име.')
+    // The name is repeated in our e-mails, so it must not carry somebody's address.
+    else if (/[/\\<>@]|www\.|[a-z0-9-]{3,}\.[a-z]{2,}/i.test(d.name)) bad('name', 'Напишете само име, без адреси.')
     if (!normalizePhone(d.phone)) bad('phone', 'Проверете телефона, например 0888 123 456.')
     if (d.email && !z.email().safeParse(d.email).success) bad('email', 'Проверете имейла.')
     if (!d.contactRole) bad('contactRole', 'Изберете роля.')

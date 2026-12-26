@@ -53,7 +53,8 @@ export async function syncInspection(inspectionId: string, user: SessionUser, bo
 
 async function applyOnce(ctx: Ctx, requestId: string, op: SyncOp): Promise<{ status: Status; result: SyncResult }> {
   // Drawing is slow and must not hold the row lock.
-  const annotatedKey = op.t === 'photo.update' && op.annotations ? await renderAnnotated(ctx.inspectionId, op.photoId, op.annotations, op.id) : undefined
+  const annotatedKey = op.t === 'photo.update' && op.annotations && !(await db.syncOp.count({ where: { id: op.id } }))
+    ? await renderAnnotated(ctx.inspectionId, op.photoId, op.annotations) : undefined
   return db.$transaction(async (tx) => {
     const status = await lockStatus(tx, requestId)
     const seen = await tx.syncOp.findUnique({ where: { id: op.id } })

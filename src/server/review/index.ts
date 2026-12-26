@@ -1,7 +1,7 @@
 import 'server-only'
 import { z } from 'zod'
 import { countSentences, SUMMARY_MAX_SENTENCES } from '@/domain/findings'
-import type { Status } from '@/domain/workflow'
+import { REVIEWABLE, type Status } from '@/domain/workflow'
 import { audit } from '../audit'
 import { db, type Tx } from '../db'
 import { AppError, forbidden, notFound } from '../errors'
@@ -14,7 +14,6 @@ import { createReportVersion } from '../report/version'
 import { transition } from '../workflow/transition'
 
 const REOPENABLE: Status[] = ['approved', 'sent', 'closed']
-const REVIEWABLE: Status[] = ['submitted', 'in_review', 'returned', ...REOPENABLE]
 const parseReason = (reason: string) => z.object({ reason: z.string().trim().min(3, 'Напишете причина.').max(2000) }).parse({ reason }).reason
 const summarySchema = z.object({
   summary: clientText(1200, 'Напишете обобщение.').refine((s) => countSentences(s) <= SUMMARY_MAX_SENTENCES, 'Обобщението е до три изречения.'),

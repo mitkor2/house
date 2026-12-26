@@ -77,6 +77,7 @@ async function eraseRequests(tx: Tx, requestIds: string[]) {
   const requests = await tx.request.findMany({ where: { id: { in: requestIds } }, select: { id: true, propertyId: true, inspection: { select: { id: true } } } })
   const inspectionIds = requests.flatMap((r) => (r.inspection ? [r.inspection.id] : []))
   const photos = await tx.photo.findMany({ where: { inspectionId: { in: inspectionIds } }, select: { originalKey: true, reportKey: true, annotatedKey: true } })
+  const reports = await tx.report.findMany({ where: { inspectionId: { in: inspectionIds } }, select: { id: true } })
   const versions = await tx.reportVersion.findMany({ where: { report: { inspectionId: { in: inspectionIds } } }, select: { pdfKey: true } })
   const keys = [...new Set([...photos.flatMap((p) => [p.originalKey, p.reportKey, p.annotatedKey]), ...versions.map((v) => v.pdfKey)].filter((k): k is string => !!k))]
 
@@ -105,6 +106,8 @@ async function eraseRequests(tx: Tx, requestIds: string[]) {
     await tx.request.update({ where: { id }, data: { clientNote: null, internalNote: null, cancelReason: null, callTime: null, preferredSlots: [], trackTokenHash: `${ERASED}${id}` } })
 
   const s = storage()
+  // Whole folders: earlier marked copies and interrupted uploads are not in any row.
+  for (const prefix of [...inspectionIds.map((id) => `inspections/${id}/`), ...reports.map((r) => `reports/${r.id}/`)]) await s.deletePrefix(prefix)
   for (let i = 0; i < keys.length; i += 10) await Promise.all(keys.slice(i, i + 10).map((k) => s.delete(k)))
 }
 

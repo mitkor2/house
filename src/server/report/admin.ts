@@ -75,11 +75,6 @@ export async function reportDetail(inspectionId: string) {
   return { ...i, due, overdue: !!due && due < new Date() && OPEN.includes(i.request.status), approver: new Map(people.map((p) => [p.id, p.name])) }
 }
 
-/** Drafts and stored versions: admin, reviewers and the engineer who did the visit. Everyone else gets "not found". */
-export async function assertReportStaff(user: SessionUser, inspectionId: string) {
-  const i = z.uuid().safeParse(inspectionId).success ? await db.inspection.findUnique({ where: { id: inspectionId }, select: { engineerId: true } }) : null
-  if (!i || !(user.roles.includes('admin') || user.roles.includes('reviewer') || i.engineerId === user.id)) throw notFound()
-}
 export async function storedVersion(inspectionId: string, version: number) {
   const v = await db.reportVersion.findFirst({ where: { version, report: { inspectionId } }, select: { id: true, version: true, pdfKey: true, snapshot: true } })
   if (!v) throw notFound()

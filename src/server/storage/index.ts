@@ -1,8 +1,7 @@
 import 'server-only'
-import { createReadStream } from 'node:fs'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { hmac, hmacValid } from '../crypto'
 import { env } from '../env'
@@ -12,11 +11,15 @@ export interface Storage {
   put(key: string, data: Buffer, contentType: string): Promise<void>
   get(key: string): Promise<Buffer>
   delete(key: string): Promise<void>
+  /** Everything under a folder; `prefix` ends with a slash. */
+  deletePrefix(prefix: string): Promise<void>
   /** Short-lived link; downloadName forces a download. */
   signedUrl(key: string, opts?: { ttlSec?: number; downloadName?: string }): Promise<string>
 }
 const TTL = 300
 const disposition = (name: string) => `attachment; filename*=UTF-8''${encodeURIComponent(name)}`
+/** `reports/<id>/`, never a whole area of the store. */
+const assertFolder = (prefix: string) => { if (!/^[a-z]+\/[\w-]+\/$/.test(prefix)) throw new Error('bad storage prefix') }
 
 class S3Storage implements Storage {
   private client = new S3Client({
@@ -33,6 +36,14 @@ class S3Storage implements Storage {
   }
   async delete(Key: string) {
     await this.client.send(new DeleteObjectCommand({ Bucket: this.Bucket, Key }))
+  }
+  async deletePrefix(Prefix: string) {
+    assertFolder(Prefix)
+    for (;;) {
+      const { Contents = [] } = await this.client.send(new ListObjectsV2Command({ Bucket: this.Bucket, Prefix, MaxKeys: 50 }))
+      if (!Contents.length) return
+      await Promise.all(Contents.map((o) => this.delete(o.Key!)))
+    }
   }
   signedUrl(Key: string, o: { ttlSec?: number; downloadName?: string } = {}) {
     return getSignedUrl(
@@ -57,7 +68,10 @@ class LocalStorage implements Storage {
   }
   get(key: string) { return readFile(this.file(key)) }
   async delete(key: string) { await rm(this.file(key), { force: true }) }
-  stream(key: string) { return createReadStream(this.file(key)) }
+  async deletePrefix(prefix: string) {
+    assertFolder(prefix)
+    await rm(this.file(prefix), { recursive: true, force: true })
+  }
   async signedUrl(key: string, o: { ttlSec?: number; downloadName?: string } = {}) {
     const q = new URLSearchParams({ key, exp: String(Math.floor(Date.now() / 1000) + (o.ttlSec ?? TTL)), name: o.downloadName ?? '' })
     q.set('sig', hmac('file', q.toString()))

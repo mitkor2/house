@@ -1,4 +1,5 @@
 import 'server-only'
+import { randomUUID } from 'node:crypto'
 import sharp from 'sharp'
 import type { Checklist } from '@/domain/checklist/types'
 import type { Annotation } from '@/domain/sync'
@@ -94,11 +95,12 @@ export async function uploadPhoto(inspectionId: string, user: SessionUser, meta:
 }
 
 /** Draws the marks on the clean copy. undefined = no such photo here yet; null = marks removed. */
-export async function renderAnnotated(inspectionId: string, photoId: string, annotations: Annotation[], opId: string): Promise<string | null | undefined> {
+export async function renderAnnotated(inspectionId: string, photoId: string, annotations: Annotation[]): Promise<string | null | undefined> {
   const p = await db.photo.findFirst({ where: { id: photoId, inspectionId }, select: { reportKey: true, width: true, height: true } })
   if (!p) return undefined
   if (!annotations.length) return null
-  const key = `${folder(inspectionId, photoId)}/annotated-${opId}.jpg`
+  // Always a new file: an approved report may already print the earlier copy.
+  const key = `${folder(inspectionId, photoId)}/annotated-${randomUUID()}.jpg`
   await storage().put(key, await drawOn(await storage().get(p.reportKey), p.width, p.height, annotations), 'image/jpeg')
   return key
 }
