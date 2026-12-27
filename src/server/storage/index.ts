@@ -24,6 +24,8 @@ const assertFolder = (prefix: string) => { if (!/^[a-z]+\/[\w-]+\/$/.test(prefix
 class S3Storage implements Storage {
   private client = new S3Client({
     endpoint: env().S3_ENDPOINT, region: env().S3_REGION, forcePathStyle: true,
+    // Not every S3-compatible store takes the newer checksums.
+    requestChecksumCalculation: 'WHEN_REQUIRED', responseChecksumValidation: 'WHEN_REQUIRED',
     credentials: { accessKeyId: env().S3_ACCESS_KEY, secretAccessKey: env().S3_SECRET_KEY },
   })
   private Bucket = env().S3_BUCKET

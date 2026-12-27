@@ -14,6 +14,12 @@ host() { get "$1" | sed 's#^https*://##; s#/.*##'; }
 export ADMIN_EMAIL="$(get ADMIN_EMAIL)" ADMIN_NAME="$(get ADMIN_NAME)" ADMIN_TEMP_PASSWORD="$(get ADMIN_TEMP_PASSWORD)"
 [ -z "$ADMIN_EMAIL" ] || [ "${#ADMIN_TEMP_PASSWORD}" -ge 12 ] || fail "ADMIN_TEMP_PASSWORD: поне 12 знака."
 
+s3="$(get S3_ENDPOINT)"
+if [ -n "$s3" ]; then
+  case "$s3" in https://*) ;; *) fail "S3_ENDPOINT: трябва да започва с https://";; esac
+  for k in S3_BUCKET S3_ACCESS_KEY S3_SECRET_KEY; do [ -n "$(get $k)" ] || fail "$k: липсва."; done
+fi
+
 export DEBIAN_FRONTEND=noninteractive
 # A new server is often still installing its own updates: wait for them.
 apt() { apt-get -q -o DPkg::Lock::Timeout=600 -o Acquire::Retries=5 "$@"; }
@@ -41,7 +47,11 @@ if [ ! -f deploy/.env ]; then
     echo "APP_URL=https://$app"
     echo "SITE_URL=${site:+https://$site}"
     echo "APP_SECRET=$(openssl rand -base64 48 | tr -d '\n')"
-    echo "STORAGE_DRIVER=local"
+    if [ -n "$s3" ]; then
+      echo "STORAGE_DRIVER=s3"
+      region="$(get S3_REGION)"; put S3_REGION "${region:-auto}"
+      for k in S3_ENDPOINT S3_BUCKET S3_ACCESS_KEY S3_SECRET_KEY; do put "$k" "$(get "$k")"; done
+    else echo "STORAGE_DRIVER=local"; fi
     if [ -n "$(get SMTP_HOST)" ]; then
       echo "MAIL_DRIVER=smtp"
       for k in SMTP_HOST SMTP_USER SMTP_PASSWORD; do put "$k" "$(get "$k")"; done
@@ -60,6 +70,7 @@ mkdir -p /var/backups/housecheck
 
 dc() { docker compose -f deploy/compose.yml --env-file deploy/.env "$@"; }
 dc build web
+dc run --rm --no-deps web npm run -s storage:check
 dc run --rm migrate
 dc up -d --wait --wait-timeout 180
 # Reads a new Caddyfile and asks for the certificates again at once.
