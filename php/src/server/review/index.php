@@ -17,12 +17,11 @@ use const HC\domain\workflow\REVIEWABLE;
 const REOPENABLE = ['approved', 'sent', 'closed'];
 function parseReason(string $reason): string { return V::parse(V::obj(['reason' => V::str()->trim()->min(3, 'Напишете причина.')->max(2000)]), ['reason' => $reason])['reason']; }
 
-/** Never lists the user's own inspections. */
-function reviewQueue(array $user, array $statuses, int $take = 100): array {
+function reviewQueue(array $statuses, int $take = 100): array {
   $dir = in_array('submitted', $statuses, true) ? 'IS NULL, i.submitted_at' : 'IS NOT NULL, i.submitted_at DESC';
   $rows = db()->raw("SELECT i.id, i.submitted_at, i.reviewer_id, e.name AS engineer, w.name AS reviewer, r.id AS report_id, r.due_at, q.number, q.status, p.type, p.city, p.district
     FROM inspections i JOIN requests q ON q.id = i.request_id JOIN properties p ON p.id = q.property_id JOIN users e ON e.id = i.engineer_id LEFT JOIN users w ON w.id = i.reviewer_id LEFT JOIN reports r ON r.inspection_id = i.id
-    WHERE i.engineer_id <> ? AND q.status IN (?) ORDER BY i.submitted_at $dir, i.id LIMIT " . $take, [$user['id'], $statuses]);
+    WHERE q.status IN (?) ORDER BY i.submitted_at $dir, i.id LIMIT " . $take, [$statuses]);
   $findings = [];
   foreach (db()->raw("SELECT inspection_id, severity FROM findings WHERE active = 1 AND severity IN ('red', 'yellow') AND inspection_id IN (?)", [array_column($rows, 'id')]) as $f) $findings[$f['inspection_id']][] = ['severity' => $f['severity']];
   return array_map(fn($r) => [
@@ -33,11 +32,11 @@ function reviewQueue(array $user, array $statuses, int $take = 100): array {
     'findings' => $findings[$r['id']] ?? [],
   ], $rows);
 }
-/** 404 for the user's own inspection and for one that has not been submitted yet. */
+/** Admins only. 404 for one that has not been submitted yet. */
 function assertCanOpenReview(array $user, string $inspectionId): void {
-  if (!in_array('reviewer', $user['roles'], true) && !in_array('admin', $user['roles'], true)) throw forbidden();
-  $i = db()->raw('SELECT i.engineer_id, q.status FROM inspections i JOIN requests q ON q.id = i.request_id WHERE i.id = ?', [$inspectionId])[0] ?? null;
-  if (!$i || $i['engineer_id'] === $user['id'] || !in_array($i['status'], REVIEWABLE, true)) throw not_found();
+  if (!in_array('admin', $user['roles'], true)) throw forbidden();
+  $i = db()->raw('SELECT q.status FROM inspections i JOIN requests q ON q.id = i.request_id WHERE i.id = ?', [$inspectionId])[0] ?? null;
+  if (!$i || !in_array($i['status'], REVIEWABLE, true)) throw not_found();
 }
 
 /** Starts the review of a submitted inspection, or takes over one that somebody else started. */

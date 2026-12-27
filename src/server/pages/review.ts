@@ -1,11 +1,10 @@
 import 'server-only'
 import { db } from '../db'
-import type { StaffUser } from '../findings/access'
 import { loadInspectionView, loadTemplates } from '../findings/view'
 import { approvalBlockers, reviewQueue } from '../review'
 
-export async function reviewLists(user: StaffUser) {
-  const [queue, done] = await Promise.all([reviewQueue(user, ['submitted', 'in_review']), reviewQueue(user, ['approved', 'sent', 'closed'], 20)])
+export async function reviewLists() {
+  const [queue, done] = await Promise.all([reviewQueue(['submitted', 'in_review']), reviewQueue(['approved', 'sent', 'closed'], 20)])
   return { queue, done }
 }
 

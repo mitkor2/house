@@ -30,7 +30,7 @@ async function inspection(sent: boolean) {
   let share = ''
   if (sent) {
     // The same person holds every role, but did the visit: still refused.
-    await approveInspection({ id: s.reviewer.id, roles: ['reviewer'] }, s.inspectionId)
+    await approveInspection({ id: s.reviewer.id, roles: ['admin'] }, s.inspectionId)
     const v = await db.reportVersion.findFirstOrThrow({ where: { report: { inspectionId: s.inspectionId } }, select: { id: true, reportId: true } })
     await renderReportPdf(v.id)
     token = (await createReportLink(db, { reportId: v.reportId, kind: 'client' })).url.split('/r/')[1]!

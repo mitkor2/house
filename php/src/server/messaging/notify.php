@@ -106,8 +106,9 @@ function compose(array $event): array {
   $mail = fn(array $u, string $template, string $path) =>
     ['requestId' => $i['requestId'], 'template' => $template, 'channel' => 'email', 'recipient' => $u['email'], 'values' => [...$values, '{име}' => $u['name'], '{линк}' => staff_link($path)], 'dedupeKey' => "$key:{$u['id']}"];
   if ($toStatus === 'returned') return $engineer['active'] ? [$mail($engineer, 'engineer.inspection_returned', '/engineer')] : [];
-  // A second submit goes back to whoever returned it; without reviewers the admins hear about it.
-  $people = ($i['reviewerId'] ? staff('reviewer', $i['engineerId'], $i['reviewerId']) : []) ?: staff('reviewer', $i['engineerId']) ?: staff('admin', $i['engineerId']);
+  // A second submit goes back to whoever returned it. An admin needs no mail about an inspection of their own.
+  $people = $i['reviewerId'] ? staff('admin', $i['engineerId'], $i['reviewerId']) : [];
+  if (!$people && $i['reviewerId'] !== $i['engineerId']) $people = staff('admin', $i['engineerId']);
   return array_map(fn($u) => $mail($u, 'reviewer.inspection_submitted', '/review'), $people);
 }
 

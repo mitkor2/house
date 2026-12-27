@@ -33,7 +33,7 @@ export default async function Page() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl sm:text-3xl">Препоръки</h1>
-      <p>Готови текстове, които се предлагат към констатациите. Инженерът и проверяващият ги редактират за всеки оглед.</p>
+      <p>Готови текстове, които се предлагат към констатациите. Инженерът и админът ги редактират за всеки оглед.</p>
       {rows.length === 0 ? <p className="rounded-card border border-line bg-white shadow-card p-5">Още няма готови препоръки.</p> : (
         <div className="rounded-card border border-line bg-white shadow-card">
           {rows.map((r) => (

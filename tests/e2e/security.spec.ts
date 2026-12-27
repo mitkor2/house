@@ -47,7 +47,6 @@ test('each person opens exactly what their role allows, and nobody but the admin
       anonymous: [null, []], noSecondFactor: [s.people.noSecondFactor, ['/login/verify']], neverEnrolled: [s.people.neverEnrolled, []], temporary: [s.people.temporary, ['/password']],
       stranger: [s.people.stranger, ['/engineer', '/password']],
       owner: [c.owner, ['/engineer', '/password', ...OWN, ...STAFF_FILE, ...version]],
-      reviewer: [c.reviewer, ['/review', '/review/[inspectionId]', '/password', ...STAFF_FILE, ...version]],
     }
     for (const [person, [token, extra]] of Object.entries(who)) {
       const expected = new Set([...PUBLIC, ...report, ...extra])

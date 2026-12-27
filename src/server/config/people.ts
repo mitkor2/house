@@ -18,7 +18,7 @@ export const personSchema = z.object({
     if (!p) ctx.addIssue({ code: 'custom', message: 'Проверете телефона.' })
     return p
   }),
-  roles: z.array(z.enum(['admin', 'engineer', 'reviewer'])).min(1, 'Изберете роля.').transform(fullRoles),
+  roles: z.array(z.enum(['admin', 'engineer'])).min(1, 'Изберете роля.').transform(fullRoles),
   /** INTERNAL money. Admin only. */
   feeCents: z.number().int().min(0).max(100_000_000).nullable(),
 })

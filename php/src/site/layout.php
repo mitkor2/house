@@ -10,7 +10,7 @@ use function HC\domain\site\{formatDays, internationalPhone};
 use function HC\server\site\data\siteSettings;
 
 const TITLE = 'House Check: технически оглед преди покупка на жилище';
-const DESCRIPTION = 'Независим технически оглед на апартамент или къща в София, Софийска област и близките региони. Писмен доклад с препоръки, проверен от втори експерт.';
+const DESCRIPTION = 'Независим технически оглед на апартамент или къща в София, Софийска област и близките региони. Писмен доклад с препоръки, одобрен преди издаване.';
 /** Title, description and canonical address; `index` false keeps a page out of search engines. */
 const PAGES = [
   '/' => ['title' => TITLE, 'path' => '/'],

@@ -17,7 +17,6 @@ export function StaffShell({ user, children, wide }: { user: SessionUser; childr
   const nav: NavLink[] = [
     ...(admin ? ADMIN : []),
     ...(user.roles.includes('engineer') ? [{ href: '/engineer', label: 'Моите огледи', icon: 'home' } as const] : []),
-    ...(user.roles.includes('reviewer') && !admin ? [{ href: '/review', label: 'За проверка', icon: 'shield' } as const] : []),
   ]
   return (
     <div className="min-h-dvh bg-page lg:pl-60">

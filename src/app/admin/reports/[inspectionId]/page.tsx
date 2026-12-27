@@ -28,7 +28,7 @@ export default async function Page({ params }: { params: Promise<{ inspectionId:
         <Card className="space-y-1">
           <p>{[request.property.city, request.property.district, request.property.address].filter(Boolean).join(', ')}</p>
           <p>Клиент: {request.client.name}{request.client.email ? `, ${request.client.email}` : ', без имейл'}</p>
-          <p>Инженер: {i.engineer.name}. Проверяващ: {i.reviewer?.name ?? 'още няма'}.</p>
+          <p>Инженер: {i.engineer.name}. Преглежда: {i.reviewer?.name ?? 'още няма'}.</p>
           {i.due && <p>Срок: {formatDate(i.due)}{report?.sentAt && `. Изпратен: ${formatDateTime(report.sentAt)}`}</p>}
           <div className="flex flex-wrap gap-3 pt-3">
             <ButtonLink href={`/admin/requests/${request.id}`} variant="secondary">Към заявката</ButtonLink>

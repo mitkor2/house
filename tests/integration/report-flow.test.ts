@@ -31,7 +31,7 @@ import { leaks, seedReportInspection } from '../helpers/report-seed'
 afterAll(() => db.$disconnect())
 beforeEach(() => { sent.events = []; sent.flushed = 0 })
 type Seed = Awaited<ReturnType<typeof seedReportInspection>>
-const actor = (s: Seed) => ({ id: s.reviewer.id, roles: ['reviewer' as const] })
+const actor = (s: Seed) => ({ id: s.reviewer.id, roles: ['admin' as const] })
 const approve = (s: Seed, reason: string | null = null) =>
   db.$transaction(async (tx: Tx) => {
     await transition(tx, { requestId: s.request.id, to: 'approved', actor: actor(s) })
@@ -70,10 +70,9 @@ describe('report versions', () => {
     await expect(approve(s)).rejects.toMatchObject({ code: 'forbidden_word' })
     expect(await status(s)).toBe('in_review')
   })
-  it('refuses the inspecting engineer, a missing summary, a missing recommendation and a report not under review', async () => {
+  it('refuses a missing summary, a missing recommendation and a report not under review', async () => {
     const s = await seedReportInspection()
-    const make = (approvedById = s.reviewer.id) => db.$transaction((tx) => createReportVersion(tx, { inspectionId: s.inspectionId, approvedById, reason: null }))
-    await expect(make(s.engineer.id)).rejects.toMatchObject({ code: 'own_inspection' })
+    const make = () => db.$transaction((tx) => createReportVersion(tx, { inspectionId: s.inspectionId, approvedById: s.reviewer.id, reason: null }))
     await db.inspection.update({ where: { id: s.inspectionId }, data: { summaryConfirmedAt: null } })
     await expect(make()).rejects.toMatchObject({ code: 'summary_required' })
     await db.inspection.update({ where: { id: s.inspectionId }, data: { summaryConfirmedAt: new Date() } })

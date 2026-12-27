@@ -17,7 +17,7 @@ return [
   /** Sends each person to the workspace of their first role. */
   '/home' => function () {
     $u = requirePage();
-    foreach (['admin' => '/admin', 'engineer' => '/engineer', 'reviewer' => '/review'] as $role => $to) if (in_array($role, $u['roles'], true)) throw new Redirect($to);
+    foreach (['admin' => '/admin', 'engineer' => '/engineer'] as $role => $to) if (in_array($role, $u['roles'], true)) throw new Redirect($to);
     return ['auth/session.requirePage' => $u];
   },
 ];

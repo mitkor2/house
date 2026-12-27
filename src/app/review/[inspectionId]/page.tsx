@@ -19,7 +19,7 @@ import { Decision, Reopen, ReviewFindings, StartReview, SummaryForm } from './pa
 export const metadata: Metadata = { title: 'Проверка' }
 
 export default async function Page({ params }: PageProps<'/review/[inspectionId]'>) {
-  const user = await requirePage('reviewer')
+  const user = await requirePage('admin')
   const { inspectionId: id } = await params
   if (!z.uuid().safeParse(id).success) notFound()
   await assertCanOpenReview(user, id).catch((e: unknown) => { if (e instanceof AppError && e.status === 404) notFound(); throw e })
@@ -45,7 +45,7 @@ export default async function Page({ params }: PageProps<'/review/[inspectionId]
           </div>
           <ButtonLink variant="secondary" href={`/admin/reports/${id}/preview`} prefetch={false}>Виж черновата</ButtonLink>
         </header>
-        {status === 'submitted' && <StartReview id={id} label="Започни проверката" text="Огледът чака проверка. Когато я започнете, инженерът и другите проверяващи виждат, че я водите Вие." />}
+        {status === 'submitted' && <StartReview id={id} label="Започни проверката" text="Огледът чака проверка. Когато я започнете, другите админи виждат, че я водите Вие." />}
         {status === 'in_review' && !editable && <StartReview id={id} label="Поеми проверката" text={`Проверката се води от ${view.reviewer?.name ?? 'друг човек'}. Ако я поемете, обобщението трябва да се потвърди отново.`} />}
         {status === 'returned' && <Notice tone="warn"><b>Върнат на инженера:</b> {view.returnNote}</Notice>}
         <div className="grid items-start gap-6 lg:grid-cols-2">

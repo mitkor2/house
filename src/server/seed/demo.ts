@@ -7,8 +7,8 @@ export const DEMO_PASSWORD = 'demo-parola-2026'
 export const DEMO_USERS: { email: string; name: string; roles: RoleName[]; feeCents?: number }[] = [
   { email: 'admin@demo.invalid', name: 'Демо Админ', roles: ['admin'] },
   { email: 'engineer@demo.invalid', name: 'Демо Инженер Първи', roles: ['engineer'], feeCents: 7777 },
-  { email: 'engineer2@demo.invalid', name: 'Демо Инженер Втори', roles: ['engineer', 'reviewer'], feeCents: 8888 },
-  { email: 'reviewer@demo.invalid', name: 'Демо Проверяващ', roles: ['reviewer'] },
+  { email: 'engineer2@demo.invalid', name: 'Демо Инженер Втори', roles: ['engineer'], feeCents: 8888 },
+  { email: 'reviewer@demo.invalid', name: 'Демо Втори Админ', roles: ['admin'] },
 ]
 export async function seedDemoUsers(db: PrismaClient) {
   const passwordHash = await hashPassword(DEMO_PASSWORD)

@@ -19,7 +19,7 @@ Spec: `docs/PROMPT.md`. Owner's answers and defaults: `DECISIONS.md` (they win o
 - `worker` queue consumer; `prisma` schema, migrations, seed
 
 ## Rules that must not be broken
-- Only an approved report reaches a client. The reviewer is never the inspecting engineer: checked in `domain/workflow.ts` and by a DB constraint.
+- Only an approved report reaches a client. Only an admin reviews, returns and approves, also an inspection of their own (D52): checked in `domain/workflow.ts` and by a DB trigger.
 - Internal money (`feeCents`, `engineerFeeCents`, `partnerDiscountCents`, `discountCents`) and internal notes are admin only. Always use explicit Prisma `select`; never pass whole rows to client components, e-mails or reports.
 - A broker, agency or consultant gets a report only through a link the client shares.
 - Nothing is invented in a report. Unchecked is printed as unchecked, never as fine.

@@ -20,7 +20,7 @@ export type NotifyEvent =
   | { type: 'appointment.cancelled'; appointmentId: string }
   | { type: 'appointment.reminder'; appointmentId: string }
   /** Call after transition() in the same transaction, so a second submit or return is a new message. */
-  | { type: 'inspection.submitted'; inspectionId: string } // reviewers, never the engineer
+  | { type: 'inspection.submitted'; inspectionId: string } // the other admins
   | { type: 'inspection.returned'; inspectionId: string } // engineer
   /** The link token is minted inside the delivery job, so it is never stored. */
   | { type: 'report.ready'; reportVersionId: string } // client only
@@ -114,11 +114,10 @@ async function compose(tx: Tx, event: NotifyEvent): Promise<Outgoing[]> {
       const mail = (u: { id: string; name: string; email: string }, template: string, path: string): Outgoing =>
         ({ requestId: i.request.id, template, channel: 'email', recipient: u.email, values: { ...values, '{име}': u.name, '{линк}': staffLink(path) }, dedupeKey: `${key}:${u.id}` })
       if (toStatus === 'returned') return i.engineer.active ? [mail(i.engineer, 'engineer.inspection_returned', '/engineer')] : []
-      const staff = (role: 'reviewer' | 'admin', id?: string) => tx.user.findMany({ where: { AND: [{ id: { not: i.engineerId } }, id ? { id } : {}], active: true, roles: { some: { role } } }, select: { id: true, name: true, email: true } })
-      // A second submit goes back to whoever returned it; without reviewers the admins hear about it.
-      let people = i.reviewerId ? await staff('reviewer', i.reviewerId) : []
-      if (!people.length) people = await staff('reviewer')
-      if (!people.length) people = await staff('admin')
+      const admins = (id?: string) => tx.user.findMany({ where: { AND: [{ id: { not: i.engineerId } }, id ? { id } : {}], active: true, roles: { some: { role: 'admin' } } }, select: { id: true, name: true, email: true } })
+      // A second submit goes back to whoever returned it. An admin needs no mail about an inspection of their own.
+      let people = i.reviewerId ? await admins(i.reviewerId) : []
+      if (!people.length && i.reviewerId !== i.engineerId) people = await admins()
       return people.map((u) => mail(u, 'reviewer.inspection_submitted', '/review'))
     }
     case 'report.ready': {

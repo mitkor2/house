@@ -32,7 +32,7 @@ export default async function Page({ params }: PageProps<'/engineer/inspections/
           <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl sm:text-3xl">Констатации</h1><StatusBadge status={view.status} /></div>
           <p>{view.number}, {place}</p>
         </header>
-        {view.status === 'returned' && view.returnNote && <Notice tone="warn"><b>Върнат от проверяващия:</b> {view.returnNote}</Notice>}
+        {view.status === 'returned' && view.returnNote && <Notice tone="warn"><b>Върнат от админ:</b> {view.returnNote}</Notice>}
         {editable && !ready ? (
           <Card className="space-y-4"><p>Първо потвърдете настройката на огледа: вид имот, строителство и помещения.</p><ButtonLink href={`/engineer/inspections/${id}`}>Към настройката</ButtonLink></Card>
         ) : (

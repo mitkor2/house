@@ -151,7 +151,7 @@ function SubmitPanel({ id, missing, noPhoto }: { id: string; missing: MissingIte
       <Button className="w-full sm:w-auto" disabled={pending || !sync.clear || !accepted || noPhoto.length > 0} onClick={() => run(() => submit(id, keys))}>
         {pending ? 'Предаваме…' : 'Предай за проверка'}
       </Button>
-      <p className="text-sm">След предаване огледът се заключва. Ако нещо липсва, проверяващият Ви го връща с бележка.</p>
+      <p className="text-sm">След предаване огледът се заключва. Ако нещо липсва, админът Ви го връща с бележка.</p>
     </Card>
   )
 }

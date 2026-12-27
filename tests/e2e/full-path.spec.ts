@@ -17,9 +17,8 @@ import { withDb } from './seed-inspection'
 const run = randomUUID().slice(0, 8)
 const staff = {
   admin: { email: `a-${run}@demo.invalid`, name: `Админ ${run}`, from: 'admin@demo.invalid', roles: ['admin'] },
-  // Also a reviewer, so that only the rule about own inspections stands in the way.
-  engineer: { email: `e-${run}@demo.invalid`, name: `Инженер ${run}`, from: 'engineer@demo.invalid', roles: ['engineer', 'reviewer'] },
-  reviewer: { email: `r-${run}@demo.invalid`, name: `Проверяващ ${run}`, from: 'reviewer@demo.invalid', roles: ['reviewer'] },
+  engineer: { email: `e-${run}@demo.invalid`, name: `Инженер ${run}`, from: 'engineer@demo.invalid', roles: ['engineer'] },
+  reviewer: { email: `r-${run}@demo.invalid`, name: `Втори админ ${run}`, from: 'engineer@demo.invalid', roles: ['admin'] },
 }
 test.use({ actionTimeout: 20_000 })
 const FEE = '7777'
@@ -42,9 +41,11 @@ test.beforeAll(() => withDb(async (c) => {
 // Kept because the inspection points at them, but out of the way of the other specs.
 test.afterAll(() => withDb((c) => c.query('UPDATE users SET active = false WHERE email = ANY($1)', [Object.values(staff).map((s) => s.email)])))
 
+/** An admin enrols once; the later tests of this file need the same secret. */
+const secrets: Partial<Record<keyof typeof staff, string>> = {}
 const signedIn = async (browser: Browser, who: keyof typeof staff, viewport = { width: 1280, height: 900 }) => {
   const page = await (await browser.newContext({ viewport })).newPage()
-  await signIn(page, staff[who].email)
+  secrets[who] = await signIn(page, staff[who].email, secrets[who])
   return page
 }
 
@@ -271,12 +272,14 @@ test('from the public form to the downloaded PDF, and a correction', async ({ br
   await handIn.click()
   await expect(site.getByText('Огледът е предаден. Тук само виждате констатациите.')).toBeVisible()
 
-  // --- The engineer cannot approve the own inspection, by screen or by a replayed server call
-  expect((await site.goto(`/review/${inspectionId}`))?.status()).toBe(404)
-  await site.goto('/review')
-  await expect(site.getByText(mine.number)).toHaveCount(0)
+  // --- The engineer cannot approve, by screen or by a replayed server call
+  await expect(site.getByRole('link', { name: 'За проверка' })).toHaveCount(0)
+  for (const url of ['/review', `/review/${inspectionId}`]) {
+    await site.goto(url)
+    await site.waitForURL('**/engineer')
+  }
 
-  // --- The reviewer
+  // --- The admin who reviews
   const reviewer = await signedIn(browser, 'reviewer')
   await reviewer.goto('/review')
   await reviewer.locator(`a[href="/review/${inspectionId}"]`).first().click()
@@ -292,7 +295,7 @@ test('from the public form to the downloaded PDF, and a correction', async ({ br
     if (route.request().method() !== 'POST') return route.continue()
     const { cookie: _c, ...headers } = await route.request().allHeaders()
     const r = await site.request.post(route.request().url(), { headers: Object.fromEntries(Object.entries(headers).filter(([k]) => !k.startsWith(':') && k !== 'content-length')), data: route.request().postDataBuffer()! })
-    expect(await r.text()).toContain('"ok":false,"error":"Не може да проверявате или одобрявате собствен оглед."')
+    expect(await r.text()).toContain('"ok":false,"error":"Нямате права за това действие."')
     expect(await withDb(async (c) => (await c.query('SELECT r.status FROM requests r WHERE number = $1', [mine.number])).rows[0].status)).toBe('in_review')
     refused = true
     await route.continue()

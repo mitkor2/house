@@ -4,7 +4,6 @@ use HC\{AppError, V};
 use function HC\{db, from_std, not_found, req};
 use function HC\domain\sync\{findQuestion, lockedMessage};
 use const HC\domain\sync\{ACCEPTS_SETUP, EDITABLE};
-use const HC\domain\workflow\REVIEWABLE;
 
 function isUuid(mixed $id): bool { return V::safe(V::uuid(), $id)[0]; }
 
@@ -27,10 +26,10 @@ function assertEditable(string $status, bool $isSetup = false): void {
   if (!in_array($status, ACCEPTS_SETUP, true)) throw new AppError(409, lockedMessage($status), 'locked');
   if (!$isSetup && !in_array($status, EDITABLE, true)) throw later('Първо се изпраща потвърдената настройка на огледа.');
 }
-/** Photos, drafts and versions: the assigned engineer, admins, and reviewers once the inspection was handed in. */
+/** Photos, drafts and versions: the assigned engineer and admins. */
 function requireViewer(string $inspectionId, array $user): void {
   $i = isUuid($inspectionId) ? db()->raw('SELECT i.engineer_id, r.status FROM inspections i JOIN requests r ON r.id = i.request_id WHERE i.id = ?', [strtolower($inspectionId)])[0] ?? null : null;
-  if (!$i || !($i['engineer_id'] === $user['id'] || in_array('admin', $user['roles'], true) || (in_array('reviewer', $user['roles'], true) && in_array($i['status'], REVIEWABLE, true)))) throw not_found();
+  if (!$i || !($i['engineer_id'] === $user['id'] || in_array('admin', $user['roles'], true))) throw not_found();
 }
 function too_large(): AppError { return new AppError(413, 'Файлът или заявката са твърде големи.', 'too_large'); }
 function unreadable(): AppError { return new AppError(400, 'Заявката не може да се прочете.', 'invalid'); }

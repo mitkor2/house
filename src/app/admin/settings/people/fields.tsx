@@ -10,8 +10,7 @@ export function PersonFields({ value }: { value?: { name: string; email: string;
         <TextField name="phone" label="Телефон" optional type="tel" defaultValue={value?.phone} autoComplete="off" />
         <TextField name="fee" label="Възнаграждение за оглед, €" optional inputMode="decimal" defaultValue={value?.fee} hint="Вижда се само от админ." />
       </div>
-      <ChoiceField name="roles" legend="Роля" options={[['reviewer', 'Проверяващ', 'Прави огледи и проверява докладите на колегите.'], ['admin', 'Админ', 'Същото, плюс заявки, график, клиенти и настройки.']]} value={value?.roles.includes('admin') ? 'admin' : 'reviewer'} />
-      <p className="text-sm">Никой не проверява и не одобрява собствения си оглед.</p>
+      <ChoiceField name="roles" legend="Роля" options={[['engineer', 'Проверяващ', 'Прави огледи и ги предава. Не одобрява доклади.'], ['admin', 'Админ', 'Прави огледи. Само админ преглежда, връща и одобрява докладите и управлява всичко останало.']]} value={value?.roles.includes('admin') ? 'admin' : 'engineer'} />
     </>
   )
 }

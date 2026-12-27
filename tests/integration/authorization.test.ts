@@ -38,7 +38,7 @@ const ACTIONS: Record<string, Rule> = {
   'app/login/actions.ts': { open: ['login', 'verifyCode', 'logout'] },
   'app/password/actions.ts': { open: ['changePassword'] },
   'app/r/[token]/actions.ts': { open: ['createShareAction', 'revokeShareAction'] },
-  'app/review/[inspectionId]/actions.ts': 'reviewer',
+  'app/review/[inspectionId]/actions.ts': 'admin',
   'server/scheduling/actions.ts': 'admin',
 }
 const ROUTES: Record<string, Rule> = {
@@ -60,7 +60,7 @@ const PUBLIC_PAGES = [
 ]
 const PAGE_ROLE: [RegExp, string][] = [
   [/^app\/admin\/reports\/\[inspectionId\]\/preview\//, "requirePage()"], [/^app\/home\//, 'requirePage()'],
-  [/^app\/admin\//, "requirePage('admin')"], [/^app\/engineer\//, "requirePage('engineer')"], [/^app\/review\//, "requirePage('reviewer')"],
+  [/^app\/admin\//, "requirePage('admin')"], [/^app\/engineer\//, "requirePage('engineer')"], [/^app\/review\//, "requirePage('admin')"],
 ]
 
 const signIn = async (o: { roles: RoleName[]; mfa?: boolean; totp?: boolean; temporary?: boolean; active?: boolean; expired?: boolean }) => {

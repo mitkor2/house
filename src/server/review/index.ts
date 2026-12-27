@@ -20,10 +20,9 @@ const summarySchema = z.object({
   summary: clientText(1200, 'Напишете обобщение.').refine((s) => countSentences(s) <= SUMMARY_MAX_SENTENCES, 'Обобщението е до три изречения.'),
 })
 
-/** Never lists the user's own inspections. */
-export async function reviewQueue(user: StaffUser, statuses: Status[], take = 100) {
+export async function reviewQueue(statuses: Status[], take = 100) {
   return db.inspection.findMany({
-    where: { engineerId: { not: user.id }, request: { status: { in: statuses } } },
+    where: { request: { status: { in: statuses } } },
     orderBy: [{ submittedAt: statuses.includes('submitted') ? 'asc' : 'desc' }],
     take,
     select: {
@@ -33,11 +32,11 @@ export async function reviewQueue(user: StaffUser, statuses: Status[], take = 10
     },
   })
 }
-/** 404 for the user's own inspection and for one that has not been submitted yet. */
+/** Admins only. 404 for one that has not been submitted yet. */
 export async function assertCanOpenReview(user: StaffUser, inspectionId: string) {
-  if (!user.roles.includes('reviewer') && !user.roles.includes('admin')) throw forbidden()
-  const i = await db.inspection.findUnique({ where: { id: inspectionId }, select: { engineerId: true, request: { select: { status: true } } } })
-  if (!i || i.engineerId === user.id || !REVIEWABLE.includes(i.request.status)) throw notFound()
+  if (!user.roles.includes('admin')) throw forbidden()
+  const i = await db.inspection.findUnique({ where: { id: inspectionId }, select: { request: { select: { status: true } } } })
+  if (!i || !REVIEWABLE.includes(i.request.status)) throw notFound()
 }
 
 /** Starts the review of a submitted inspection, or takes over one that somebody else started. */

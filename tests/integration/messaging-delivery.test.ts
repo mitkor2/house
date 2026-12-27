@@ -178,9 +178,10 @@ describe('report.ready', () => {
 })
 
 describe('staff messages', () => {
-  it('submitted goes to reviewers but never to the engineer, again after a second submit', async () => {
-    const both = await createUser('engineer', 'reviewer', 'admin')
-    const reviewer = await createUser('reviewer')
+  it('submitted goes to the admins but never to the engineer, again after a second submit', async () => {
+    const both = await createUser('engineer', 'admin')
+    const reviewer = await createUser('admin')
+    const inspector = await createUser('engineer')
     const r = await requestReady({ status: 'submitted' })
     const i = await inspectionFor(r.id, both.id)
     for (let n = 0; n < 2; n++) {
@@ -189,6 +190,7 @@ describe('staff messages', () => {
       await send({ type: 'inspection.submitted', inspectionId: i.id })
       expect(m.mails.map((x) => x.to)).toContain(reviewer.email)
       expect(m.mails.map((x) => x.to)).not.toContain(both.email)
+      expect(m.mails.map((x) => x.to)).not.toContain(inspector.email)
     }
     await db.requestEvent.create({ data: { requestId: r.id, toStatus: 'returned', note: 'Липсва снимка' } })
     m.mails.length = 0

@@ -28,10 +28,10 @@ import { browser, call } from './bridge'
 /** Twin of tests/integration/report-flow.test.ts: approving, correcting and sending go through the real PHP functions, and messages are read from message_log. */
 afterAll(() => db.$disconnect())
 type Seed = Awaited<ReturnType<typeof seedReportInspection>>
-const actor = (s: Seed) => ({ id: s.reviewer.id, roles: ['reviewer' as const] })
+const actor = (s: Seed) => ({ id: s.reviewer.id, roles: ['admin' as const] })
 const newest = async (s: Seed) => { const v = await db.reportVersion.findFirstOrThrow({ where: { report: { inspectionId: s.inspectionId } }, orderBy: { version: 'desc' } }); return { reportVersionId: v.id, version: v.version } }
 const approve = async (s: Seed) => { await approveInspection(actor(s), s.inspectionId); return newest(s) }
-const make = (s: Seed, reason: string | null = null, approvedById = s.reviewer.id) => createReportVersion(db, { inspectionId: s.inspectionId, approvedById, reason })
+const make = (s: Seed, reason: string | null = null) => createReportVersion(db, { inspectionId: s.inspectionId, approvedById: s.reviewer.id, reason })
 const reopen = async (s: Seed, reason = 'поправка', summary = 'Поправено обобщение.') => { await reopenForCorrection(actor(s), s.inspectionId, reason); await saveSummary(actor(s), s.inspectionId, summary, true) }
 /** Versions whose message to the client was written, oldest first. */
 const events = async (s: Seed) => (await db.messageLog.findMany({ where: { requestId: s.request.id, template: 'client.report_ready' }, orderBy: { createdAt: 'asc' } })).map((m) => m.dedupeKey?.split(':')[1] ?? null)
@@ -68,9 +68,8 @@ describe('report versions', () => {
     await expect(make(s)).rejects.toMatchObject({ code: 'forbidden_word' })
     expect(await status(s)).toBe('in_review')
   })
-  it('refuses the inspecting engineer, a missing summary, a missing recommendation and a report not under review', async () => {
+  it('refuses a missing summary, a missing recommendation and a report not under review', async () => {
     const s = await seedReportInspection()
-    await expect(make(s, null, s.engineer.id)).rejects.toMatchObject({ code: 'own_inspection' })
     await db.inspection.update({ where: { id: s.inspectionId }, data: { summaryConfirmedAt: null } })
     await expect(make(s)).rejects.toMatchObject({ code: 'summary_required' })
     await db.inspection.update({ where: { id: s.inspectionId }, data: { summaryConfirmedAt: new Date() } })
@@ -291,7 +290,8 @@ describe('what a page sends to the browser', () => {
     const statuses = async () => [(await open(urls[0]!)).status, (await open(urls[1]!)).status]
     await db.role.create({ data: { userId: s.engineer.id, role: 'reviewer' } })
     await signIn(s.engineer.id)
-    expect(await statuses()).toEqual([200, 404])
+    expect((await statuses())[0]).toBe(200)
+    expect((await open(urls[1]!)).status).not.toBe(200)
     await signIn(s.reviewer.id)
     expect(await statuses()).toEqual([200, 200])
     for (const u of urls) expect((await open(u)).html).not.toMatch(/7777|reportKey|test\/[\w-]+-ORIGINAL|Клиент Измислен/)

@@ -158,7 +158,7 @@ export function ReportView({ report: s, photoUrl, actions }: { report: ReportSna
         {s.texts.scope && <p className="whitespace-pre-line">{s.texts.scope}</p>}
         <p className="font-semibold text-navy">{s.texts.disclaimer}</p>
       </Section>
-      <Section id="podpis" title="Изготвили доклада"><Rows rows={[['Извършил огледа', `${orToFill(s.engineerName)}, инженер`], ['Проверил доклада', orToFill(s.reviewerName)], ...companyRows(s)]} /></Section>
+      <Section id="podpis" title="Изготвили доклада"><Rows rows={[['Извършил огледа', `${orToFill(s.engineerName)}, инженер`], ['Одобрил доклада', orToFill(s.reviewerName)], ...companyRows(s)]} /></Section>
     </div>
   )
 }

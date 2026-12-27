@@ -19,7 +19,7 @@ const patterns = readdirSync('php/src/pages').flatMap((f) => {
 })
 const staff = patterns.filter((p) => /^\/(admin|engineer|review|home)(\/|$)/.test(p))
 /** The preview is open to every signed-in person; the record itself is then checked. */
-const roleOf = (p: string) => (/^\/home|\/preview$/.test(p) ? null : p.startsWith('/engineer') ? 'engineer' : p.startsWith('/review') ? 'reviewer' : 'admin')
+const roleOf = (p: string) => (/^\/home|\/preview$/.test(p) ? null : p.startsWith('/engineer') ? 'engineer' : 'admin')
 const real = (p: string) => p.replace(/\[\w+\]/g, () => randomUUID())
 async function signIn(roles: Parameters<typeof createUser>, more: { mfa?: boolean; temporary?: boolean; totp?: boolean } = {}) {
   const u = await createUser(...roles)

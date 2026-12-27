@@ -14,7 +14,7 @@ $text = fn(mixed $x): string => V::parse(V::str(), $x);
 /** Every action in admin/reports is admin only. */
 $admin = fn(callable $fn) => action(function () use ($fn) { $fn(requireUser('admin')); refresh(); });
 /** State, assignment and „not the engineer“ are checked inside each call, under the inspection lock. */
-$review = fn(callable $fn) => action(function () use ($fn) { $fn(requireUser('reviewer')); });
+$review = fn(callable $fn) => action(function () use ($fn) { $fn(requireUser('admin')); });
 
 return [
   'admin/reports/actions.sendAction' => fn(mixed $inspectionId, mixed $email) => $admin(function ($u) use ($known, $inspectionId, $email) {

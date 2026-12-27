@@ -84,7 +84,7 @@ async function report(status: RequestStatus, many = false): Promise<Report> {
   } })
   return s
 }
-const actor = { id: reviewer!.id, roles: ['reviewer' as const] }
+const actor = { id: reviewer!.id, roles: ['admin' as const] }
 const approve = (s: Report, reason: string | null = null) => db.$transaction(async (tx) => {
   await transition(tx, { requestId: s.request.id, to: 'approved', actor })
   return createReportVersion(tx, { inspectionId: s.inspectionId, approvedById: actor.id, reason })

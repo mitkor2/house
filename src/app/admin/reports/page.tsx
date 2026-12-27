@@ -26,7 +26,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
             <Link href={`/admin/reports/${r.inspectionId}`} className={cx('block rounded-card border bg-white p-4 shadow-card transition-shadow duration-150 hover:shadow-lift xl:grid xl:grid-cols-[13rem_1fr_15rem_15rem] xl:items-center xl:gap-4', r.overdue ? 'border-sev-red' : 'border-line')}>
               <span className="block text-lg font-bold text-navy">{r.number}{r.version && r.version > 1 ? ` v${r.version}` : ''}</span>
               <span className="block min-w-0 break-words">{r.place}</span>
-              <span className="block text-sm">Инженер: {r.engineer}{r.reviewer && <><br />Проверяващ: {r.reviewer}</>}</span>
+              <span className="block text-sm">Инженер: {r.engineer}{r.reviewer && <><br />Преглежда: {r.reviewer}</>}</span>
               <span className="mt-2 flex flex-wrap items-center gap-2 text-sm xl:mt-0">
                 <StatusBadge status={r.status} />
                 {r.overdue && <Badge tone="red">Просрочен</Badge>}

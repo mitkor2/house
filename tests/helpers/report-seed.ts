@@ -22,10 +22,10 @@ export async function seedReportInspection(o: { status?: RequestStatus; email?: 
     p.storageKey = `test/${p.id}-report.jpg`
     await storage().put(p.storageKey, await placeholder(originals[i]!), 'image/jpeg')
   }))
-  const person = (name: string, role: 'engineer' | 'reviewer') =>
+  const person = (name: string, role: 'engineer' | 'admin') =>
     db.user.create({ data: { email: `${randomUUID()}@test.invalid`, name, phone: CANARY.phone, passwordHash: 'x', feeCents: CANARY.feeCents, roles: { create: [{ role }] } } })
   const engineer = o.engineerId ? await db.user.findUniqueOrThrow({ where: { id: o.engineerId } }) : await person('Иво Примеров', 'engineer')
-  const reviewer = await person('Рая Образцова', 'reviewer')
+  const reviewer = await person('Рая Образцова', 'admin')
   const id = randomUUID()
   n += 1
   const pack = await db.package.findUniqueOrThrow({ where: { level: ex.input.packageLevel } })

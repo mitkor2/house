@@ -29,9 +29,8 @@ export async function createReportVersion(tx: Tx, a: { inspectionId: string; app
   if (!locked.length) throw notFound()
   const i = await tx.inspection.findUniqueOrThrow({
     where: { id: a.inspectionId },
-    select: { engineerId: true, startedAt: true, submittedAt: true, summary: true, summaryConfirmedAt: true, request: { select: { number: true, status: true } } },
+    select: { startedAt: true, submittedAt: true, summary: true, summaryConfirmedAt: true, request: { select: { number: true, status: true } } },
   })
-  if (i.engineerId === a.approvedById) throw new AppError(403, 'Не може да проверявате или одобрявате собствен оглед.', 'own_inspection')
   if (i.request.status !== 'in_review' && i.request.status !== 'approved') throw new AppError(409, 'Докладът не е на проверка.', 'not_allowed')
   if (!i.summary?.trim() || !i.summaryConfirmedAt) throw new AppError(422, 'Напишете или потвърдете обобщението.', 'summary_required')
 

@@ -50,17 +50,18 @@ describe('pricing', () => {
 })
 describe('workflow', () => {
   const by = (id: string, ...roles: Role[]) => ({ actor: { id, roles }, engineerId: 'e', hasActiveAppointment: true })
-  it('never lets the engineer review or approve their own inspection, whatever their roles', () => {
-    for (const roles of [['engineer', 'reviewer'], ['admin', 'engineer', 'reviewer']] as Role[][]) {
-      expect(checkTransition('submitted', 'in_review', by('e', ...roles))).toBe('own_inspection')
-      expect(checkTransition('in_review', 'approved', by('e', ...roles))).toBe('own_inspection')
+  it('lets only an admin review and approve, also an inspection of their own', () => {
+    for (const id of ['e', 'a']) {
+      expect(checkTransition('submitted', 'in_review', by(id, 'admin', 'engineer'))).toBeNull()
+      expect(checkTransition('in_review', 'approved', by(id, 'admin', 'engineer'))).toBeNull()
+      for (const [from, to] of [['submitted', 'in_review'], ['in_review', 'approved'], ['in_review', 'returned'], ['sent', 'in_review']] as const)
+        expect(checkTransition(from, to, { ...by(id, 'engineer', 'reviewer'), note: 'x' })).toBe('forbidden')
     }
-    expect(checkTransition('in_review', 'approved', by('r', 'reviewer'))).toBeNull()
-    expect(checkTransition('in_review', 'approved', by('x', 'engineer'))).toBe('forbidden')
+    expect(checkTransition('in_review', 'approved', { ...by('a'), actor: null })).toBe('forbidden')
   })
   it('needs a confirmed hour, a note and an allowed edge', () => {
     expect(checkTransition('calling', 'scheduled', { ...by('a', 'admin'), hasActiveAppointment: false })).toBe('appointment_required')
-    expect(checkTransition('in_review', 'returned', by('r', 'reviewer'))).toBe('note_required')
+    expect(checkTransition('in_review', 'returned', by('r', 'admin'))).toBe('note_required')
     expect(checkTransition('submitted', 'sent', by('a', 'admin'))).toBe('not_allowed')
     expect(checkTransition('approved', 'cancelled', { ...by('a', 'admin'), note: 'x' })).toBe('not_allowed')
     expect(checkTransition('in_review', 'cancelled', { ...by('a', 'admin'), note: 'x' })).toBeNull()

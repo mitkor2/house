@@ -121,7 +121,7 @@ ${unchecked.length > 0 && grid(['Помещение', 'Непроверено', 
 ${s.outOfScope.length > 0 && html`<ul style="margin-top:3mm">${s.outOfScope.map((t) => html`<li>${t}</li>`)}</ul>`}`}
 <div class="keep"><h2>Какво означават нивата</h2><table>${(['red', 'yellow', 'green'] as const).map((k) => html`<tr><td style="width:26mm">${word(k)}</td><td>${SEVERITY_MEANING[k]}${k === 'green' && ` ${GREEN_MEANING}`}</td></tr>`)}</table></div>
 <div class="keep"><h2>Обхват на доклада</h2>${s.texts.scope && html`<p class="pre">${s.texts.scope}</p>`}<p><strong>${s.texts.disclaimer}</strong></p></div>
-<div class="keep"><h2>Подпис</h2><div class="sign"><div><div class="line"></div><strong>${orToFill(s.engineerName)}</strong><br>Извършил огледа, инженер</div><div><div class="line"></div><strong>${orToFill(s.reviewerName)}</strong><br>Проверил доклада</div></div>
+<div class="keep"><h2>Подпис</h2><div class="sign"><div><div class="line"></div><strong>${orToFill(s.engineerName)}</strong><br>Извършил огледа, инженер</div><div><div class="line"></div><strong>${orToFill(s.reviewerName)}</strong><br>Одобрил доклада</div></div>
 <h3>Данни на фирмата</h3>${kv(companyRows(s), 'small')}</div>`
 
   const footer = `font-family:Manrope;font-size:8pt;color:#3B4A5A;vertical-align:top;padding-top:4mm;white-space:nowrap`

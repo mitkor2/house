@@ -95,7 +95,7 @@ export async function reportDocx(s: ReportSnapshot, photos: PhotoMap): Promise<B
       ...s.outOfScope.map((t) => new Paragraph({ children: lines(t), bullet: { level: 0 } }))] : []),
     heading('Какво означават нивата'), table(severities.map((k) => [{ severity: k }, `${SEVERITY_MEANING[k]}${k === 'green' ? ` ${GREEN_MEANING}` : ''}`]), [16, 84]),
     heading('Обхват на доклада'), ...(s.texts.scope ? [para(s.texts.scope)] : []), para(s.texts.disclaimer, { bold: true }),
-    heading('Подпис'), para(`Извършил огледа: ${orToFill(s.engineerName)}, инженер        Подпис: ______________________`), para(`Проверил доклада: ${orToFill(s.reviewerName)}        Подпис: ______________________`),
+    heading('Подпис'), para(`Извършил огледа: ${orToFill(s.engineerName)}, инженер        Подпис: ______________________`), para(`Одобрил доклада: ${orToFill(s.reviewerName)}        Подпис: ______________________`),
     heading('Данни на фирмата', 2), table(companyRows(s), [27, 73]),
   ]
   const doc = new Document({

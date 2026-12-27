@@ -77,7 +77,7 @@ describe('confirmAppointment', () => {
   })
   it('moves: history, sequence, reminder reset, new engineer everywhere', async () => {
     const admin = await sessionFor('admin')
-    const [e1, e2] = [await createUser('engineer'), await createUser('engineer', 'reviewer')]
+    const [e1, e2] = [await createUser('engineer'), await createUser('engineer', 'admin')]
     const r = await requestReady()
     const first = await confirmAppointment({ requestId: r.id, engineerId: e1.id, startsAt: hour('10:00'), actor: admin })
     await db.appointment.update({ where: { id: first.appointmentId }, data: { reminderSentAt: new Date() } })

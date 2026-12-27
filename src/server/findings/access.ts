@@ -1,6 +1,6 @@
 import 'server-only'
 import type { Status } from '@/domain/workflow'
-import { ENGINEER_EDITS, TRANSITION_ERROR_LABEL } from '@/domain/workflow'
+import { ENGINEER_EDITS } from '@/domain/workflow'
 import type { SessionUser } from '../auth/session'
 import { db, type Tx } from '../db'
 import { AppError, forbidden, notFound } from '../errors'
@@ -32,13 +32,11 @@ export async function ownInspection(user: StaffUser, inspectionId: string, tx: T
   return i
 }
 
-const canReview = (u: StaffUser) => u.roles.includes('reviewer') || u.roles.includes('admin')
-/** Locked, in one of `statuses`, and never the user's own inspection. `assigned` also requires that this person is the one reviewing. */
+/** Locked, in one of `statuses`. Admins only. `assigned` also requires that this person is the one reviewing. */
 export async function reviewerEdits(tx: Tx, user: StaffUser, inspectionId: string, statuses: Status[] = ['in_review'], assigned = true) {
-  if (!canReview(user)) throw forbidden()
+  if (!user.roles.includes('admin')) throw forbidden()
   await lockInspection(tx, inspectionId)
   const i = await find(tx, inspectionId)
-  if (i.engineerId === user.id) throw new AppError(403, TRANSITION_ERROR_LABEL.own_inspection, 'own_inspection')
   if (!statuses.includes(i.request.status)) throw wrongState()
   if (assigned && i.reviewerId !== user.id) throw new AppError(409, 'Проверката е поета от друг човек. Поемете я, за да продължите.', 'not_assigned')
   return i

@@ -125,7 +125,7 @@ function body(array $s, array $photos, Media $m): string {
   }
   $o .= heading('Какво означават нивата') . table(array_map(fn($k) => [['severity' => $k], SEVERITY_MEANING[$k] . ($k === 'green' ? ' ' . GREEN_MEANING : '')], ['red', 'yellow', 'green']), [16, 84]);
   $o .= heading('Обхват на доклада') . ($s['texts']['scope'] ? para($s['texts']['scope']) : '') . para($s['texts']['disclaimer'], ['bold' => true]);
-  $o .= heading('Подпис') . para('Извършил огледа: ' . orToFill($s['engineerName']) . ', инженер        Подпис: ______________________') . para('Проверил доклада: ' . orToFill($s['reviewerName']) . '        Подпис: ______________________');
+  $o .= heading('Подпис') . para('Извършил огледа: ' . orToFill($s['engineerName']) . ', инженер        Подпис: ______________________') . para('Одобрил доклада: ' . orToFill($s['reviewerName']) . '        Подпис: ______________________');
   return $o . heading('Данни на фирмата', 2) . table(companyRows($s), [27, 73]) . p('');
 }
 

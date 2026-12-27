@@ -133,10 +133,9 @@ describe('photo upload', () => {
 
     const [reviewer, admin] = [asSession(await createUser('reviewer'), 'reviewer'), asSession(await createUser('admin'), 'admin')]
     expect(await open(m.id, admin)).toBeInstanceOf(Buffer)
-    // A reviewer has nothing to do here before the inspection is handed in.
     expect(await open(m.id, reviewer)).toBe(404)
     await db.request.update({ where: { id: i.request.id }, data: { status: 'submitted' } })
-    expect(await open(m.id, reviewer)).toBeInstanceOf(Buffer)
+    expect(await open(m.id, reviewer)).toBe(404)
     await db.request.update({ where: { id: i.request.id }, data: { status: 'in_progress' } })
     expect(await open(m.id, asSession(await createUser('engineer'), 'engineer'))).toBe(404)
 

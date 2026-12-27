@@ -28,7 +28,7 @@ export async function transition(
     hasActiveAppointment: request.appointments.length > 0,
     hasApprovedVersion: !!request.inspection?.report?._count.versions,
   })
-  if (error) throw new AppError(error === 'forbidden' || error === 'own_inspection' ? 403 : 409, TRANSITION_ERROR_LABEL[error], error)
+  if (error) throw new AppError(error === 'forbidden' ? 403 : 409, TRANSITION_ERROR_LABEL[error], error)
   const updated = await tx.request.update({ where: { id: request.id }, data: { ...args.data, status: args.to } })
   await tx.requestEvent.create({
     data: { requestId: request.id, actorId: args.actor?.id ?? null, fromStatus: request.status, toStatus: args.to, note: args.note?.trim() || null },

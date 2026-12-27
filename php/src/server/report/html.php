@@ -207,7 +207,7 @@ function reportParts(array $s, array $photos): array {
   $out[] = $whole($h2('Обхват на доклада') . ($s['texts']['scope'] !== '' ? '<p>' . e($s['texts']['scope']) . '</p>' : '') . '<p><b>' . e($s['texts']['disclaimer']) . '</b></p>');
   $who = fn(string $name, string $role) => '<td class="who" style="width:47%"><b>' . e(orToFill($name)) . "</b><br>$role</td>";
   $out[] = $whole($h2('Подпис') . '<table class="sign"><tr><td class="line" style="width:47%">&nbsp;</td><td style="width:6%"></td><td class="line" style="width:47%">&nbsp;</td></tr><tr>'
-    . $who($s['engineerName'], 'Извършил огледа, инженер') . '<td></td>' . $who($s['reviewerName'], 'Проверил доклада') . '</tr></table><h3>Данни на фирмата</h3>' . kv(companyRows($s), 'small'));
+    . $who($s['engineerName'], 'Извършил огледа, инженер') . '<td></td>' . $who($s['reviewerName'], 'Одобрил доклада') . '</tr></table><h3>Данни на фирмата</h3>' . kv(companyRows($s), 'small'));
   return $out;
 }
 /** The body as one text; only the tests read it. */

@@ -29,7 +29,7 @@ const status = async (requestId: string) => (await db.request.findUniqueOrThrow(
 const allMissing = async (id: string) => (await missingAnswers(id)).map(missingKey)
 
 /** Red finding with a photo and a yellow one, submitted by its engineer. */
-async function submitted(...engineerRoles: ('reviewer' | 'admin')[]) {
+async function submitted(...engineerRoles: 'admin'[]) {
   const engineer = await user('engineer', ...engineerRoles)
   const i = await createInspection(engineer.id)
   await answer(i.id, 'general', 'rcd', no, 'вътрешна бележка на инженера')
@@ -40,7 +40,7 @@ async function submitted(...engineerRoles: ('reviewer' | 'admin')[]) {
 }
 async function inReview() {
   const s = await submitted()
-  const reviewer = await user('reviewer')
+  const reviewer = await user('admin')
   await startReview(reviewer, s.i.id)
   return { ...s, reviewer }
 }
@@ -105,22 +105,32 @@ describe('submission', () => {
   })
 })
 
-describe('nobody approves their own inspection', () => {
-  it('refuses the engineer on the server, even with reviewer and admin roles', async () => {
-    for (const roles of [['reviewer'], ['admin'], ['reviewer', 'admin']] as ('reviewer' | 'admin')[][]) {
-      const { engineer, i } = await submitted(...roles)
-      await expect(startReview(engineer, i.id)).rejects.toMatchObject({ status: 403, code: 'own_inspection' })
-      const reviewer = await user('reviewer')
-      await startReview(reviewer, i.id)
-      await saveSummary(reviewer, i.id, 'Кратко обобщение.', true)
-      await expect(approveInspection(engineer, i.id)).rejects.toMatchObject({ status: 403, code: 'own_inspection' })
-      await expect(saveSummary(engineer, i.id, 'Мое.', true)).rejects.toMatchObject({ code: 'own_inspection' })
-      await expect(assertCanOpenReview(engineer, i.id)).rejects.toMatchObject({ status: 404 })
-      expect((await reviewQueue(engineer, ['submitted', 'in_review'])).map((q) => q.id)).not.toContain(i.id)
-      expect((await reviewQueue(reviewer, ['submitted', 'in_review'])).map((q) => q.id)).toContain(i.id)
-      expect(await status(i.requestId)).toBe('in_review')
+describe('only an admin approves', () => {
+  it('lets an admin approve an inspection of their own', async () => {
+    const { engineer: chief, i } = await submitted('admin')
+    expect((await reviewQueue(['submitted'])).map((q) => q.id)).toContain(i.id)
+    await assertCanOpenReview(chief, i.id)
+    await startReview(chief, i.id)
+    await saveSummary(chief, i.id, 'Кратко обобщение.', true)
+    await approveInspection(chief, i.id)
+    expect(await status(i.requestId)).toBe('approved')
+  })
+  it('refuses everybody else at every step, also with the old reviewer role', async () => {
+    const { reviewer, engineer, i } = await inReview()
+    await saveSummary(reviewer, i.id, 'Кратко обобщение.', true)
+    const old = await user('engineer')
+    for (const who of [engineer, old, { ...old, roles: ['engineer' as const, 'reviewer' as const] }]) {
+      await expect(assertCanOpenReview(who, i.id)).rejects.toMatchObject({ status: 403 })
+      await expect(startReview(who, i.id)).rejects.toMatchObject({ status: 403 })
+      await expect(saveSummary(who, i.id, 'Мое.', true)).rejects.toMatchObject({ status: 403 })
+      await expect(returnToEngineer(who, i.id, 'Поправете.')).rejects.toMatchObject({ status: 403 })
+      await expect(approveInspection(who, i.id)).rejects.toMatchObject({ status: 403 })
     }
-    expect(calls.versions).toEqual([])
+    expect(await status(i.requestId)).toBe('in_review')
+  })
+  it('the database refuses a reviewer who is not an admin', async () => {
+    const { engineer, i } = await submitted()
+    await expect(db.inspection.update({ where: { id: i.id }, data: { reviewerId: engineer.id } })).rejects.toThrow()
   })
   it('refuses a plain engineer', async () => {
     const { i } = await inReview()
@@ -178,7 +188,7 @@ describe('approval', () => {
   })
   it('only the person who took the review decides; another one can take it over', async () => {
     const { reviewer, i } = await inReview()
-    const second = await user('reviewer')
+    const second = await user('admin')
     await expect(saveSummary(second, i.id, 'Кратко.', true)).rejects.toMatchObject({ code: 'not_assigned' })
     await saveSummary(reviewer, i.id, 'Кратко.', true)
     await startReview(second, i.id)
@@ -207,7 +217,7 @@ describe('return and correction', () => {
     await saveSummary(reviewer, i.id, 'Кратко.', true)
     await approveInspection(reviewer, i.id)
     await expect(reopenForCorrection(reviewer, i.id, '')).rejects.toThrow()
-    await expect(reopenForCorrection({ ...engineer, roles: ['engineer', 'admin'] }, i.id, 'Поправка')).rejects.toMatchObject({ code: 'own_inspection' })
+    await expect(reopenForCorrection(engineer, i.id, 'Поправка')).rejects.toMatchObject({ status: 403 })
     await expect(reopenForCorrection(reviewer, i.id, 'Гарантираме точна площ.')).rejects.toThrow('Не използваме думите')
     await reopenForCorrection(reviewer, i.id, 'Грешна площ.')
     expect(await status(i.requestId)).toBe('in_review')
@@ -224,5 +234,5 @@ it('staff screens carry no client data, price, fee or request note', async () =>
   const text = JSON.stringify(view)
   expect(text).toContain('вътрешна бележка на инженера')
   expect(text).not.toMatch(/ВЪТРЕШНА|7777|Тест Клиент|\+359|[cC]ents|phone/)
-  expect(JSON.stringify(await reviewQueue(await user('reviewer'), ['submitted']))).not.toMatch(/ВЪТРЕШНА|7777|Тест Клиент|\+359|[cC]ents|phone/)
+  expect(JSON.stringify(await reviewQueue(['submitted']))).not.toMatch(/ВЪТРЕШНА|7777|Тест Клиент|\+359|[cC]ents|phone/)
 })

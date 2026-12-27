@@ -21,11 +21,11 @@ return [
     return ['auth/session.requirePage' => $user, 'inspections/access.requireViewer' => null, 'pages/reports.draftPage' => draftPage(strtolower($p['inspectionId']))];
   },
   '/review' => function () {
-    $user = requirePage('reviewer');
-    return ['auth/session.requirePage' => $user, 'pages/review.reviewLists' => reviewLists($user)];
+    $user = requirePage('admin');
+    return ['auth/session.requirePage' => $user, 'pages/review.reviewLists' => reviewLists()];
   },
   '/review/[inspectionId]' => function (array $p) {
-    $user = requirePage('reviewer');
+    $user = requirePage('admin');
     if (!V::safe(V::uuid(), $p['inspectionId'])[0]) throw new PageNotFound;
     try { assertCanOpenReview($user, strtolower($p['inspectionId'])); } catch (AppError $e) { throw $e->status === 404 ? new PageNotFound : $e; }
     return ['auth/session.requirePage' => $user, 'review.assertCanOpenReview' => null, 'pages/review.reviewPage' => reviewPage(strtolower($p['inspectionId']))];

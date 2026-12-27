@@ -5,7 +5,7 @@ import { db, type Tx } from '../db'
 import { AppError, notFound } from '../errors'
 import type { Checklist } from '@/domain/checklist/types'
 import { ACCEPTS_SETUP, EDITABLE, findQuestion, lockedMessage } from '@/domain/sync'
-import { REVIEWABLE, type Status } from '@/domain/workflow'
+import type { Status } from '@/domain/workflow'
 
 const isUuid = (id: string) => z.uuid().safeParse(id).success
 
@@ -34,10 +34,10 @@ export function assertEditable(status: Status, isSetup = false) {
   if (!ACCEPTS_SETUP.includes(status)) throw new AppError(409, lockedMessage(status), 'locked')
   if (!isSetup && !EDITABLE.includes(status)) throw later('Първо се изпраща потвърдената настройка на огледа.')
 }
-/** Photos, drafts and versions: the assigned engineer, admins, and reviewers once the inspection was handed in. */
+/** Photos, drafts and versions: the assigned engineer and admins. */
 export async function requireViewer(inspectionId: string, user: SessionUser): Promise<void> {
   const i = isUuid(inspectionId) ? await db.inspection.findUnique({ where: { id: inspectionId }, select: { engineerId: true, request: { select: { status: true } } } }) : null
-  if (!i || !(i.engineerId === user.id || user.roles.includes('admin') || (user.roles.includes('reviewer') && REVIEWABLE.includes(i.request.status)))) throw notFound()
+  if (!i || !(i.engineerId === user.id || user.roles.includes('admin'))) throw notFound()
 }
 /** Reads a body without ever holding more than `max` bytes. */
 export async function readLimited(req: Request, max: number): Promise<Buffer> {

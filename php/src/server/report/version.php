@@ -24,9 +24,8 @@ function forbiddenText(array $s): ?string {
  */
 function createReportVersion(array $a): array {
   return db()->tx(function () use ($a) {
-    $i = db()->lock('inspections', $a['inspectionId'], ['engineerId', 'requestId', 'startedAt', 'submittedAt', 'summary', 'summaryConfirmedAt']) ?? throw not_found();
+    $i = db()->lock('inspections', $a['inspectionId'], ['requestId', 'startedAt', 'submittedAt', 'summary', 'summaryConfirmedAt']) ?? throw not_found();
     $request = db()->get('requests', $i['requestId'], ['number', 'status']);
-    if ($i['engineerId'] === $a['approvedById']) throw new AppError(403, 'Не може да проверявате или одобрявате собствен оглед.', 'own_inspection');
     if ($request['status'] !== 'in_review' && $request['status'] !== 'approved') throw new AppError(409, 'Докладът не е на проверка.', 'not_allowed');
     if (js_trim($i['summary'] ?? '') === '' || !$i['summaryConfirmedAt']) throw new AppError(422, 'Напишете или потвърдете обобщението.', 'summary_required');
 

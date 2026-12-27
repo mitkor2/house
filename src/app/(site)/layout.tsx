@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic'
 
 export async function generateMetadata(): Promise<Metadata> {
   const title = 'House Check: технически оглед преди покупка на жилище'
-  const description = 'Независим технически оглед на апартамент или къща в София, Софийска област и близките региони. Писмен доклад с препоръки, проверен от втори експерт.'
+  const description = 'Независим технически оглед на апартамент или къща в София, Софийска област и близките региони. Писмен доклад с препоръки, одобрен преди издаване.'
   return {
     metadataBase: new URL(siteLink('/')),
     title: { absolute: title, template: '%s | House Check' },
