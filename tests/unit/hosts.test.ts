@@ -18,6 +18,8 @@ describe('one app on two addresses', () => {
       expect(at('housecheck.bg', p), p).toBeNull()
     }
     expect(at('housecheck.bg', '/')).toBeNull()
+    expect(at('www.housecheck.bg', '/zayavi')).toBe(`${site}/zayavi`)
+    expect(at('www.housecheck.bg', '/admin')).toBe(`${app}/admin`)
   })
   it('never moves anyone with one address, and never to an unknown host', () => {
     expect(otherHost('app.housecheck.bg', '/zayavi', app)).toBeNull()
