@@ -11,7 +11,7 @@ const BEFORE_APPROVAL = ['new', 'calling', 'no_answer', 'scheduled', 'in_progres
 const TO_CALL = ['new', 'calling', 'no_answer'];
 /** The inspection has not started, so package and price may still change. */
 const BEFORE_VISIT = [...TO_CALL, 'scheduled'];
-/** This many unanswered calls send the request to „За решение“. */
+/** This many unanswered calls mark the request: call another time or cancel it. */
 const NO_ANSWER_LIMIT = 3;
 
 /** Reads requests.preferred_slots; unknown shapes give an empty list instead of a crash. */

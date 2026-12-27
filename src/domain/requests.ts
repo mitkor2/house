@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import { DAY_PART_LABEL } from './labels'
-import { toSofia } from './time'
 import { TRANSITIONS, type Status } from './workflow'
 
 export const STATUSES: Status[] = [
@@ -15,12 +14,7 @@ export const BEFORE_VISIT: Status[] = [...TO_CALL, 'scheduled']
 export const CLIENTS_PER_PAGE = 50
 /** What the client sees on the tracking page; the stage is an index here. */
 export const TRACK_STEPS = ['Заявка', 'Обаждане', 'Уговорен час', 'Оглед', 'Проверка на доклада', 'Доклад'] as const
-/** The report is due by the end of the day after the visit, unless a due time is set on it. */
-export function reportDue(row: { inspection: { report: { dueAt: Date | null } | null } | null; appointments: { startsAt: Date }[] }): Date | null {
-  const visit = row.appointments[0]?.startsAt
-  return row.inspection?.report?.dueAt ?? (visit ? toSofia(visit).startOf('day').plus({ days: 2 }).toJSDate() : null)
-}
-/** This many unanswered calls send the request to „За решение“. */
+/** This many unanswered calls mark the request: call another time or cancel it. */
 export const NO_ANSWER_LIMIT = 3
 
 const slots = z.array(z.object({ date: z.iso.date(), part: z.enum(['morning', 'noon', 'afternoon']) }))

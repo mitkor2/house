@@ -40,7 +40,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               <li key={r.id}>
                 <Link href={`/admin/requests/${r.id}`} className="block rounded-card border border-line bg-white shadow-card p-4 hover:bg-warm">
                   <span className="flex flex-wrap items-center gap-3"><strong className="text-navy">{r.number}</strong><StatusBadge status={r.status} /><span>{formatDate(r.createdAt)}</span></span>
-                  <span className="mt-1 block">{[PROPERTY_LABEL[r.property.type], r.property.areaDm2 !== null && formatArea(r.property.areaDm2), r.property.address, r.property.district, r.property.city].filter(Boolean).join(', ')}</span>
+                  <span className="mt-1 block">{[r.property.type && PROPERTY_LABEL[r.property.type], r.property.areaDm2 !== null && formatArea(r.property.areaDm2), r.property.address, r.property.district, r.property.city].filter(Boolean).join(', ')}</span>
                   <span className="block">{[r.package?.name ?? 'Без избран пакет', r.grossCents !== null ? `${formatEuro(r.grossCents)} с ДДС` : 'По запитване', CONTACT_ROLE_LABEL[r.contactRole as keyof typeof CONTACT_ROLE_LABEL]].filter(Boolean).join(', ')}</span>
                   {r.appointments[0] && <span className="block">Оглед: {formatDateTime(r.appointments[0].startsAt)}, {r.appointments[0].engineer.name}</span>}
                 </Link>

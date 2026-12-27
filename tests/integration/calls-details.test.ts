@@ -3,8 +3,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Role } from '@/domain/workflow'
 import { db } from '@/server/db'
 import { loadRequest } from '@/server/requests/detail'
-import { filtersSchema, listRequests } from '@/server/requests/list'
-import { loadToday } from '@/server/requests/today'
+import { filtersSchema } from '@/domain/request-filters'
+import { listRequests, requestCounts } from '@/server/requests/list'
 import { applyPrice, priceState, setManualPrice, updateDetails, updateInternal } from '@/server/requests/update'
 import { seedBase } from '@/server/seed/base'
 import { createRequest, createUser } from '../helpers/factory'
@@ -26,6 +26,17 @@ async function priced(areaDm2 = 15_000) {
 }
 
 describe('price snapshot', () => {
+  it('the first price comes by itself once everything is known', async () => {
+    const { id } = await createRequest()
+    await db.request.update({ where: { id }, data: { property: { update: { data: { type: null, city: '', areaDm2: null } } } } })
+    await updateDetails({ requestId: id, input: { packageId: packages.detailed }, actor: admin })
+    expect(await priceState(id)).toMatchObject({ agreed: null, missing: 'type' })
+    await updateDetails({ requestId: id, input: { type: 'apartment', city: 'Пловдив' }, actor: admin })
+    expect(await priceState(id)).toMatchObject({ agreed: null, missing: 'area' })
+    expect((await load(id)).outOfRegion).toBe(true)
+    await updateDetails({ requestId: id, input: { area: '151', city: 'София' }, actor: admin })
+    expect(await load(id)).toMatchObject({ netCents: 17_000, vatRateBp: 2000, grossCents: 20_400, outOfRegion: false })
+  })
   it('never changes by itself; the admin applies the new price', async () => {
     const id = await priced()
     expect((await priceState(id)).canApply).toBe(false)
@@ -143,16 +154,6 @@ describe('search and filters', () => {
     expect(await find({ q: '%' })).toEqual([])
     expect(await find({ q: '_' })).toEqual([])
   })
-  it('combines filters and ignores malformed ones', async () => {
-    const r = await createRequest()
-    await db.request.update({ where: { id: r.id }, data: { outOfRegion: true, needsDecision: true, status: 'no_answer', createdAt: new Date('2025-03-29T22:30:00Z') } })
-    // 00:30 on 30 March in Sofia
-    expect(await find({ from: '2025-03-30', to: '2025-03-30', region: '1', decision: '1', status: 'no_answer', package: 'none', partner: 'none' })).toEqual([r.id])
-    expect(await find({ to: '2025-03-29' })).toEqual([])
-    expect(filtersSchema.parse({ page: '-3', status: 'x', package: 'y', from: 'z', view: 'q' })).toMatchObject({ page: 1, status: undefined, package: undefined, from: undefined, view: 'table' })
-    const last = await listRequests(filtersSchema.parse({ page: '9999' }))
-    expect(last.page).toBe(last.pages)
-  })
   it('never selects internal money or notes for lists', async () => {
     const id = await priced()
     await updateInternal({ requestId: id, input: { engineerFee: '77,77', internalNote: 'тайна' }, actor: admin })
@@ -162,7 +163,7 @@ describe('search and filters', () => {
   })
 })
 
-describe('today', () => {
+describe('working lists', () => {
   it('puts requests where the work is', async () => {
     const now = new Date('2032-05-12T09:00:00Z')
     const engineer = await createUser('engineer')
@@ -176,23 +177,22 @@ describe('today', () => {
       }
       return id
     }
-    const fresh = await make({})
-    const due = await make({ status: 'calling', callAt: new Date('2032-05-12T08:00:00Z') })
+    const before = await requestCounts()
     const tomorrow = await make({ status: 'calling', callAt: new Date('2032-05-13T08:00:00Z') })
-    const decide = await make({ status: 'no_answer', needsDecision: true })
-    const visitToday = await make({ status: 'scheduled' }, '2032-05-12T06:00:00Z')
-    const yesterday = await make({ status: 'submitted' }, '2032-05-11T06:00:00Z')
-    const late = await make({ status: 'submitted' }, '2032-05-10T06:00:00Z')
-    const t = await loadToday(now)
-    const ids = (x: { rows: { id: string }[] }) => x.rows.map((r) => r.id)
-    expect(ids(t.fresh)).toContain(fresh)
-    expect(ids(t.calls)[0]).toBe(due)
-    expect(ids(t.calls)).not.toContain(tomorrow)
-    expect(ids(t.calls)).not.toContain(decide)
-    expect(ids(t.decisions)).toContain(decide)
-    expect(t.visits.map((v) => v.request.id)).toEqual([visitToday])
-    expect(ids(t.reviews)).toEqual(expect.arrayContaining([yesterday, late]))
-    expect(ids(t.overdue)).toEqual([late])
+    const due = await make({ status: 'calling', callAt: new Date('2032-05-12T08:00:00Z') })
+    const fresh = await make({})
+    const second = await make({ status: 'scheduled' }, '2032-05-14T06:00:00Z')
+    const first = await make({ status: 'scheduled' }, '2032-05-12T06:00:00Z')
+    const sent = await make({ status: 'sent' })
+    const ids = async (tab: string) => (await listRequests(filtersSchema.parse({ tab }), now)).rows.map((r) => r.id)
+    const calls = await ids('call')
+    expect(calls[0]).toBe(due)
+    expect(calls.indexOf(fresh)).toBeLessThan(calls.indexOf(tomorrow))
+    expect((await ids('visits')).filter((id) => [first, second].includes(id))).toEqual([first, second])
+    expect((await ids('all')).slice(0, 3)).toEqual([sent, first, second])
+    expect(await requestCounts()).toEqual({ call: before.call + 3, visits: before.visits + 2 })
+    const last = await listRequests(filtersSchema.parse({ tab: 'all', page: '9999' }))
+    expect(last.page).toBe(last.pages)
   })
   it('loads the call screen and answers null for unknown ids', async () => {
     const id = await priced()

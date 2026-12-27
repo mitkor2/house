@@ -5,7 +5,7 @@ import { GET } from '@/app/api/admin/requests/recent/route'
 import type { RoleName } from '@/generated/prisma/client'
 import { hashToken, newToken } from '@/server/crypto'
 import { db } from '@/server/db'
-import { cancelRequest, recordCall, resumeCalling, returnToCalling } from '@/server/requests/calls'
+import { cancelRequest, recordCall, returnToCalling } from '@/server/requests/calls'
 import { applyPrice, setManualPrice, updateDetails, updateInternal } from '@/server/requests/update'
 import { createRequest, createUser } from '../helpers/factory'
 
@@ -24,7 +24,6 @@ const every: Record<keyof typeof actions, (id: string) => Promise<{ ok: boolean;
   recordCallAction: (requestId) => actions.recordCallAction({ requestId, attemptId: randomUUID(), outcome: 'no_answer' }),
   cancelRequestAction: (requestId) => actions.cancelRequestAction({ requestId, reason: 'x' }),
   returnToCallingAction: (requestId) => actions.returnToCallingAction({ requestId, reason: 'x' }),
-  resumeCallingAction: (requestId) => actions.resumeCallingAction(requestId),
   saveDetailsAction: (requestId) => actions.saveDetailsAction(requestId, { hasGas: true }),
   saveInternalAction: (requestId) => actions.saveInternalAction(requestId, { engineerFee: '1' }),
   applyPriceAction: (requestId) => actions.applyPriceAction(requestId, null),
@@ -50,7 +49,7 @@ describe('admin only', () => {
     const reason = 'x'
     for (const run of [
       () => recordCall({ requestId, attemptId: randomUUID(), outcome: 'talked', actor }), () => cancelRequest({ requestId, reason, actor }), () => returnToCalling({ requestId, reason, actor }),
-      () => resumeCalling({ requestId, actor }), () => updateDetails({ requestId, input: {}, actor }), () => updateInternal({ requestId, input: {}, actor }), () => applyPrice({ requestId, expectedGrossCents: null, actor }), () => setManualPrice({ requestId, price: '250', expectedGrossCents: null, actor }),
+      () => updateDetails({ requestId, input: {}, actor }), () => updateInternal({ requestId, input: {}, actor }), () => applyPrice({ requestId, expectedGrossCents: null, actor }), () => setManualPrice({ requestId, price: '250', expectedGrossCents: null, actor }),
     ]) await expect(run()).rejects.toMatchObject({ status: 403 })
   })
   it('works for an admin and polls ids only', async () => {

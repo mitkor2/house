@@ -37,9 +37,11 @@ const DEFAULTS = {
   package: { select: { level: true } },
   property: { select: { type: true, stage: true, construction: true, floor: true, hasGas: true, hasPlan: true } },
 } as const
-type Defaults = { package: { level: PackageLevel } | null; property: { type: PropertyType; stage: BuildStage | null; construction: string | null; floor: number | null; hasGas: boolean | null; hasPlan: boolean | null } }
+type Defaults = { package: { level: PackageLevel } | null; property: { type: PropertyType | null; stage: BuildStage | null; construction: string | null; floor: number | null; hasGas: boolean | null; hasPlan: boolean | null } }
 /** What the request says about the property; the engineer confirms it on site. Without a chosen package the main one applies. */
 function defaultsFrom({ package: pack, property: p }: Defaults) {
+  // Booking asks for it, so this is only a request that was never booked.
+  if (!p.type) throw new AppError(409, 'Видът на имота не е посочен. Обадете се в офиса.')
   const context: InspectionContext = {
     propertyType: p.type, stage: p.stage ?? 'old', construction: (p.construction as InspectionContext['construction'] | null) ?? 'unknown',
     floor: p.floor, above20m: false, hasGas: p.hasGas ?? false, hasPlan: p.hasPlan ?? false,
@@ -49,7 +51,7 @@ function defaultsFrom({ package: pack, property: p }: Defaults) {
 /** The admin changed the request after the engineer had opened the visit ahead (D29). Nothing confirmed on site is touched. */
 export async function refreshUnstarted(tx: Tx, requestId: string) {
   const r = await tx.request.findUniqueOrThrow({ where: { id: requestId }, select: DEFAULTS })
-  await tx.inspection.updateMany({ where: { requestId, setupConfirmedAt: null }, data: defaultsFrom(r) })
+  if (r.property.type) await tx.inspection.updateMany({ where: { requestId, setupConfirmedAt: null }, data: defaultsFrom(r) })
 }
 
 /**

@@ -15,5 +15,5 @@ test('wrong password is refused and staff roles are separated', async ({ page })
 })
 test('admin must enrol a second factor', async ({ page }) => {
   await signIn(page, 'admin@demo.invalid')
-  await expect(page).toHaveURL(/\/admin$/)
+  await expect(page).toHaveURL(/\/admin\/requests$/)
 })

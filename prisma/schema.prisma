@@ -205,7 +205,9 @@ model PriceRule {
 
 model Property {
   id            String       @id @default(uuid()) @db.Uuid
-  type          PropertyType
+  /// Null until the call: the public form asks only for a name and a phone
+  type          PropertyType?
+  /// Empty until the call
   city          String
   district      String?
   address       String?
@@ -237,10 +239,10 @@ model Request {
   status             RequestStatus  @default(new)
   clientId           String         @map("client_id") @db.Uuid
   propertyId         String         @unique @map("property_id") @db.Uuid
-  /// Null = "Не съм сигурен, посъветвайте ме"
+  /// Null = not chosen yet
   packageId          String?        @map("package_id") @db.Uuid
   partnerId          String?        @map("partner_id") @db.Uuid
-  // Price snapshot, frozen at submission
+  // Price snapshot, frozen once it is known
   netCents           Int?           @map("net_cents")
   vatRateBp          Int?           @map("vat_rate_bp")
   grossCents         Int?           @map("gross_cents")

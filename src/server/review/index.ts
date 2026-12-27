@@ -20,18 +20,6 @@ const summarySchema = z.object({
   summary: clientText(1200, 'Напишете обобщение.').refine((s) => countSentences(s) <= SUMMARY_MAX_SENTENCES, 'Обобщението е до три изречения.'),
 })
 
-export async function reviewQueue(statuses: Status[], take = 100) {
-  return db.inspection.findMany({
-    where: { request: { status: { in: statuses } } },
-    orderBy: [{ submittedAt: statuses.includes('submitted') ? 'asc' : 'desc' }],
-    take,
-    select: {
-      id: true, submittedAt: true, reviewerId: true, engineer: { select: { name: true } }, reviewer: { select: { name: true } }, report: { select: { dueAt: true } },
-      request: { select: { number: true, status: true, property: { select: { type: true, city: true, district: true } } } },
-      findings: { where: { active: true, severity: { in: ['red', 'yellow'] } }, select: { severity: true } },
-    },
-  })
-}
 /** Admins only. 404 for one that has not been submitted yet. */
 export async function assertCanOpenReview(user: StaffUser, inspectionId: string) {
   if (!user.roles.includes('admin')) throw forbidden()

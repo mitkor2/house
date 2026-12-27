@@ -67,7 +67,7 @@ test('admin', async ({ browser }) => {
   test.setTimeout(240_000)
   const page = await phone(browser, adminEmail)
   await screens(page, [
-    '/admin', '/admin/requests', '/admin/requests?view=board', '/admin/requests?q=nyamatakava', `/admin/requests/${ids.calling}`, `/admin/requests/${ids.booked}`, '/admin/requests/nyama', '/admin/schedule', '/admin/schedule?view=day',
+    '/admin/requests', '/admin/requests?tab=visits', '/admin/requests?tab=all', '/admin/requests/new', '/admin/requests?q=nyamatakava', `/admin/requests/${ids.calling}`, `/admin/requests/${ids.booked}`, '/admin/requests/nyama', '/admin/schedule', '/admin/schedule?view=day',
     '/admin/reports', `/admin/reports/${ids.sent}`, `/admin/reports/${ids.review}/preview`, '/admin/clients', `/admin/clients/${ids.client}`, '/admin/partners', `/admin/partners/${ids.partner}`, '/admin/stats', '/password',
     ...['', '/prices', '/work', '/people', '/messages', '/company', '/recommendations', '/checklist', '/audit'].map((p) => `/admin/settings${p}`),
   ])
@@ -84,7 +84,7 @@ test('admin', async ({ browser }) => {
 
 test('reviewer', async ({ browser }) => {
   const page = await phone(browser, 'reviewer@demo.invalid')
-  await screens(page, ['/review', `/review/${ids.review}`, `/review/${ids.sent}`])
+  await screens(page, [`/review/${ids.review}`, `/review/${ids.sent}`])
   await page.goto(`/review/${ids.review}`)
   await page.getByRole('button', { name: 'Започни проверката' }).or(page.getByRole('button', { name: /^Редактирай: / })).first().click()
   await expect(page.getByLabel('Какво видяхме')).toBeVisible()

@@ -20,7 +20,7 @@ const { db } = await import('@/server/db')
 const { missingAnswers, reportDueAt, submitInspection } = await import('@/server/inspections/submit')
 const { updateFinding } = await import('@/server/findings/edit')
 const { loadInspectionView } = await import('@/server/findings/view')
-const { approveInspection, assertCanOpenReview, reopenForCorrection, returnToEngineer, reviewQueue, saveSummary, startReview } = await import('@/server/review')
+const { approveInspection, assertCanOpenReview, reopenForCorrection, returnToEngineer, saveSummary, startReview } = await import('@/server/review')
 
 afterAll(() => db.$disconnect())
 beforeEach(() => Object.assign(calls, { notified: [], queued: [], versions: [], failVersion: false }))
@@ -108,7 +108,6 @@ describe('submission', () => {
 describe('only an admin approves', () => {
   it('lets an admin approve an inspection of their own', async () => {
     const { engineer: chief, i } = await submitted('admin')
-    expect((await reviewQueue(['submitted'])).map((q) => q.id)).toContain(i.id)
     await assertCanOpenReview(chief, i.id)
     await startReview(chief, i.id)
     await saveSummary(chief, i.id, 'Кратко обобщение.', true)
@@ -234,5 +233,4 @@ it('staff screens carry no client data, price, fee or request note', async () =>
   const text = JSON.stringify(view)
   expect(text).toContain('вътрешна бележка на инженера')
   expect(text).not.toMatch(/ВЪТРЕШНА|7777|Тест Клиент|\+359|[cC]ents|phone/)
-  expect(JSON.stringify(await reviewQueue(['submitted']))).not.toMatch(/ВЪТРЕШНА|7777|Тест Клиент|\+359|[cC]ents|phone/)
 })

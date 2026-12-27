@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { CallOutcome, RequestStatus } from '@/generated/prisma/client'
 import type { Role } from '@/domain/workflow'
 import { db } from '@/server/db'
-import { cancelRequest, recordCall, resumeCalling, returnToCalling } from '@/server/requests/calls'
+import { cancelRequest, recordCall, returnToCalling } from '@/server/requests/calls'
 import { createRequest, createUser } from '../helpers/factory'
 import { jobsFor, without } from './broken'
 
@@ -55,12 +55,6 @@ describe('call outcomes', () => {
     for (let i = 0; i < 3; i++) await call(id, 'no_answer')
     await call(id, 'talked')
     expect(await load(id)).toMatchObject({ status: 'calling', noAnswerCount: 0, needsDecision: false })
-  })
-  it('an admin can decide to keep calling', async () => {
-    const { id } = await createRequest()
-    for (let i = 0; i < 3; i++) await call(id, 'no_answer')
-    await resumeCalling({ requestId: id, actor: admin })
-    expect(await load(id)).toMatchObject({ status: 'no_answer', noAnswerCount: 0, needsDecision: false })
   })
   it('„Да звънна по-късно“ stores a future time and the next attempt clears it', async () => {
     const { id } = await createRequest()

@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { sofiaToUtc } from '@/domain/time'
 import { requireUser } from '@/server/auth/session'
 import { action } from '@/server/errors'
-import { cancelRequest, closeRequest, recordCall, resumeCalling, returnToCalling } from '@/server/requests/calls'
+import { cancelRequest, closeRequest, recordCall, returnToCalling } from '@/server/requests/calls'
 import { applyPrice, setManualPrice, updateDetails, updateInternal, type DetailsInput, type InternalInput } from '@/server/requests/update'
 
 const id = z.uuid()
@@ -34,12 +34,6 @@ export async function returnToCallingAction(input: z.input<typeof reasonSchema>)
   return action(async () => {
     const actor = await requireUser('admin')
     await returnToCalling({ ...reasonSchema.parse(input), actor })
-  })
-}
-export async function resumeCallingAction(requestId: string) {
-  return action(async () => {
-    const actor = await requireUser('admin')
-    await resumeCalling({ requestId: id.parse(requestId), actor })
   })
 }
 export async function saveDetailsAction(requestId: string, input: DetailsInput) {

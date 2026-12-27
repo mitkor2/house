@@ -3,6 +3,7 @@ namespace HC\server\requests\update;
 use HC\{AppError, V};
 use function HC\{db, js_trim, now};
 use function HC\domain\pricing\{priceFromGross, quote};
+use function HC\domain\request_form\inRegion;
 use function HC\domain\units\{parseArea, parseScaled};
 use function HC\server\audit\audit;
 use function HC\server\inspections\visits\refreshUnstarted;
@@ -33,7 +34,10 @@ function detailsSchema(): V {
   ]), strict: true);
 }
 
-/** Saves details confirmed on the phone. Never touches the price snapshot: see applyPrice(). @param array $a {requestId, input, actor} */
+/**
+ * Saves details confirmed on the phone. The first price is filled in by itself as soon as it can be calculated;
+ * a price already in the request is never touched here: see applyPrice(). @param array $a {requestId, input, actor}
+ */
 function updateDetails(array $a): void {
   assertAdmin($a['actor']);
   $v = V::parse(detailsSchema(), $a['input']);
@@ -54,7 +58,11 @@ function updateDetails(array $a): void {
     $property = array_diff_key($v, ['area' => 1, 'packageId' => 1, 'accessBy' => 1, 'email' => 1]) + (array_key_exists('area', $v) ? ['areaDm2' => $v['area']] : []);
     if ($property) db()->update('properties', $property, 'id = ?', [$r['propertyId']]);
     // Touching the request keeps updatedAt true for changes in the property and the client.
-    db()->update('requests', array_intersect_key($v, ['packageId' => 1, 'accessBy' => 1]) + ($reopened ? ['priceManual' => false] : []) + ['updatedAt' => now()], 'id = ?', [$id]);
+    db()->update('requests', array_intersect_key($v, ['packageId' => 1, 'accessBy' => 1]) + ($reopened ? ['priceManual' => false] : []) + (isset($v['city']) ? ['outOfRegion' => !inRegion($v['city'], getSetting('regions'))] : []) + ['updatedAt' => now()], 'id = ?', [$id]);
+    if (!empty($v['packageId']) || isset($v['type']) || !empty($v['area'])) {
+      ['agreed' => $agreed, 'current' => $current, 'canApply' => $can] = priceState($id);
+      if (!$agreed && $current && $can) savePrice($a, null, $current);
+    }
     refreshUnstarted($id);
     if (array_key_exists('email', $v)) db()->update('clients', ['email' => $v['email']], 'id = ?', [$r['clientId']]);
     audit($a['actor']['id'], 'request.details', 'request', $id, ['fields' => $changed]);
@@ -83,15 +91,15 @@ function updateInternal(array $a): void {
 
 /**
  * agreed: frozen at submission or last applied, null = „По запитване“. current: what today's rules give for the details as they are now.
- * missing: why current is null (package | area). manual: agreed by hand and still valid. canSetManual: no rule covers the package. canApply: the two differ and current may be applied.
+ * missing: why current is null (package | type | area). manual: agreed by hand and still valid. canSetManual: no rule covers the package. canApply: the two differ and current may be applied.
  */
 function priceState(string $requestId): array {
   $r = db()->get('requests', $requestId, ['status', 'priceManual', 'netCents', 'vatRateBp', 'grossCents', 'propertyId', 'packageId']);
   $p = db()->get('properties', $r['propertyId'], ['type', 'areaDm2']);
   $agreed = $r['netCents'] !== null && $r['vatRateBp'] !== null && $r['grossCents'] !== null ? ['netCents' => $r['netCents'], 'vatRateBp' => $r['vatRateBp'], 'grossCents' => $r['grossCents']] : null;
   $rules = $r['packageId'] ? db()->select('price_rules', 'package_id = ?', [$r['packageId']]) : [];
-  $missing = !$r['packageId'] ? 'package' : (in_array($p['type'], array_column($rules, 'propertyType'), true) && $p['areaDm2'] === null ? 'area' : null);
-  $current = $r['packageId'] && $p['areaDm2'] !== null ? quote($rules, $p['type'], $p['areaDm2'], getSetting('vatRateBp')) : null;
+  $missing = !$r['packageId'] ? 'package' : (!$p['type'] ? 'type' : (in_array($p['type'], array_column($rules, 'propertyType'), true) && $p['areaDm2'] === null ? 'area' : null));
+  $current = $r['packageId'] && $p['type'] && $p['areaDm2'] !== null ? quote($rules, $p['type'], $p['areaDm2'], getSetting('vatRateBp')) : null;
   // A correction goes back to „На проверка“, but the client already holds a report at the agreed price (D44).
   $open = !$missing && in_array($r['status'], BEFORE_APPROVAL, true)
     && !db()->raw('SELECT 1 FROM report_versions v JOIN reports r ON r.id = v.report_id JOIN inspections i ON i.id = r.inspection_id WHERE i.request_id = ? LIMIT 1', [$requestId]);
@@ -100,6 +108,10 @@ function priceState(string $requestId): array {
 }
 function priceChanged(): AppError { return new AppError(409, 'Цената се промени, докато я гледахте. Проверете я отново.', 'price_changed'); }
 
+function savePrice(array $a, ?array $from, ?array $to): void {
+  db()->update('requests', ($to ?? ['netCents' => null, 'vatRateBp' => null, 'grossCents' => null]) + ['priceManual' => false], 'id = ?', [$a['requestId']]);
+  audit($a['actor']['id'], 'request.price_applied', 'request', $a['requestId'], ['fromGrossCents' => $from['grossCents'] ?? null, 'toGrossCents' => $to['grossCents'] ?? null]);
+}
 /** The admin explicitly replaces the frozen price. `expectedGrossCents` is what the screen showed. @param array $a {requestId, expectedGrossCents, actor} */
 function applyPrice(array $a): void {
   assertAdmin($a['actor']);
@@ -108,8 +120,7 @@ function applyPrice(array $a): void {
     ['agreed' => $agreed, 'current' => $current, 'canApply' => $canApply] = priceState($a['requestId']);
     if (($current['grossCents'] ?? null) !== $a['expectedGrossCents']) throw priceChanged();
     if (!$canApply) throw new AppError(409, 'Няма нова цена за прилагане.', 'not_allowed');
-    db()->update('requests', ($current ?? ['netCents' => null, 'vatRateBp' => null, 'grossCents' => null]) + ['priceManual' => false], 'id = ?', [$a['requestId']]);
-    audit($a['actor']['id'], 'request.price_applied', 'request', $a['requestId'], ['fromGrossCents' => $agreed['grossCents'] ?? null, 'toGrossCents' => $current['grossCents'] ?? null]);
+    savePrice($a, $agreed, $current);
   });
 }
 /** The price agreed by phone, VAT included, for a package without a price rule. @param array $a {requestId, price, expectedGrossCents, actor} */

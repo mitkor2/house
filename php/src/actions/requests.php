@@ -4,8 +4,8 @@ use function HC\domain\time\sofiaToUtc;
 use function HC\server\auth\session\requireUser;
 use function HC\server\maintenance\eraseClient;
 use function HC\server\rate_limit\enforceIp;
-use function HC\server\requests\calls\{cancelRequest, closeRequest, recordCall, resumeCalling, returnToCalling};
-use function HC\server\requests\submit\submitRequest;
+use function HC\server\requests\calls\{cancelRequest, closeRequest, recordCall, returnToCalling};
+use function HC\server\requests\submit\{addCallRequest, submitRequest};
 use function HC\server\requests\update\{applyPrice, setManualPrice, updateDetails, updateInternal};
 use function HC\server\scheduling\actions\confirmVisit;
 
@@ -19,6 +19,7 @@ $admin = fn(callable $fn) => fn(mixed ...$args) => action(fn() => $fn(requireUse
 $fields = fn(mixed $v): array => is_array($v) || $v instanceof \stdClass ? (array) $v : throw new Invalid(['' => V::DEFAULT]);
 
 return [
+  'admin/requests/new/actions.addCallRequestAction' => $admin(fn(array $actor, mixed $input = null) => addCallRequest(['input' => $input, 'actor' => $actor])),
   'admin/requests/[id]/actions.recordCallAction' => $admin(function (array $actor, mixed $input = null) use ($note) {
     $a = V::parse(V::obj([
       'requestId' => V::uuid(), 'attemptId' => V::uuid(), 'outcome' => V::enum(['talked', 'no_answer', 'call_later', 'declined']), 'note' => $note()->opt(),
@@ -28,7 +29,6 @@ return [
   }),
   'admin/requests/[id]/actions.cancelRequestAction' => $admin(fn(array $actor, mixed $input = null) => cancelRequest($reason($input) + ['actor' => $actor])),
   'admin/requests/[id]/actions.returnToCallingAction' => $admin(fn(array $actor, mixed $input = null) => returnToCalling($reason($input) + ['actor' => $actor])),
-  'admin/requests/[id]/actions.resumeCallingAction' => $admin(fn(array $actor, mixed $r = null) => resumeCalling(['requestId' => $id($r), 'actor' => $actor])),
   'admin/requests/[id]/actions.saveDetailsAction' => $admin(fn(array $actor, mixed $r = null, mixed $input = null) => updateDetails(['requestId' => $id($r), 'input' => $fields($input), 'actor' => $actor])),
   'admin/requests/[id]/actions.saveInternalAction' => $admin(fn(array $actor, mixed $r = null, mixed $input = null) => updateInternal(['requestId' => $id($r), 'input' => $fields($input), 'actor' => $actor])),
   'admin/requests/[id]/actions.applyPriceAction' => $admin(fn(array $actor, mixed $r = null, mixed $shown = null) => applyPrice(['requestId' => $id($r), 'expectedGrossCents' => $cents($shown), 'actor' => $actor])),

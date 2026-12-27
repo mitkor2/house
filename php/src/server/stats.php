@@ -20,7 +20,7 @@ function stats(\DateTimeInterface $from, \DateTimeInterface $to): array {
   $rows = array_map(function ($r) { foreach ($r as $k => $v) if (str_ends_with($k, '_at') && $v !== null) $r[$k] = \HC\date_utc($v); return $r; }, $rows);
   $sources = [];
   foreach ($rows as $r) {
-    $label = $r['partner'] !== null ? "Партньор: {$r['partner']}" : ($r['source'] === 'site' ? 'Сайт' : (js_trim($r['source'] ?? '') ?: 'Директно или непосочено'));
+    $label = $r['partner'] !== null ? "Партньор: {$r['partner']}" : ($r['source'] === 'site' ? 'Сайт' : ($r['source'] === 'phone' ? 'Обаждане' : (js_trim($r['source'] ?? '') ?: 'Директно или непосочено')));
     $sources[$label] ??= ['label' => $label, 'requests' => 0, 'visits' => 0];
     $sources[$label]['requests']++;
     if ($r['visit_at']) $sources[$label]['visits']++;

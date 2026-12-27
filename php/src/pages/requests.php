@@ -4,22 +4,21 @@ use function HC\domain\request_filters\{pageNumber, parseFilters, pick};
 use function HC\domain\time\{sofiaDay, sofiaToday};
 use function HC\server\auth\session\requirePage;
 use function HC\server\pages\clients\{clientDetail, clientList};
-use function HC\server\pages\{requests\requestFilterLists, schedule_picker\pickerData, track\trackPage};
-use function HC\server\requests\list\{boardRequests, listRequests, recentRequestIds};
-use function HC\server\requests\{detail\loadRequest, today\loadToday};
+use function HC\server\pages\{schedule_picker\pickerData, track\trackPage};
+use function HC\server\requests\list\{listRequests, recentRequestIds, requestCounts};
+use function HC\server\requests\detail\loadRequest;
 use function HC\server\scheduling\calendar\calendar;
 use function HC\server\settings\getSetting;
 use function HC\server\site\data\{publicPackages, siteSettings};
 use function HC\server\stats\{moneyStats, stats};
 
 return [
-  '/admin' => fn() => ['auth/session.requirePage' => requirePage('admin'), 'requests/today.loadToday' => loadToday(), 'requests/list.recentRequestIds' => recentRequestIds()],
+  '/admin' => function () { requirePage('admin'); throw new Redirect('/admin/requests'); },
   '/admin/requests' => function (array $p, array $query) {
     $user = requirePage('admin');
-    $f = parseFilters($query);
-    return ['auth/session.requirePage' => $user, 'pages/requests.requestFilterLists' => requestFilterLists(), 'requests/list.recentRequestIds' => recentRequestIds()]
-      + ($f['view'] === 'board' ? ['requests/list.boardRequests' => boardRequests($f)] : ['requests/list.listRequests' => listRequests($f)]);
+    return ['auth/session.requirePage' => $user, 'requests/list.listRequests' => listRequests(parseFilters($query)), 'requests/list.requestCounts' => requestCounts(), 'requests/list.recentRequestIds' => recentRequestIds()];
   },
+  '/admin/requests/new' => fn() => ['auth/session.requirePage' => requirePage('admin')],
   '/admin/requests/[id]' => function (array $p) {
     $user = requirePage('admin');
     $r = loadRequest($p['id']) ?? throw new PageNotFound;
@@ -53,5 +52,5 @@ return [
     $t = trackPage($p['token']);
     return $t['limited'] || $t['view'] ? ['pages/track.trackPage' => $t] : throw new PageNotFound;
   },
-  '/zayavi' => fn() => ['site/data.publicPackages' => publicPackages(), 'site/data.siteSettings' => siteSettings(), 'settings.getSetting' => getSetting('regions')],
+  '/zayavi' => fn() => ['site/data.publicPackages' => publicPackages(), 'site/data.siteSettings' => siteSettings()],
 ];

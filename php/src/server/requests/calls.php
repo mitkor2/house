@@ -2,7 +2,6 @@
 namespace HC\server\requests\calls;
 use HC\AppError;
 use function HC\{db, js_trim, now};
-use function HC\server\audit\audit;
 use function HC\server\messaging\notify\flushMessages;
 use function HC\server\requests\access\{assertAdmin, lockRequest};
 use function HC\server\scheduling\appointments\cancelActiveAppointment;
@@ -74,16 +73,6 @@ function cancelInTx(string $requestId, string $reason, array $actor): array {
   $reason = js_trim($reason);
   transition($requestId, 'cancelled', $actor, $reason, ['cancelReason' => $reason, 'needsDecision' => false, 'callAt' => null]);
   return cancelActiveAppointment($requestId);
-}
-/** An admin looked at the case and keeps trying: it leaves „За решение“ and the count starts again. @param array $a {requestId, actor} */
-function resumeCalling(array $a): void {
-  assertAdmin($a['actor']);
-  db()->tx(function () use ($a) {
-    lockRequest($a['requestId']);
-    if (!db()->get('requests', $a['requestId'], ['needsDecision'])['needsDecision']) return;
-    db()->update('requests', ['needsDecision' => false, 'noAnswerCount' => 0], 'id = ?', [$a['requestId']]);
-    audit($a['actor']['id'], 'request.keep_calling', 'request', $a['requestId']);
-  });
 }
 /** The client has the report and nothing is pending. @param array $a {requestId, actor} */
 function closeRequest(array $a): void {

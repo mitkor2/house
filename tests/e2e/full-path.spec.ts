@@ -49,47 +49,38 @@ const signedIn = async (browser: Browser, who: keyof typeof staff, viewport = { 
   return page
 }
 
-async function submitForm(page: Page, name: string, address: string, pack: 'Детайлна' | 'Не съм сигурен' = 'Детайлна') {
+async function submitForm(page: Page, name: string) {
   await page.goto('/zayavi')
   await expect(page.locator('form[data-ready="true"]')).toBeVisible()
-  const next = () => page.getByRole('button', { name: 'Напред' }).click()
-  await page.getByRole('radio', { name: new RegExp(`^${pack}`) }).check()
-  await next()
-  await page.getByRole('radio', { name: 'Апартамент', exact: true }).check()
-  await page.getByLabel('Град или село').fill('София')
-  await page.getByLabel('Квартал').fill('Измислен')
-  await page.getByLabel(/^Адрес/).fill(address)
-  await page.getByLabel('Площ, кв.м').fill('72')
-  await page.getByLabel('Етаж').fill('3')
-  await page.getByLabel('Брой стаи').fill('3')
-  await page.getByRole('radio', { name: 'Старо', exact: true }).check()
-  await page.getByRole('radio', { name: 'Панел' }).check()
-  await expect(page.getByTestId('price')).toContainText(pack === 'Детайлна' ? '180 €' : 'когато изберем заедно пакета')
-  await next()
-  await page.getByLabel('Дата').fill(visitDay)
-  await page.getByRole('radio', { name: 'Сутрин' }).check()
-  await page.getByRole('radio', { name: 'Брокер' }).check()
-  await next()
   await page.getByLabel('Име', { exact: true }).fill(name)
   const phone = freshPhone()
   await page.getByLabel('Телефон').fill(phone)
   await page.getByRole('checkbox', { name: /Давам съгласие/ }).check()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
-  await page.getByRole('button', { name: 'Изпратете заявката' }).click()
+  await page.getByRole('button', { name: 'Звъннете ми' }).click()
   const number = await page.getByTestId('request-number').innerText()
   return { number, phone: `+359${phone.slice(1)}`, track: (await page.getByTestId('track-link').getAttribute('href'))! }
 }
 async function openRequest(page: Page, number: string) {
   await page.goto('/admin/requests')
   await page.getByLabel('Търсене').fill(number)
-  await page.getByRole('button', { name: 'Покажи' }).click()
+  await page.getByRole('button', { name: 'Търси' }).click()
   await expect(page.getByText('Намерени: 1')).toBeVisible()
-  await page.locator('main a[href^="/admin/requests/"]').filter({ visible: true }).first().click()
-  await expect(page.getByRole('button', { name: 'Говорихме' })).toBeVisible()
+  await page.locator('main article a[href^="/admin/requests/"]').first().click()
+  await expect(page.getByRole('button', { name: 'Не вдига' })).toBeVisible()
 }
-const talked = async (page: Page) => {
-  await page.getByRole('button', { name: 'Говорихме' }).click()
-  await expect(page.getByText('Записано: Говорихме.')).toBeVisible()
+/** What the admin writes down during the call. */
+async function describe(page: Page, address: string, pack?: string) {
+  await page.getByLabel('Населено място').fill('София')
+  await page.getByLabel('Адрес').fill(address)
+  await page.getByRole('group', { name: 'Вид имот' }).getByRole('button', { name: 'Апартамент' }).click()
+  await page.getByLabel('Площ, кв.м').fill('72')
+  await page.getByLabel('Площ, кв.м').blur()
+  if (pack) {
+    await page.getByRole('group', { name: 'Пакет' }).getByRole('button', { name: pack }).click()
+    await expect(page.getByText('180 €', { exact: true })).toBeVisible()
+  }
+  await expect(page.getByLabel('Друга дата')).toBeVisible()
 }
 const pickVisit = async (page: Page, time: string) => {
   await page.getByText(staff.engineer.name, { exact: true }).click()
@@ -145,17 +136,18 @@ test('from the public form to the downloaded PDF, and a correction', async ({ br
 
   // --- The client, on a phone
   const client = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage()
-  const mine = await submitForm(client, 'Измислен Купувач', `ул. Измислена ${run}`)
-  const other = await submitForm(client, 'Друг Купувач', `ул. Друга ${run}`)
+  const mine = await submitForm(client, 'Измислен Купувач')
+  const other = await submitForm(client, 'Друг Купувач')
   expect(mine.number).not.toBe(other.number)
 
   // --- The admin calls, completes the details and books
   const admin = await signedIn(browser, 'admin')
   await openRequest(admin, mine.number)
   await expect(admin.locator(`a[href="tel:${mine.phone}"]`).first()).toBeVisible()
-  await admin.getByLabel('Бележка от разговора').fill(INTERNAL)
-  await talked(admin)
+  await describe(admin, `ул. Измислена ${run}`, 'Детайлна')
+  await admin.getByLabel('Бележка за екипа').fill(INTERNAL)
   await admin.getByLabel('Имейл на клиента').fill(clientEmail)
+  await admin.getByText('Още данни за имота (по желание)').click()
   await admin.getByLabel('Вход и звънец').fill('вх. Б')
   await admin.getByLabel('Вход и звънец').blur()
   await admin.getByRole('group', { name: 'Има ли газ' }).getByRole('button', { name: 'Не' }).click()
@@ -166,7 +158,7 @@ test('from the public form to the downloaded PDF, and a correction', async ({ br
   // A colleague has the other request open with the same engineer and hour before the first one is booked.
   const late = await admin.context().newPage()
   await openRequest(late, other.number)
-  await talked(late)
+  await describe(late, `ул. Друга ${run}`, 'Детайлна')
   await pickVisit(late, '10:00')
   await pickVisit(admin, '10:00')
   await admin.getByRole('button', { name: 'Потвърди часа' }).click()
@@ -174,7 +166,7 @@ test('from the public form to the downloaded PDF, and a correction', async ({ br
   await late.getByRole('button', { name: 'Потвърди часа' }).click()
   await expect(late.getByText(/Инженерът вече има оглед по това време/)).toBeVisible()
   await expect(late.getByRole('button', { name: /10:00/ })).toBeDisabled()
-  expect(await withDb(async (c) => (await c.query('SELECT status FROM requests WHERE number = $1', [other.number])).rows[0].status)).toBe('calling')
+  expect(await withDb(async (c) => (await c.query('SELECT status FROM requests WHERE number = $1', [other.number])).rows[0].status)).toBe('new')
   await late.close()
 
   // The client sees the confirmed hour and gets it by e-mail.
@@ -184,12 +176,12 @@ test('from the public form to the downloaded PDF, and a correction', async ({ br
 
   // --- The engineer, on a phone
   const site = await signedIn(browser, 'engineer', { width: 390, height: 844 })
-  await expect(site.getByText(`София, Измислен, ул. Измислена ${run}`)).toBeVisible()
+  await expect(site.getByText(`София, ул. Измислена ${run}`)).toBeVisible()
   await expect(site.getByText(INTERNAL)).toHaveCount(0)
   await site.getByRole('button', { name: 'Отвори огледа' }).click()
   await site.waitForURL(/\/engineer\/inspections\//)
   const inspectionId = site.url().match(/inspections\/([\w-]{36})/)![1]!
-  await expect(site.getByRole('button', { name: 'Старо', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await site.getByRole('button', { name: 'Старо', exact: true }).click()
   await site.getByRole('button', { name: 'Обединени' }).click()
   await site.getByRole('button', { name: 'Заедно' }).click()
   const count = (kind: string) => site.getByRole('group', { name: kind, exact: true })
@@ -281,7 +273,7 @@ test('from the public form to the downloaded PDF, and a correction', async ({ br
 
   // --- The admin who reviews
   const reviewer = await signedIn(browser, 'reviewer')
-  await reviewer.goto('/review')
+  await reviewer.goto('/admin/reports')
   await reviewer.locator(`a[href="/review/${inspectionId}"]`).first().click()
   let refused = false
   await reviewer.getByRole('button', { name: 'Започни проверката' }).click()
@@ -360,12 +352,12 @@ test('no package and no e-mail at first; changed after the engineer opened it; r
   test.setTimeout(300_000)
   const late = `kasen-${run}@demo.invalid`
   const client = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage()
-  const mine = await submitForm(client, 'Несигурен Купувач', `ул. Несигурна ${run}`, 'Не съм сигурен')
+  const mine = await submitForm(client, 'Несигурен Купувач')
   await withDb((c) => c.query('UPDATE users SET totp_enabled_at = NULL, totp_secret_enc = NULL, totp_last_step = NULL WHERE email = $1', [staff.admin.email]))
   const admin = await signedIn(browser, 'admin')
   await openRequest(admin, mine.number)
   const requestPage = admin.url()
-  await talked(admin)
+  await describe(admin, `ул. Несигурна ${run}`)
   await pickVisit(admin, '14:00')
   await admin.getByRole('button', { name: 'Потвърди часа' }).click()
   await expect(admin.getByRole('button', { name: 'Премести огледа' })).toBeVisible()
@@ -378,7 +370,7 @@ test('no package and no e-mail at first; changed after the engineer opened it; r
   const inspectionId = inspectionPage.match(/inspections\/([\w-]{36})/)![1]!
   const level = () => withDb(async (c) => (await c.query('SELECT package_level FROM inspections WHERE id = $1', [inspectionId])).rows[0].package_level)
   expect(await level()).toBe('detailed')
-  await admin.getByRole('group', { name: 'Предпочитан пакет' }).getByRole('button', { name: /^Основна/ }).click()
+  await admin.getByRole('group', { name: 'Пакет' }).getByRole('button', { name: /^Основна/ }).click()
   await expect.poll(level).toBe('basic')
 
   await site.reload()

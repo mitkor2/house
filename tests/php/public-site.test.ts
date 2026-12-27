@@ -73,7 +73,7 @@ it('tells search engines what each page is', async () => {
 it('takes who referred the visitor along to the form', async () => {
   const { html } = await get('/', { ref: ' a"b ' })
   expect(html).toContain('href="/zayavi?ref=a%22b"')
-  expect(html).toContain('href="/zayavi?paket=unsure&amp;ref=a%22b"')
+  expect(html).toContain('href="/zayavi?paket=detailed&amp;ref=a%22b"')
   expect(html).toContain('href="/?ref=a%22b#paketi"')
   expect((await get('/primeren-doklad', { ref: 'x' })).html).not.toContain('href="/zayavi"')
   expect((await get('/', { ref: ['x'] })).status).toBe(200)

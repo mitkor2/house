@@ -13,7 +13,7 @@ Spec: `docs/PROMPT.md`. Owner's answers and defaults: `DECISIONS.md` (they win o
 - `src/domain` pure logic, no I/O: units, phone, pricing, time, labels, workflow, checklist (types, zod, visibility), rules, report snapshot type
 - `src/server` server only: env, db, auth, settings, storage, messaging, queue, workflow/transition, audit, errors
 - Two addresses, one app: `APP_URL` for the team, `SITE_URL` for clients (`domain/hosts.ts`, `server/addresses.ts`: `siteLink`, `staffLink`)
-- `src/app` routes: `/` site, `/admin`, `/engineer`, `/review`, `/z/[token]` request tracking, `/r/[token]` report
+- `src/app` routes: `/` site, `/admin` (opens `/admin/requests`), `/engineer`, `/review/[id]`, `/z/[token]` request tracking, `/r/[token]` report
 - `src/components/ui` primitives; `src/components/staff-shell.tsx` header for signed-in screens
 - `php/` the same server in PHP and MariaDB for shared hosting, `web/` its browser bundle; read `docs/PHP.md`. A change in `src/server` or `src/domain` needs its PHP twin; check with `npm run test:php`
 - `worker` queue consumer; `prisma` schema, migrations, seed

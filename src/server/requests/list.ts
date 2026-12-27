@@ -1,14 +1,12 @@
 import 'server-only'
 import type { Prisma } from '@/generated/prisma/client'
 import { normalizePhone } from '@/domain/phone'
-import type { Filters } from '@/domain/request-filters'
-import { phoneFragments, STATUSES } from '@/domain/requests'
-import { sofiaDay } from '@/domain/time'
+import { callOrder, REQUEST_TABS, type Filters } from '@/domain/request-filters'
+import { phoneFragments } from '@/domain/requests'
 import { db } from '../db'
 
-export { filtersSchema, type Filters } from '@/domain/request-filters'
 export const PAGE_SIZE = 25
-const BOARD_LIMIT = 15
+const OPEN_LIMIT = 200
 
 /** Prisma passes % and _ through to ILIKE as wildcards. */
 const like = (s: string) => ({ contains: s.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' as const })
@@ -35,55 +33,39 @@ export function searchWhere(q: string): Prisma.RequestWhereInput {
     ],
   }
 }
-export function filterWhere(f: Filters): Prisma.RequestWhereInput {
-  return {
-    AND: [
-      searchWhere(f.q),
-      f.status ? { status: f.status } : {},
-      f.package ? { packageId: f.package === 'none' ? null : f.package } : {},
-      f.partner ? { partnerId: f.partner === 'none' ? null : f.partner === 'any' ? { not: null } : f.partner } : {},
-      f.region ? { outOfRegion: true } : {},
-      f.duplicate ? { duplicateOfId: { not: null } } : {},
-      f.decision ? { needsDecision: true } : {},
-      f.from ? { createdAt: { gte: sofiaDay(f.from).start } } : {},
-      f.to ? { createdAt: { lt: sofiaDay(f.to).end } } : {},
-    ],
-  }
-}
-
-/** No internal money or notes in lists. */
+/** No internal money and no internal note in lists. */
 export const rowSelect = {
   id: true, number: true, status: true, createdAt: true, callAt: true, noAnswerCount: true, needsDecision: true,
-  outOfRegion: true, duplicateOfId: true, grossCents: true, asap: true, signingDeadline: true, callTime: true,
+  outOfRegion: true, duplicateOfId: true, grossCents: true, asap: true, signingDeadline: true, callTime: true, source: true, clientNote: true,
   client: { select: { name: true, phone: true } },
   property: { select: { type: true, city: true, district: true, address: true, areaDm2: true } },
   package: { select: { name: true } },
-  partner: { select: { name: true } },
   appointments: { where: { status: 'active' }, select: { startsAt: true, engineer: { select: { name: true } } } },
 } satisfies Prisma.RequestSelect
 export type RequestRow = Prisma.RequestGetPayload<{ select: typeof rowSelect }>
 
 const newestFirst = [{ createdAt: 'desc' }, { id: 'desc' }] satisfies Prisma.RequestOrderByWithRelationInput[]
 
-export async function listRequests(f: Filters) {
-  const where = filterWhere(f)
+/** „За обаждане“ and „Насрочени“ are worked through by time, so they come whole; „Всички“ and a search come in pages. */
+export async function listRequests(f: Filters, now = new Date()) {
+  const statuses = REQUEST_TABS[f.tab].statuses
+  const where: Prisma.RequestWhereInput = statuses ? { status: { in: [...statuses] } } : searchWhere(f.q)
   const total = await db.request.count({ where })
+  if (statuses) {
+    const rows = await db.request.findMany({ where, select: rowSelect, orderBy: newestFirst, take: OPEN_LIMIT })
+    const start = (r: RequestRow) => r.appointments[0]?.startsAt.getTime() ?? 0
+    return { rows: f.tab === 'call' ? callOrder(rows, now) : rows.toSorted((a, b) => start(a) - start(b)), total, page: 1, pages: 1 }
+  }
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const page = Math.min(f.page, pages)
   const rows = await db.request.findMany({ where, select: rowSelect, orderBy: newestFirst, skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE })
   return { rows, total, page, pages }
 }
-
-/** One column per state, newest first; finished states only when asked for. */
-export async function boardRequests(f: Filters) {
-  const where = filterWhere(f)
-  const counts = new Map((await db.request.groupBy({ by: ['status'], where, _count: true })).map((c) => [c.status, c._count]))
-  const statuses = f.status ? [f.status] : STATUSES.filter((s) => s !== 'closed' && s !== 'cancelled')
-  return Promise.all(statuses.map(async (status) => {
-    const total = counts.get(status) ?? 0
-    const rows = total ? await db.request.findMany({ where: { AND: [where, { status }] }, select: rowSelect, orderBy: newestFirst, take: BOARD_LIMIT }) : []
-    return { status, total, rows }
-  }))
+/** How many wait in each working list. */
+export async function requestCounts(): Promise<{ call: number; visits: number }> {
+  const count = (tab: 'call' | 'visits') => db.request.count({ where: { status: { in: [...REQUEST_TABS[tab].statuses] } } })
+  const [call, visits] = await Promise.all([count('call'), count('visits')])
+  return { call, visits }
 }
 
 /** Ids only: the screen compares them with what it already knows, so nothing is missed between two polls. */

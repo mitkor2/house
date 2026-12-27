@@ -31,14 +31,14 @@ export default async function Page({ params }: PageProps<'/review/[inspectionId]
   const notes = active.filter((f) => f.number === null)
   const dismissed = view.findings.filter((f) => f.dismissedReason)
   const list = (findings: typeof active) => <ReviewFindings id={id} findings={findings} photos={view.photos} templates={templates} editable={editable} />
-  const facts = [PROPERTY_LABEL[p.type], STAGE_LABEL[view.stage], p.areaDm2 && formatArea(p.areaDm2), [p.city, p.district, p.address].filter(Boolean).join(', ')].filter(Boolean)
+  const facts = [p.type && PROPERTY_LABEL[p.type], STAGE_LABEL[view.stage], p.areaDm2 && formatArea(p.areaDm2), [p.city, p.district, p.address].filter(Boolean).join(', ')].filter(Boolean)
   const version = view.report?.versions[0]?.version
   return (
     <StaffShell user={user} wide>
       <div className="space-y-6">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-2">
-            <BackLink href="/review">Към списъка за проверка</BackLink>
+            <BackLink href="/admin/reports">Към докладите</BackLink>
             <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl sm:text-3xl">Проверка {view.number}</h1><StatusBadge status={status} />{version && <Badge>Версия {version}</Badge>}</div>
             <p>{facts.join(', ')}</p>
             <p>Инженер: {view.engineer.name}.{view.submittedAt && ` Предаден на ${formatDateTime(view.submittedAt)}.`}{view.report?.dueAt && ` Срок: ${formatDateTime(view.report.dueAt)}.`}</p>

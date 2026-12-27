@@ -11,7 +11,7 @@ use const HC\server\messaging\templates\{LINK_MARK, TEMPLATES};
 
 /** Explicit columns: no price, fee, discount or internal note is ever loaded here. */
 function requestInfo(string $id): array {
-  $r = db()->get('requests', $id, ['id', 'number', 'accessBy', 'callTime', 'clientId', 'propertyId']) ?? throw new \RuntimeException('request is gone');
+  $r = db()->get('requests', $id, ['id', 'number', 'accessBy', 'callTime', 'clientNote', 'clientId', 'propertyId']) ?? throw new \RuntimeException('request is gone');
   return $r + [
     'client' => db()->get('clients', $r['clientId'], ['name', 'email', 'phone', 'anonymizedAt']),
     'property' => db()->get('properties', $r['propertyId'], ['type', 'city', 'district', 'address', 'areaDm2', 'entranceBell', 'accessPerson', 'parkingNote']),
@@ -30,7 +30,7 @@ function requestValues(array $r): array {
   );
   return [
     '{номер}' => $r['number'], '{адрес}' => visitAddress($p), '{достъп}' => $access ?: 'не е уточнен',
-    '{имот}' => join(PROPERTY_LABEL[$p['type']], $p['areaDm2'] !== null ? formatArea($p['areaDm2']) : null, $p['district'], $p['city']),
+    '{имот}' => join($p['type'] ? PROPERTY_LABEL[$p['type']] : null, $p['areaDm2'] !== null ? formatArea($p['areaDm2']) : null, $p['district'], $p['city']) ?: 'още не е уточнен',
   ];
 }
 /** E-mail first, SMS when there is no e-mail. */
@@ -85,7 +85,7 @@ function compose(array $event): array {
     $values = requestValues($r);
     $team = getSetting('teamEmail');
     $recipients = $team ? [$team] : array_column(staff('admin'), 'email');
-    $teamValues = [...$values, '{име}' => $r['client']['name'], '{телефон_клиент}' => formatPhone($r['client']['phone']), '{обаждане}' => js_trim($r['callTime'] ?? '') ?: 'не е посочено', '{линк}' => staff_link("/admin/requests/{$r['id']}")];
+    $teamValues = [...$values, '{име}' => $r['client']['name'], '{телефон_клиент}' => formatPhone($r['client']['phone']), '{обаждане}' => js_trim($r['callTime'] ?? '') ?: 'не е посочено', '{бележка}' => js_trim($r['clientNote'] ?? '') ?: 'без бележка', '{линк}' => staff_link("/admin/requests/{$r['id']}")];
     return [
       ...toClient($r, 'client.request_received', $values, $key),
       ...array_map(fn($to) => ['requestId' => $r['id'], 'template' => 'team.request_received', 'channel' => 'email', 'recipient' => $to, 'values' => $teamValues, 'dedupeKey' => "$key:team:" . short($to)], $recipients),
@@ -109,7 +109,7 @@ function compose(array $event): array {
   // A second submit goes back to whoever returned it. An admin needs no mail about an inspection of their own.
   $people = $i['reviewerId'] ? staff('admin', $i['engineerId'], $i['reviewerId']) : [];
   if (!$people && $i['reviewerId'] !== $i['engineerId']) $people = staff('admin', $i['engineerId']);
-  return array_map(fn($u) => $mail($u, 'reviewer.inspection_submitted', '/review'), $people);
+  return array_map(fn($u) => $mail($u, 'reviewer.inspection_submitted', '/admin/reports'), $people);
 }
 
 function composeVisit(array $event): array {

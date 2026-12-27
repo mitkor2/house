@@ -37,7 +37,7 @@ function confirmAppointment(array $a): array {
 
 function book(array $a): array {
   [$startsAt, $actor, $requestId] = [$a['startsAt'], $a['actor'], $a['requestId']];
-  $request = db()->lock('requests', $requestId, ['status', 'engineerFeeCents', 'packageId']) ?? throw not_found();
+  $request = db()->lock('requests', $requestId, ['status', 'engineerFeeCents', 'packageId', 'propertyId']) ?? throw not_found();
   // Bookings of one engineer are serialised, so two of them cannot both find the hour free.
   db()->raw('SELECT 1 FROM users WHERE id = ? FOR UPDATE', [$a['engineerId']]);
   $engineer = db()->one('users', "id = ? AND active = 1 AND EXISTS (SELECT 1 FROM roles r WHERE r.user_id = users.id AND r.role = 'engineer')", [$a['engineerId']], ['id', 'feeCents'])
@@ -48,6 +48,8 @@ function book(array $a): array {
   $moving = $request['status'] === 'scheduled';
   if ($inspection && $inspection['startedAt']) throw new AppError(409, 'Огледът вече е започнал и часът не може да се мести.', 'already_started');
   if (!$moving && !in_array($request['status'], ['new', 'calling', 'no_answer'], true)) throw new AppError(409, 'В това състояние на заявката час не може да се потвърди или премести.', 'not_allowed');
+  $p = db()->get('properties', $request['propertyId'], ['type', 'city']);
+  if (!$p['type'] || $p['city'] === '') throw new AppError(422, 'Попълнете населеното място и вида на имота. После запазете час.', 'no_property');
 
   $hours = getSetting('workingHours');
   $duration = visitDuration(db()->get('packages', $request['packageId'], ['durationMin'])['durationMin'] ?? null);

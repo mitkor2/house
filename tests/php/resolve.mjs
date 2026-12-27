@@ -4,7 +4,7 @@ import path from 'node:path'
 
 const root = path.resolve(import.meta.dirname, '../..')
 /** Stays TypeScript: test helpers that prepare data or describe errors, and what only ever runs on the engineer's device. */
-const LOCAL = /^(server\/(crypto|env|errors|log|seed\/.*)|domain\/(annotations|checklist\/(rooms|format|number-input)))$/
+const LOCAL = /^(server\/(crypto|env|errors|log|seed\/.*)|domain\/(annotations|form-errors|checklist\/(rooms|format|number-input)))$/
 const ENTRY = /^app\/(.*\/)?(actions|route)$/
 /** @param {string} p @returns {string} */
 const file = (p) => /** @type {string} */ (['.ts', '.tsx', '/index.ts', '/index.tsx'].map((x) => path.join(root, 'src', p + x)).find(existsSync))

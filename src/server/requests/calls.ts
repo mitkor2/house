@@ -1,7 +1,6 @@
 import 'server-only'
 import type { CallOutcome } from '@/generated/prisma/client'
 import { BEFORE_APPROVAL, NO_ANSWER_LIMIT, TO_CALL } from '@/domain/requests'
-import { audit } from '../audit'
 import { db, type Tx } from '../db'
 import { AppError } from '../errors'
 import { log } from '../log'
@@ -88,18 +87,6 @@ async function releaseVisit(tx: Tx, requestId: string) {
 /** The change is already committed; the hourly job re-sends messages whose enqueue failed. */
 async function flush(ids: string[]) {
   if (ids.length) await flushMessages(ids).catch((err) => log.error({ err }, 'enqueue after commit failed'))
-}
-
-/** An admin looked at the case and keeps trying: it leaves „За решение“ and the count starts again. */
-export async function resumeCalling(a: { requestId: string; actor: Actor }) {
-  assertAdmin(a.actor)
-  await db.$transaction(async (tx) => {
-    await lockRequest(tx, a.requestId)
-    const r = await tx.request.findUniqueOrThrow({ where: { id: a.requestId }, select: { needsDecision: true } })
-    if (!r.needsDecision) return
-    await tx.request.update({ where: { id: a.requestId }, data: { needsDecision: false, noAnswerCount: 0 }, select: { id: true } })
-    await audit({ actorId: a.actor.id, action: 'request.keep_calling', entity: 'request', entityId: a.requestId }, tx)
-  })
 }
 
 /** The client has the report and nothing is pending. */

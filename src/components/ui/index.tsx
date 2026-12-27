@@ -81,7 +81,7 @@ export function BackLink({ href, children }: { href: string; children: ReactNode
 export function Segmented({ label, items, current = 'page', className }: { label: string; items: { href: string; label: ReactNode; on: boolean }[]; current?: 'page' | 'true'; className?: string }) {
   return (
     <nav aria-label={label} className={cx('inline-flex max-w-full flex-wrap gap-1 rounded-xl bg-[#e8e6e1] p-1', className)}>
-      {items.map((i) => <Link key={i.href} href={i.href} aria-current={i.on ? current : undefined} className={cx('inline-flex min-h-12 items-center rounded-lg px-4 font-semibold text-navy transition-colors duration-150', i.on ? 'bg-white shadow-card' : 'hover:bg-white/60')}>{i.label}</Link>)}
+      {items.map((i) => <Link key={i.href} href={i.href} aria-current={i.on ? current : undefined} className={cx('inline-flex min-h-12 items-center rounded-lg px-4 font-semibold text-navy transition-colors duration-150 max-sm:px-2.5 max-sm:text-[15px]', i.on ? 'bg-white shadow-card' : 'hover:bg-white/60')}>{i.label}</Link>)}
     </nav>
   )
 }

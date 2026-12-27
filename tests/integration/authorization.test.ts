@@ -32,6 +32,7 @@ const ACTIONS: Record<string, Rule> = {
   'app/admin/partners/actions.ts': 'admin',
   'app/admin/reports/actions.ts': 'admin',
   'app/admin/requests/[id]/actions.ts': 'admin',
+  'app/admin/requests/new/actions.ts': 'admin',
   'app/admin/settings/actions.ts': 'admin',
   'app/engineer/actions.ts': 'engineer',
   'app/engineer/inspections/[id]/findings/actions.ts': 'engineer',

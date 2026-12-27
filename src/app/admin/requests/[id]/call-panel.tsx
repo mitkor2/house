@@ -3,7 +3,7 @@ import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { Button, buttonClass, Card, cx, Field, inputClass, Notice } from '@/components/ui'
 import { CALL_OUTCOME_LABEL } from '@/domain/labels'
-import { recordCallAction, resumeCallingAction } from './actions'
+import { recordCallAction } from './actions'
 
 type Outcome = keyof typeof CALL_OUTCOME_LABEL
 const REASONS = ['Отказа се от имота', 'Цената', 'Избра друг', 'Вече не му е нужно']
@@ -20,7 +20,6 @@ function sofiaIn(minutes: number) {
 export function CallPanel({ requestId, noAnswerCount, needsDecision }: { requestId: string; noAnswerCount: number; needsDecision: boolean }) {
   const router = useRouter()
   const [open, setOpen] = useState<'call_later' | 'declined' | null>(null)
-  const [note, setNote] = useState('')
   const [reason, setReason] = useState('')
   const [callback, setCallback] = useState({ date: '', time: '' })
   const [busy, setBusy] = useState(false)
@@ -44,14 +43,13 @@ export function CallPanel({ requestId, noAnswerCount, needsDecision }: { request
     setBusy(false)
   }
   const record = (outcome: Outcome) => {
-    const input = { requestId, outcome, note: outcome === 'declined' ? reason : note, callback: outcome === 'call_later' ? callback : undefined }
+    const input = { requestId, outcome, note: outcome === 'declined' ? reason : '', callback: outcome === 'call_later' ? callback : undefined }
     const content = JSON.stringify(input)
     if (attempt.current?.content !== content) attempt.current = { content, id: crypto.randomUUID() }
     const { id } = attempt.current
     return run(() => recordCallAction({ ...input, attemptId: id }), () => {
       attempt.current = null
       setOpen(null)
-      setNote('')
       setReason('')
       return `Записано: ${CALL_OUTCOME_LABEL[outcome]}.`
     })
@@ -69,18 +67,16 @@ export function CallPanel({ requestId, noAnswerCount, needsDecision }: { request
   return (
     <Card className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-xl">Как мина обаждането?</h2>
-        {noAnswerCount > 0 && <span>Без отговор: {noAnswerCount}</span>}
+        <h2 className="text-xl">Обаждането</h2>
+        {noAnswerCount > 0 && <span>Не вдига: {noAnswerCount}</span>}
       </div>
       {needsDecision && (
         <Notice tone="warn">
-          <p className="font-semibold">Заявката чака решение.</p>
-          <p>Клиентът не вдига. Продължете с обажданията, уговорете час за ново обаждане или откажете заявката.</p>
-          <Button variant="secondary" className="mt-3" disabled={busy} onClick={() => run(() => resumeCallingAction(requestId), () => 'Продължаваме с обажданията.')}>Продължи с обажданията</Button>
+          <p>Клиентът не вдигна {noAnswerCount} пъти. Опитайте пак по-късно или откажете заявката.</p>
         </Notice>
       )}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Button className="min-h-16" disabled={busy} onClick={() => record('talked')}>{CALL_OUTCOME_LABEL.talked}</Button>
+      <div className="grid grid-cols-2 gap-3">
+        <a href="#chas" className={buttonClass('primary', 'min-h-16')}>Насрочи оглед</a>
         <Button className="min-h-16" variant="secondary" disabled={busy} onClick={() => record('no_answer')}>{CALL_OUTCOME_LABEL.no_answer}</Button>
         <Button className="min-h-16 px-3" variant="secondary" disabled={busy} aria-expanded={open === 'call_later'} onClick={openLater}>{CALL_OUTCOME_LABEL.call_later}</Button>
         <Button className="min-h-16" variant="secondary" disabled={busy} aria-expanded={open === 'declined'} onClick={() => setOpen(open === 'declined' ? null : 'declined')}>{CALL_OUTCOME_LABEL.declined}</Button>
@@ -106,11 +102,6 @@ export function CallPanel({ requestId, noAnswerCount, needsDecision }: { request
           </Field>
           <button type="button" disabled={busy || !reason.trim()} onClick={() => record('declined')} className={buttonClass('danger', 'w-full sm:w-auto')}>Запиши отказа</button>
         </div>
-      )}
-      {open !== 'declined' && (
-        <Field id="call-note" label="Бележка от разговора" optional hint="Записва се заедно с резултата.">
-          <textarea id="call-note" rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} aria-describedby="call-note-d" className={inputClass} />
-        </Field>
       )}
     </Card>
   )

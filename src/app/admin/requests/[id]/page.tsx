@@ -5,21 +5,20 @@ import { SchedulePicker } from '@/components/schedule-picker'
 import { StaffShell } from '@/components/staff-shell'
 import { Icon } from '@/components/icons'
 import { BackLink, ButtonLink, buttonClass, Card, Notice, StatusBadge } from '@/components/ui'
-import { ACCESS_LABEL, CONSTRUCTION_LABEL, CONTACT_ROLE_LABEL, PROPERTY_LABEL, STAGE_LABEL, STATUS_LABEL } from '@/domain/labels'
+import { STATUS_LABEL } from '@/domain/labels'
 import { formatPhone } from '@/domain/phone'
-import { BEFORE_APPROVAL, BEFORE_VISIT, parseSlots, slotLabel } from '@/domain/requests'
+import { BEFORE_APPROVAL, BEFORE_VISIT, parseSlots, slotLabel, TO_CALL } from '@/domain/requests'
 import { formatDate, formatDateTime, sofiaToday, toSofia } from '@/domain/time'
-import { formatArea, formatScaled } from '@/domain/units'
+import { formatScaled } from '@/domain/units'
 import { requirePage } from '@/server/auth/session'
 import { loadRequest, type RequestDetail } from '@/server/requests/detail'
-import { priceText } from '../ui'
+import { priceText, sourceLabel } from '../ui'
 import { CallPanel } from './call-panel'
-import { DetailsForm, InternalForm } from './details-form'
+import { DetailsForm, MoneyForm, TeamNote } from './details-form'
 import { ApplyPrice, CloseRequest, CopyButton, ManualPrice, ReasonForm } from './small-actions'
 
 export const metadata: Metadata = { title: 'Заявка' }
 
-const label = (map: Record<string, string>, key: string | null) => (key ? map[key] ?? key : null)
 const euro = (cents: number | null) => (cents === null ? '' : formatScaled(cents, 2))
 /** Only web links typed by the client become links. */
 const safeUrl = (u: string | null) => (u && /^https?:\/\//i.test(u) ? u : null)
@@ -37,49 +36,53 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const beforeApproval = BEFORE_APPROVAL.includes(r.status) && !r.inspection?.report?._count.versions
   const visit = r.appointments.find((a) => a.status === 'active')
   const wrongLength = visit && r.package && r.status === 'scheduled' && (visit.endsAt.getTime() - visit.startsAt.getTime()) / 60_000 !== r.package.durationMin
+  const toCall = TO_CALL.includes(r.status)
+  const beforeVisit = BEFORE_VISIT.includes(r.status)
   return (
     <StaffShell user={user} wide>
-      <BackLink href="/admin/requests">Към всички заявки</BackLink>
+      <BackLink href="/admin/requests">Към заявките</BackLink>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="min-w-0 space-y-6">
           <Card className="space-y-4">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <StatusBadge status={r.status} />
-              <span>{r.number}, подадена {formatDateTime(r.createdAt)}</span>
+              <span>{[r.number, sourceLabel(r.source), formatDateTime(r.createdAt)].filter(Boolean).join(', ')}</span>
             </div>
             <h1 className="text-3xl [overflow-wrap:anywhere]">{r.client.name}</h1>
             {!r.erased && <div className="flex flex-wrap items-center gap-3">
               <a href={`tel:${r.client.phone}`} className={buttonClass('primary', 'min-h-14 w-full text-2xl whitespace-nowrap sm:w-auto sm:px-7')}><Icon name="phone" className="size-6" />{formatPhone(r.client.phone)}</a>
               <CopyButton text={r.client.phone} />
             </div>}
-            <CallHint r={r} />
+            <FromClient r={r} />
           </Card>
 
           {r.erased && <Notice>Личните данни по тази заявка са изтрити и тя не се променя.</Notice>}
           {r.status === 'cancelled' && <Notice tone="warn"><strong>Заявката е отказана.</strong> {r.cancelReason}</Notice>}
-          {r.duplicateOf && <Notice tone="warn">Възможен дубликат на <Link className="font-semibold underline" href={`/admin/requests/${r.duplicateOf.id}`}>{r.duplicateOf.number}</Link>.</Notice>}
-          {r.duplicates.length > 0 && <Notice tone="warn">Има възможен дубликат: {r.duplicates.map((d) => <Link key={d.id} className="mr-2 font-semibold underline" href={`/admin/requests/${d.id}`}>{d.number}</Link>)}</Notice>}
+          {r.duplicateOf && <Notice tone="warn">Същият човек има и по-ранна заявка от последното денонощие: <Link className="font-semibold underline" href={`/admin/requests/${r.duplicateOf.id}`}>{r.duplicateOf.number}</Link>.</Notice>}
           {r.outOfRegion && <Notice tone="warn">Имотът е извън района, в който работим. Уточнете дали и на каква цена поемаме огледа.</Notice>}
 
-          {beforeApproval && <CallPanel requestId={r.id} noAnswerCount={r.noAnswerCount} needsDecision={r.needsDecision} />}
-          <Facts r={r} />
-          <DetailsForm
-            requestId={r.id} packages={r.packages} packageLocked={!BEFORE_VISIT.includes(r.status)} locked={r.erased || r.status === 'cancelled'}
-            values={{
-              type: p.type, city: p.city, district: p.district ?? '', address: p.address ?? '', area: p.areaDm2 === null ? '' : formatScaled(p.areaDm2, 2), floor: p.floor === null ? '' : String(p.floor),
-              entranceBell: p.entranceBell ?? '', accessPerson: p.accessPerson ?? '', parkingNote: p.parkingNote ?? '', hasGas: p.hasGas, hasTerrace: p.hasTerrace, terraceEnclosed: p.terraceEnclosed,
-              basementAccess: p.basementAccess, roofAccess: p.roofAccess, hasPlan: p.hasPlan, packageId: r.packageId, email: r.client.email ?? '',
-              accessBy: r.accessBy === 'client' || r.accessBy === 'broker' || r.accessBy === 'owner' ? r.accessBy : null,
-            }}
-          />
+          {toCall && !r.erased && <CallPanel requestId={r.id} noAnswerCount={r.noAnswerCount} needsDecision={r.needsDecision} />}
+          <Card className="space-y-5">
+            <h2 className="text-xl">Имотът</h2>
+            <DetailsForm
+              requestId={r.id} packages={r.packages} packageLocked={!beforeVisit} locked={r.erased || r.status === 'cancelled'}
+              values={{
+                type: p.type, city: p.city, district: p.district ?? '', address: p.address ?? '', area: p.areaDm2 === null ? '' : formatScaled(p.areaDm2, 2), floor: p.floor === null ? '' : String(p.floor),
+                entranceBell: p.entranceBell ?? '', accessPerson: p.accessPerson ?? '', parkingNote: p.parkingNote ?? '', hasGas: p.hasGas, hasTerrace: p.hasTerrace, terraceEnclosed: p.terraceEnclosed,
+                basementAccess: p.basementAccess, roofAccess: p.roofAccess, hasPlan: p.hasPlan, packageId: r.packageId, email: r.client.email ?? '',
+                accessBy: r.accessBy === 'client' || r.accessBy === 'broker' || r.accessBy === 'owner' ? r.accessBy : null,
+              }}
+            >
+              <PriceBox r={r} />
+            </DetailsForm>
+          </Card>
           <Card className="space-y-4">
-            <h2 className="text-xl">Инженер и час</h2>
-            {visit && r.status !== 'calling' && r.status !== 'scheduled' && <p className="text-lg font-semibold text-navy">{formatDateTime(visit.startsAt)}, {visit.engineer.name}</p>}
+            <h2 id="chas" className="scroll-mt-6 text-xl">Час за оглед</h2>
+            {visit && !beforeVisit && <p className="text-lg font-semibold text-navy">{formatDateTime(visit.startsAt)}, {visit.engineer.name}</p>}
             {wrongLength && <Notice tone="warn">Запазеното време не отговаря на избрания пакет ({r.package!.durationMin} мин). Преместете часа, за да се запази вярната продължителност.</Notice>}
-            {r.status === 'calling' || r.status === 'scheduled'
-              ? <SchedulePicker requestId={r.id} />
-              : BEFORE_VISIT.includes(r.status) ? <p>Часът се избира след разговор. Отбележете „Говорихме“ и календарът се отваря.</p>
-              : !visit && <p>Няма запазен час.</p>}
+            {!beforeVisit ? !visit && <p>Няма запазен час.</p>
+              : p.type && p.city ? <SchedulePicker requestId={r.id} />
+              : <Notice>Първо попълнете населеното място и вида на имота. После тук избирате ден и час.</Notice>}
             {r.status === 'scheduled' && <ReasonForm requestId={r.id} kind="return" />}
           </Card>
         </div>
@@ -94,29 +97,33 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               </div>
             </Card>
           )}
-          <InternalForm
-            requestId={r.id} locked={r.erased} partner={r.partner && `${r.partner.name}${r.partner.discountCents === null ? '' : `, обичайна отстъпка ${priceText(r.partner.discountCents)}`}`}
-            values={{ internalNote: r.internalNote ?? '', engineerFee: euro(r.engineerFeeCents), partnerDiscount: euro(r.partnerDiscountCents) }}
-          />
+          <Card><TeamNote requestId={r.id} note={r.internalNote ?? ''} locked={r.erased} /></Card>
           {r.earlier.length > 0 && (
             <Card className="space-y-2">
               <h2 className="text-xl">Други заявки на клиента</h2>
               <ul>{r.earlier.map((e) => <li key={e.id}><Link className="inline-flex min-h-12 items-center font-semibold text-navy underline underline-offset-4" href={`/admin/requests/${e.id}`}>{e.number}</Link>, {STATUS_LABEL[e.status]}</li>)}</ul>
             </Card>
           )}
-          <Card className="space-y-4">
-            <h2 className="text-xl">История</h2>
-            <ol className="ml-1.5 space-y-4 border-l-2 border-line pl-5">
-              {r.history.map((h) => (
-                <li key={h.key} className="relative [overflow-wrap:anywhere] before:absolute before:-left-[1.7rem] before:top-1.5 before:size-3 before:rounded-full before:border-2 before:border-white before:bg-sand">
-                  <p className="font-semibold text-navy">{h.title}</p>
-                  {h.note && <p>{h.note}</p>}
-                  <p className="text-sm">{formatDateTime(h.at)}{h.who && `, ${h.who}`}</p>
-                </li>
-              ))}
-            </ol>
+          <Card className="space-y-1 !py-3">
+            <More title="История">
+              <ol className="ml-1.5 space-y-4 border-l-2 border-line pl-5">
+                {r.history.map((h) => (
+                  <li key={h.key} className="relative [overflow-wrap:anywhere] before:absolute before:-left-[1.7rem] before:top-1.5 before:size-3 before:rounded-full before:border-2 before:border-white before:bg-sand">
+                    <p className="font-semibold text-navy">{h.title}</p>
+                    {h.note && <p>{h.note}</p>}
+                    <p className="text-sm">{formatDateTime(h.at)}{h.who && `, ${h.who}`}</p>
+                  </li>
+                ))}
+              </ol>
+            </More>
+            <More title="Вътрешни пари">
+              <MoneyForm
+                requestId={r.id} locked={r.erased} partner={r.partner && `${r.partner.name}${r.partner.discountCents === null ? '' : `, обичайна отстъпка ${priceText(r.partner.discountCents)}`}`}
+                values={{ engineerFee: euro(r.engineerFeeCents), partnerDiscount: euro(r.partnerDiscountCents) }}
+              />
+            </More>
+            {beforeApproval && !toCall && <ReasonForm requestId={r.id} kind="cancel" />}
           </Card>
-          {beforeApproval && <Card><ReasonForm requestId={r.id} kind="cancel" /></Card>}
           {r.status === 'sent' && <Card><CloseRequest requestId={r.id} /></Card>}
         </div>
       </div>
@@ -124,34 +131,41 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   )
 }
 
-function CallHint({ r }: { r: RequestDetail }) {
-  if (r.callAt) return <p className="text-lg font-semibold text-navy">Уговорено обаждане: {formatDateTime(r.callAt)}</p>
-  return r.callTime ? <p className="text-lg">Удобно време за обаждане: <strong className="text-navy">{r.callTime}</strong></p> : null
-}
+const More = ({ title, children }: { title: string; children: React.ReactNode }) => (
+  <details><summary className="flex min-h-12 items-center font-semibold text-navy underline underline-offset-4">{title}</summary><div className="pb-3 pt-2">{children}</div></details>
+)
 
-/** What the client told us, and the frozen price. */
-function Facts({ r }: { r: RequestDetail }) {
-  const p = r.property
+/** What the client told us. Only what is known; requests from before D53 carry more. */
+function FromClient({ r }: { r: RequestDetail }) {
   const slots = parseSlots(r.preferredSlots)
   const deadline = r.signingDeadline
   const left = deadline && daysTo(deadline)
-  const { agreed, current, missing, manual, canApply, canSetManual } = r.price
-  const listing = safeUrl(p.listingUrl)
-  const rows: [string, React.ReactNode][] = [
-    ['Удобни интервали', slots.length || r.asap ? <>{r.asap && <strong className="block text-navy">Възможно най-скоро</strong>}{slots.map((s) => <span key={s.date + s.part} className="block">{toSofia(new Date(`${s.date}T12:00:00Z`)).toFormat('ccc')} {slotLabel(s)}</span>)}</> : 'Не са посочени'],
-    ['Подписване', deadline ? <>{formatDate(deadline)}{left !== null && left >= 0 && left <= 7 && <strong className="block text-sev-red">{left === 0 ? 'Днес' : left === 1 ? 'Утре' : `След ${left} дни`}</strong>}</> : 'Няма посочен срок'],
-    ['Имот', [PROPERTY_LABEL[p.type], p.areaDm2 !== null && formatArea(p.areaDm2), p.roomsCount !== null && `${p.roomsCount} стаи`, label(STAGE_LABEL, p.stage), label(CONSTRUCTION_LABEL, p.construction)].filter(Boolean).join(', ')],
-    ['Достъп', [label(ACCESS_LABEL, r.accessBy), p.accessPerson].filter(Boolean).join(', ') || 'Не е посочен'],
-    ['Подава', [label(CONTACT_ROLE_LABEL, r.contactRole), r.partner && `партньор ${r.partner.name}`].filter(Boolean).join(', ')],
-    ['Пакет', r.package?.name ?? 'Иска съвет'],
-  ]
+  const listing = safeUrl(r.property.listingUrl)
+  const rows = ([
+    [r.callAt && 'Уговорено обаждане', r.callAt && formatDateTime(r.callAt)],
+    [r.callTime && 'Удобно за обаждане', r.callTime],
+    [(slots.length > 0 || r.asap) && 'Удобно за оглед', <>{r.asap && <span className="block">Възможно най-скоро</span>}{slots.map((s) => <span key={s.date + s.part} className="block">{toSofia(new Date(`${s.date}T12:00:00Z`)).toFormat('ccc')} {slotLabel(s)}</span>)}</>],
+    [deadline && 'Подписване', deadline && <>{formatDate(deadline)}{left !== null && left >= 0 && left <= 7 && <span className="text-sev-red">{left === 0 ? ', днес' : left === 1 ? ', утре' : `, след ${left} дни`}</span>}</>],
+    [r.partner && 'Партньор', r.partner?.name],
+  ] as [string | false | null, React.ReactNode][]).filter(([k]) => k)
   return (
-    <Card className="space-y-5">
-      <h2 className="text-xl">От заявката</h2>
-      <div>
-        <p className="text-sm">Цена с ДДС</p>
+    <>
+      {r.clientNote && <p className="whitespace-pre-line border-l-4 border-sand pl-4 text-lg text-navy [overflow-wrap:anywhere]">{r.clientNote}</p>}
+      {rows.length > 0 && <dl className="flex flex-wrap gap-x-10 gap-y-3">{rows.map(([k, v]) => <div key={String(k)}><dt className="text-sm">{k}</dt><dd className="font-semibold text-navy">{v}</dd></div>)}</dl>}
+      {listing && <a href={listing} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center font-semibold text-navy underline underline-offset-4">Обявата на имота</a>}
+    </>
+  )
+}
+
+const MISSING = { package: 'Изберете пакет, за да се изчисли.', type: 'Изберете вид имот, за да се изчисли.', area: 'Попълнете площта, за да се изчисли.' } as const
+/** The frozen price, and a new one only when the details have changed since. */
+function PriceBox({ r }: { r: RequestDetail }) {
+  const { agreed, current, missing, manual, canApply, canSetManual } = r.price
+  return (
+    <div className="rounded-lg bg-warm px-4 py-3">
+      <p className="text-sm">Цена с ДДС</p>
         <p className="text-3xl font-bold text-navy">{priceText(agreed?.grossCents ?? null)}</p>
-        {missing && !agreed && <p className="text-sm">{missing === 'package' ? 'Изберете пакет, за да се изчисли.' : 'Попълнете площта, за да се изчисли.'}</p>}
+        {missing && !agreed && <p className="text-sm">{MISSING[missing]}</p>}
         {manual && <p className="text-sm">Договорена по телефона.</p>}
         {canApply && agreed && !current ? (
           <div className="mt-3 space-y-3 rounded-lg border border-sev-yellow bg-yellow-soft px-4 py-3 text-navy">
@@ -165,12 +179,6 @@ function Facts({ r }: { r: RequestDetail }) {
           </div>
         )}
         {canSetManual && <ManualPrice key={`${agreed?.grossCents}-${manual}`} requestId={r.id} agreedCents={agreed?.grossCents ?? null} initial={manual ? formatScaled(agreed!.grossCents, 2, agreed!.grossCents % 100 ? 2 : 0) : ''} />}
-      </div>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-t border-line pt-5 lg:grid-cols-3">
-        {rows.map(([k, v]) => <div key={k} className={k === 'Имот' ? 'max-lg:col-span-2' : undefined}><dt className="text-sm">{k}</dt><dd className="font-semibold text-navy [overflow-wrap:anywhere]">{v}</dd></div>)}
-      </dl>
-      {r.clientNote && <div><p className="text-sm">Бележка от клиента</p><p className="whitespace-pre-line text-navy [overflow-wrap:anywhere]">{r.clientNote}</p></div>}
-      {listing && <a href={listing} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center font-semibold text-navy underline underline-offset-4">Обявата на имота</a>}
-    </Card>
+    </div>
   )
 }

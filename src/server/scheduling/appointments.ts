@@ -50,7 +50,7 @@ async function book(tx: Tx, a: Parameters<typeof confirmAppointment>[0]) {
   const request = await tx.request.findUniqueOrThrow({
     where: { id: a.requestId },
     select: {
-      status: true, engineerFeeCents: true, package: { select: { durationMin: true } },
+      status: true, engineerFeeCents: true, package: { select: { durationMin: true } }, property: { select: { type: true, city: true } },
       inspection: { select: { id: true, startedAt: true, engineerId: true, reviewerId: true } },
       appointments: { orderBy: { sequence: 'desc' }, select: { id: true, status: true, sequence: true, engineerId: true, startsAt: true, endsAt: true, reminderSentAt: true } },
     },
@@ -59,6 +59,8 @@ async function book(tx: Tx, a: Parameters<typeof confirmAppointment>[0]) {
   const moving = request.status === 'scheduled'
   if (request.inspection?.startedAt) throw new AppError(409, 'Огледът вече е започнал и часът не може да се мести.', 'already_started')
   if (!moving && !['new', 'calling', 'no_answer'].includes(request.status)) throw new AppError(409, 'В това състояние на заявката час не може да се потвърди или премести.', 'not_allowed')
+
+  if (!request.property.type || !request.property.city) throw new AppError(422, 'Попълнете населеното място и вида на имота. После запазете час.', 'no_property')
 
   const travel = await getSetting('travelMinutes', tx)
   const hours = await getSetting('workingHours', tx)

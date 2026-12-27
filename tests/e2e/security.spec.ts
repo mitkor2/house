@@ -64,7 +64,7 @@ test('each person opens exactly what their role allows, and nobody but the admin
     }
     // The admin sees the money, so the canaries above are really in the database.
     expect((await open(request, `/admin/requests/${c.requestId}`, s.people.admin)).body).toContain('КАНАРЧЕ-ОФИС')
-    for (const { template, url } of addresses(c).filter((a) => a.template.startsWith('/admin') && (name === 'sent' || a.template !== VERSION)))
+    for (const { template, url } of addresses(c).filter((a) => a.template.startsWith('/admin/') && (name === 'sent' || a.template !== VERSION)))
       expect((await open(request, url, s.people.admin)).allowed, `admin ${template}`).toBe(true)
     expect((await open(request, `/review/${c.inspectionId}`, c.owner)).allowed).toBe(false)
   }

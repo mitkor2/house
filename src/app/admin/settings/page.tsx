@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { Icon } from '@/components/icons'
 import { requirePage } from '@/server/auth/session'
 import { openQuestions } from '@/server/pages/settings'
 import { getSetting } from '@/server/settings'
@@ -23,6 +24,11 @@ export default async function Page() {
   return (
     <>
       <h1 className="text-2xl sm:text-3xl">Настройки</h1>
+      <nav aria-label="Справки" className="mt-5 grid gap-3 sm:grid-cols-3">
+        {([['/admin/clients', 'Клиенти', 'people'], ['/admin/partners', 'Партньори', 'handshake'], ['/admin/stats', 'Отчет', 'chart']] as const).map(([href, label, icon]) => (
+          <Link key={href} href={href} className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-white px-4 font-semibold text-navy shadow-card transition-shadow duration-150 hover:shadow-lift"><Icon name={icon} className="size-5 text-sand-dark" />{label}</Link>
+        ))}
+      </nav>
       <h2 className="mt-8 text-lg">Чака Вашето решение</h2>
       {open.length === 0 ? <p className="mt-2">Всичко е попълнено.</p> : (
         <ul className="mt-3 overflow-hidden rounded-card border border-line bg-white shadow-card">

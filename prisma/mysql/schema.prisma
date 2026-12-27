@@ -206,7 +206,9 @@ model PriceRule {
 
 model Property {
   id            String       @id @default(uuid()) @db.Char(36)
-  type          PropertyType
+  /// Null until the call: the public form asks only for a name and a phone
+  type          PropertyType?
+  /// Empty until the call
   city          String
   district      String?
   address       String? @db.Text
@@ -238,10 +240,10 @@ model Request {
   status             RequestStatus  @default(new)
   clientId           String         @map("client_id") @db.Char(36)
   propertyId         String         @unique @map("property_id") @db.Char(36)
-  /// Null = "Не съм сигурен, посъветвайте ме"
+  /// Null = not chosen yet
   packageId          String?        @map("package_id") @db.Char(36)
   partnerId          String?        @map("partner_id") @db.Char(36)
-  // Price snapshot, frozen at submission
+  // Price snapshot, frozen once it is known
   netCents           Int?           @map("net_cents")
   vatRateBp          Int?           @map("vat_rate_bp")
   grossCents         Int?           @map("gross_cents")
@@ -449,10 +451,10 @@ model Measurement {
   inspectionId String     @map("inspection_id") @db.Char(36)
   scope        String
   entryId      String     @map("entry_id")
-  device       String?
+  device       String? @db.Text
   place        String? @db.Text
   value        String? @db.Text
-  unit         String?
+  unit         String? @db.Text
   problem      Boolean    @default(false)
   photoId      String?    @map("photo_id") @db.Char(36)
   inspection   Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
@@ -507,7 +509,7 @@ model Finding {
   observed         String @db.Text
   measurement      String? @db.Text
   recommendation   String? @db.Text
-  specialist       String?
+  specialist       String? @db.Text
   due              FindingDue?
   severity         Severity
   suggestedSeverity Severity      @map("suggested_severity")
@@ -549,7 +551,7 @@ model RecommendationTemplate {
   matchKey    String?     @map("match_key")
   title       String @db.Text
   text        String @db.Text
-  specialist  String?
+  specialist  String? @db.Text
   due         FindingDue?
   active      Boolean     @default(true)
 

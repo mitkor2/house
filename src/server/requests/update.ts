@@ -2,6 +2,7 @@ import 'server-only'
 import { z } from 'zod'
 import { priceFromGross, quote, type Price } from '@/domain/pricing'
 import { BEFORE_APPROVAL, BEFORE_VISIT } from '@/domain/requests'
+import { inRegion } from '@/domain/request-form'
 import { parseArea, parseScaled } from '@/domain/units'
 import { audit } from '../audit'
 import { db, type Tx } from '../db'
@@ -48,7 +49,10 @@ export const detailsSchema = z.strictObject({
 }).partial()
 export type DetailsInput = z.input<typeof detailsSchema>
 
-/** Saves details confirmed on the phone. Never touches the price snapshot: see applyPrice(). */
+/**
+ * Saves details confirmed on the phone. The first price is filled in by itself as soon as it can be calculated;
+ * a price already in the request is never touched here: see applyPrice().
+ */
 export async function updateDetails(a: { requestId: string; input: DetailsInput; actor: Actor }) {
   assertAdmin(a.actor)
   const { area, packageId, accessBy, email, ...property } = detailsSchema.parse(a.input)
@@ -67,7 +71,14 @@ export async function updateDetails(a: { requestId: string; input: DetailsInput;
     // A price agreed by phone holds for the package and property it was agreed for; after a change the admin confirms it again.
     const reopened = (packageId !== undefined && packageId !== r.packageId) || (property.type !== undefined && property.type !== r.property.type)
     // Touching the request keeps updatedAt true for changes in the property and the client.
-    await tx.request.update({ where: { id: a.requestId }, data: { packageId, accessBy, ...(reopened && { priceManual: false }), updatedAt: new Date() }, select: { id: true } })
+    await tx.request.update({
+      where: { id: a.requestId }, select: { id: true },
+      data: { packageId, accessBy, ...(reopened && { priceManual: false }), ...(property.city && { outOfRegion: !inRegion(property.city, await getSetting('regions', tx)) }), updatedAt: new Date() },
+    })
+    if (packageId || property.type || area) {
+      const { agreed, current, canApply } = await priceState(a.requestId, tx)
+      if (!agreed && current && canApply) await savePrice(tx, a, null, current)
+    }
     await refreshUnstarted(tx, a.requestId)
     if (email !== undefined) await tx.client.update({ where: { id: r.clientId }, data: { email }, select: { id: true } })
     await audit({ actorId: a.actor.id, action: 'request.details', entity: 'request', entityId: a.requestId, details: { fields: changed } }, tx)
@@ -107,7 +118,7 @@ export type PriceState = {
   /** What today's rules give for the details as they are now; null = no rule or not enough details. */
   current: Price | null
   /** Why `current` is null, when details are missing. */
-  missing: 'package' | 'area' | null
+  missing: 'package' | 'type' | 'area' | null
   /** `agreed` was set by hand and still holds for the chosen package. */
   manual: boolean
   /** No rule covers the chosen package: the admin may enter the price agreed with the client. */
@@ -126,10 +137,11 @@ export async function priceState(requestId: string, tx: Tx = db): Promise<PriceS
     },
   })
   const agreed = r.netCents !== null && r.vatRateBp !== null && r.grossCents !== null ? { netCents: r.netCents, vatRateBp: r.vatRateBp, grossCents: r.grossCents } : null
-  const priced = r.package?.priceRules.some((x) => x.propertyType === r.property.type)
-  const missing = !r.package ? 'package' : priced && r.property.areaDm2 === null ? 'area' : null
-  const current = r.package && r.property.areaDm2 !== null
-    ? quote(r.package.priceRules, r.property.type, r.property.areaDm2, await getSetting('vatRateBp', tx))
+  const { type, areaDm2 } = r.property
+  const priced = r.package?.priceRules.some((x) => x.propertyType === type)
+  const missing = !r.package ? 'package' : !type ? 'type' : priced && areaDm2 === null ? 'area' : null
+  const current = r.package && type && areaDm2 !== null
+    ? quote(r.package.priceRules, type, areaDm2, await getSetting('vatRateBp', tx))
     : null
   const differs = agreed?.netCents !== current?.netCents || agreed?.vatRateBp !== current?.vatRateBp || agreed?.grossCents !== current?.grossCents
   // A correction goes back to „На проверка“, but the client already holds a report at the agreed price (D44).
@@ -138,6 +150,17 @@ export async function priceState(requestId: string, tx: Tx = db): Promise<PriceS
   return { agreed, current, missing, manual, canSetManual: open && !current, canApply: open && differs && !(manual && !current) }
 }
 
+async function savePrice(tx: Tx, a: { requestId: string; actor: Actor }, from: Price | null, to: Price | null) {
+  await tx.request.update({
+    where: { id: a.requestId },
+    data: { netCents: to?.netCents ?? null, vatRateBp: to?.vatRateBp ?? null, grossCents: to?.grossCents ?? null, priceManual: false },
+    select: { id: true },
+  })
+  await audit({
+    actorId: a.actor.id, action: 'request.price_applied', entity: 'request', entityId: a.requestId,
+    details: { fromGrossCents: from?.grossCents ?? null, toGrossCents: to?.grossCents ?? null },
+  }, tx)
+}
 /** The admin explicitly replaces the frozen price. `expectedGrossCents` is what the screen showed. */
 export async function applyPrice(a: { requestId: string; expectedGrossCents: number | null; actor: Actor }) {
   assertAdmin(a.actor)
@@ -146,15 +169,7 @@ export async function applyPrice(a: { requestId: string; expectedGrossCents: num
     const { agreed, current, canApply } = await priceState(a.requestId, tx)
     if ((current?.grossCents ?? null) !== a.expectedGrossCents) throw new AppError(409, 'Цената се промени, докато я гледахте. Проверете я отново.', 'price_changed')
     if (!canApply) throw new AppError(409, 'Няма нова цена за прилагане.', 'not_allowed')
-    await tx.request.update({
-      where: { id: a.requestId },
-      data: { netCents: current?.netCents ?? null, vatRateBp: current?.vatRateBp ?? null, grossCents: current?.grossCents ?? null, priceManual: false },
-      select: { id: true },
-    })
-    await audit({
-      actorId: a.actor.id, action: 'request.price_applied', entity: 'request', entityId: a.requestId,
-      details: { fromGrossCents: agreed?.grossCents ?? null, toGrossCents: current?.grossCents ?? null },
-    }, tx)
+    await savePrice(tx, a, agreed, current)
   })
 }
 

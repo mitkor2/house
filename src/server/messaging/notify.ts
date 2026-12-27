@@ -31,13 +31,13 @@ type Outgoing = { requestId: string; template: string; channel: MessageChannel; 
 const PROPERTY = { type: true, city: true, district: true, address: true, areaDm2: true, entranceBell: true, accessPerson: true, parkingNote: true } as const
 /** Explicit select: no price, fee, discount or internal note is ever loaded here. */
 const REQUEST = {
-  id: true, number: true, accessBy: true, callTime: true,
+  id: true, number: true, accessBy: true, callTime: true, clientNote: true,
   client: { select: { name: true, email: true, phone: true, anonymizedAt: true } }, property: { select: PROPERTY },
 } as const
 type RequestInfo = {
-  id: string; number: string; accessBy: string | null; callTime: string | null
+  id: string; number: string; accessBy: string | null; callTime: string | null; clientNote: string | null
   client: { name: string; email: string | null; phone: string; anonymizedAt: Date | null }
-  property: { type: 'apartment' | 'house'; city: string; district: string | null; address: string | null; areaDm2: number | null; entranceBell: string | null; accessPerson: string | null; parkingNote: string | null }
+  property: { type: 'apartment' | 'house' | null; city: string; district: string | null; address: string | null; areaDm2: number | null; entranceBell: string | null; accessPerson: string | null; parkingNote: string | null }
 }
 
 const join = (...parts: (string | null | undefined | false)[]) => parts.map((p) => p && p.trim()).filter(Boolean).join(', ')
@@ -51,7 +51,7 @@ function requestValues(r: RequestInfo): Values {
   )
   return {
     '{номер}': r.number, '{адрес}': visitAddress(r.property), '{достъп}': access || 'не е уточнен',
-    '{имот}': join(PROPERTY_LABEL[r.property.type], r.property.areaDm2 !== null && formatArea(r.property.areaDm2), r.property.district, r.property.city),
+    '{имот}': join(r.property.type && PROPERTY_LABEL[r.property.type], r.property.areaDm2 !== null && formatArea(r.property.areaDm2), r.property.district, r.property.city) || 'още не е уточнен',
   }
 }
 
@@ -95,7 +95,7 @@ async function compose(tx: Tx, event: NotifyEvent): Promise<Outgoing[]> {
       const values = requestValues(r)
       const team = await getSetting('teamEmail', tx)
       const recipients = team ? [team] : (await tx.user.findMany({ where: { active: true, roles: { some: { role: 'admin' } } }, select: { email: true } })).map((u) => u.email)
-      const teamValues = { ...values, '{име}': r.client.name, '{телефон_клиент}': formatPhone(r.client.phone), '{обаждане}': r.callTime?.trim() || 'не е посочено', '{линк}': staffLink(`/admin/requests/${r.id}`) }
+      const teamValues = { ...values, '{име}': r.client.name, '{телефон_клиент}': formatPhone(r.client.phone), '{обаждане}': r.callTime?.trim() || 'не е посочено', '{бележка}': r.clientNote?.trim() || 'без бележка', '{линк}': staffLink(`/admin/requests/${r.id}`) }
       return [
         ...toClient(r, 'client.request_received', values, key),
         ...recipients.map((recipient): Outgoing => ({ requestId: r.id, template: 'team.request_received', channel: 'email', recipient, values: teamValues, dedupeKey: `${key}:team:${sha256(recipient).slice(0, 12)}` })),
@@ -118,7 +118,7 @@ async function compose(tx: Tx, event: NotifyEvent): Promise<Outgoing[]> {
       // A second submit goes back to whoever returned it. An admin needs no mail about an inspection of their own.
       let people = i.reviewerId ? await admins(i.reviewerId) : []
       if (!people.length && i.reviewerId !== i.engineerId) people = await admins()
-      return people.map((u) => mail(u, 'reviewer.inspection_submitted', '/review'))
+      return people.map((u) => mail(u, 'reviewer.inspection_submitted', '/admin/reports'))
     }
     case 'report.ready': {
       const v = await tx.reportVersion.findUniqueOrThrow({ where: { id: event.reportVersionId }, select: { report: { select: { inspection: { select: { request: { select: REQUEST } } } } } } })

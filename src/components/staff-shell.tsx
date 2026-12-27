@@ -5,18 +5,16 @@ import { cx, Logo } from '@/components/ui'
 import type { SessionUser } from '@/server/auth/session'
 import { StaffNav, type NavLink } from './staff-nav'
 
-const ADMIN: NavLink[] = [
-  { href: '/admin', label: 'Днес', icon: 'today' }, { href: '/admin/requests', label: 'Заявки', icon: 'inbox' }, { href: '/admin/schedule', label: 'График', icon: 'calendar' },
-  { href: '/admin/reports', label: 'Доклади', icon: 'report' }, { href: '/review', label: 'За проверка', icon: 'shield' }, { href: '/admin/clients', label: 'Клиенти', icon: 'people' },
-  { href: '/admin/partners', label: 'Партньори', icon: 'handshake' }, { href: '/admin/stats', label: 'Отчет', icon: 'chart' }, { href: '/admin/settings', label: 'Настройки', icon: 'settings' },
-]
+const REQUESTS: NavLink[] = [{ href: '/admin/requests', label: 'Заявки', icon: 'inbox' }, { href: '/admin/schedule', label: 'График', icon: 'calendar' }, { href: '/admin/reports', label: 'Доклади', icon: 'report', also: ['/review'] }]
+const SETTINGS: NavLink = { href: '/admin/settings', label: 'Настройки', icon: 'settings', also: ['/admin/clients', '/admin/partners', '/admin/stats'] }
 
 /** Navigation for every signed-in screen: a column on the left, on a phone a bar at the bottom. */
 export function StaffShell({ user, children, wide }: { user: SessionUser; children: React.ReactNode; wide?: boolean }) {
   const admin = user.roles.includes('admin')
   const nav: NavLink[] = [
-    ...(admin ? ADMIN : []),
+    ...(admin ? REQUESTS : []),
     ...(user.roles.includes('engineer') ? [{ href: '/engineer', label: 'Моите огледи', icon: 'home' } as const] : []),
+    ...(admin ? [SETTINGS] : []),
   ]
   return (
     <div className="min-h-dvh bg-page lg:pl-60">

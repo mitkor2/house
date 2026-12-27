@@ -4,9 +4,9 @@ use function HC\{date_utc, db, hash_token};
 
 /** Steps a client can see. Internal states (returned for rework, second opinion) look the same from outside. */
 const STAGE = ['new' => 0, 'calling' => 1, 'no_answer' => 1, 'scheduled' => 2, 'in_progress' => 3, 'submitted' => 4, 'in_review' => 4, 'returned' => 4, 'approved' => 4, 'sent' => 5, 'closed' => 5, 'cancelled' => -1];
-const PREPARING = ['Подготвяме доклада', 'Огледът е направен. Втори експерт проверява доклада, преди да го получите.'];
+const PREPARING = ['Подготвяме доклада', 'Огледът е направен. Проверяваме доклада, преди да го получите.'];
 const TEXT = [
-  'new' => ['Получихме заявката', 'Ще Ви се обадим, за да уточним точния час.'],
+  'new' => ['Получихме заявката', 'Ще Ви се обадим, за да уточним имота, цената и часа.'],
   'calling' => ['Предстои обаждане', 'Ще Ви се обадим, за да уточним точния час.'],
   'no_answer' => ['Търсихме Ви', 'Не успяхме да се чуем. Ще опитаме пак. Може и Вие да ни се обадите.'],
   'scheduled' => ['Часът е потвърден', 'Инженерът ще дойде на адреса в уговореното време.'],

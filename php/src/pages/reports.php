@@ -3,7 +3,7 @@ namespace HC;
 use function HC\server\auth\session\requirePage;
 use function HC\server\inspections\access\requireViewer;
 use function HC\server\pages\reports\{clientReport, draftPage, reportPage};
-use function HC\server\pages\review\{reviewLists, reviewPage};
+use function HC\server\pages\review\reviewPage;
 use function HC\server\report\admin\{listReports, reportCounts};
 use function HC\server\review\assertCanOpenReview;
 use const HC\domain\report\lists\REPORT_VIEWS;
@@ -21,8 +21,8 @@ return [
     return ['auth/session.requirePage' => $user, 'inspections/access.requireViewer' => null, 'pages/reports.draftPage' => draftPage(strtolower($p['inspectionId']))];
   },
   '/review' => function () {
-    $user = requirePage('admin');
-    return ['auth/session.requirePage' => $user, 'pages/review.reviewLists' => reviewLists()];
+    requirePage('admin');
+    throw new Redirect('/admin/reports');
   },
   '/review/[inspectionId]' => function (array $p) {
     $user = requirePage('admin');

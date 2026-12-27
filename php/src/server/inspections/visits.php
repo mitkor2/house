@@ -44,6 +44,8 @@ function myVisits(string $userId): array {
 /** What the request says about the property; the engineer confirms it on site. Without a chosen package the main one applies. */
 function defaultsFor(array $request): array {
   $p = db()->get('properties', $request['propertyId'], ['type', 'stage', 'construction', 'floor', 'hasGas', 'hasPlan']);
+  // Booking asks for it, so this is only a request that was never booked.
+  if (!$p['type']) throw new AppError(409, 'Видът на имота не е посочен. Обадете се в офиса.');
   return [
     'packageLevel' => db()->get('packages', $request['packageId'], ['level'])['level'] ?? 'detailed',
     'context' => [
@@ -54,7 +56,8 @@ function defaultsFor(array $request): array {
 }
 /** The admin changed the request after the engineer had opened the visit ahead (D29). Nothing confirmed on site is touched. */
 function refreshUnstarted(string $requestId): void {
-  db()->update('inspections', defaultsFor(db()->get('requests', $requestId, ['propertyId', 'packageId'])), 'request_id = ? AND setup_confirmed_at IS NULL', [$requestId]);
+  $open = db()->count('inspections', 'request_id = ? AND setup_confirmed_at IS NULL', [$requestId]);
+  if ($open) db()->update('inspections', defaultsFor(db()->get('requests', $requestId, ['propertyId', 'packageId'])), 'request_id = ? AND setup_confirmed_at IS NULL', [$requestId]);
 }
 
 /**

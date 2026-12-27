@@ -2,16 +2,16 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { hashToken } from '@/server/crypto'
 import { db } from '@/server/db'
-import { submitRequest } from '@/server/requests/submit'
+import { addCallRequest, submitRequest } from '@/server/requests/submit'
 import { trackRequest } from '@/server/requests/track'
 import { seedBase } from '@/server/seed/base'
 import { publicPackages } from '@/server/site/data'
-import { savePriceRules } from '@/server/config/prices'
 import { createUser } from '../helpers/factory'
-import { filled, freshPhone, nextTuesday } from '../helpers/submission'
+import { filled, freshPhone } from '../helpers/submission'
 import { jobsFor, without } from './broken'
 
-beforeAll(() => seedBase(db))
+// Somebody has to hear about a new request.
+beforeAll(async () => { await seedBase(db); await createUser('admin') })
 afterAll(() => db.$disconnect())
 
 const byNumber = (number: string) => db.request.findUniqueOrThrow({ where: { number }, include: { client: true, property: true, partner: true, package: true, events: true } })
@@ -19,40 +19,26 @@ const submit = async (over: Parameters<typeof filled>[0] = {}) => byNumber((awai
 
 describe('submission', () => {
   it('stores the request, its history and the hashed link, then notifies after commit', async () => {
-    const r = await submitRequest(filled({ email: 'Buyer@Test.invalid', note: 'Измислена бележка' }))
+    const r = await submitRequest(filled({ note: 'Измислена бележка', package: 'detailed' }))
     const row = await byNumber(r.number)
     expect(r.number).toMatch(/^HC-\d{4}-\d{4}$/)
-    expect(row).toMatchObject({ status: 'new', grossCents: 18_000, netCents: 15_000, vatRateBp: 2000, outOfRegion: false, duplicateOfId: null, internalNote: null, source: 'site', clientNote: 'Измислена бележка' })
-    expect(row.preferredSlots).toEqual([{ date: nextTuesday(), part: 'morning' }])
+    expect(row).toMatchObject({ status: 'new', grossCents: null, package: { level: 'detailed' }, property: { type: null, city: '' }, outOfRegion: false, duplicateOfId: null, internalNote: null, source: 'site', clientNote: 'Измислена бележка' })
     expect(row.events).toMatchObject([{ fromStatus: null, toStatus: 'new', actorId: null }])
-    expect(row.client.email).toBe('buyer@test.invalid')
     expect(row.trackTokenHash).toBe(hashToken(r.trackPath.slice(3)))
     expect(JSON.stringify(row)).not.toContain(r.trackPath.slice(3))
     const messages = await db.messageLog.findMany({ where: { requestId: row.id } })
-    expect(messages.map((m) => m.template)).toContain('client.request_received')
+    expect(messages.map((m) => m.template)).toContain('team.request_received')
     expect(await jobsFor(messages.map((m) => m.id))).toBe(messages.length)
   })
   it('saves nothing when notifying fails, and keeps the request when only the queue is down', async () => {
     const phone = freshPhone()
-    await expect(without('message_log', () => submitRequest(filled({ phone, email: 'x@test.invalid' })))).rejects.toThrow()
+    await expect(without('message_log', () => submitRequest(filled({ phone })))).rejects.toThrow()
     expect(await db.client.count({ where: { phone: `+359${phone.slice(1)}` } })).toBe(0)
     expect((await without('jobs', () => submitRequest(filled({ phone })))).number).toMatch(/^HC-/)
   })
-  it.each([['150', 18_000], ['151', 20_400]])('prices an apartment of %s m²', async (area, gross) => {
-    expect((await submit({ area })).grossCents).toBe(gross)
-  })
-  it('keeps the submitted price when the price list changes later', async () => {
-    const admin = await createUser('admin')
-    const pkg = await db.package.findUniqueOrThrow({ where: { level: 'full' } })
-    await savePriceRules(admin.id, pkg.id, [{ propertyType: 'apartment', areaOverDm2: null, areaUpToDm2: null, netCents: 30_000 }])
-    const r = await submit({ package: 'full' })
-    await savePriceRules(admin.id, pkg.id, [])
-    expect((await byNumber(r.number)).grossCents).toBe(36_000)
-    const later = await submit({ package: 'full' })
-    expect([later.netCents, later.vatRateBp, later.grossCents]).toEqual([null, null, null])
-  })
-  it('accepts „Не съм сигурен“ without package and price', async () => {
-    expect(await submit({ package: 'unsure', asap: true })).toMatchObject({ packageId: null, grossCents: null, asap: true, preferredSlots: [] })
+  it('keeps a request with an unknown or stopped package', async () => {
+    expect(await submit({ package: 'unsure' })).toMatchObject({ packageId: null, grossCents: null })
+    expect((await submit()).packageId).toBeNull()
   })
   it('numbers parallel submissions without gaps or repeats', async () => {
     const first = Number((await submit()).number.slice(-4))
@@ -61,32 +47,28 @@ describe('submission', () => {
   })
   it('flags a repeated request within 24 hours, even when sent twice at once', async () => {
     const phone = freshPhone()
-    const pair = await Promise.all([submitRequest(filled({ phone })), submitRequest(filled({ phone: `+359 ${phone.slice(1)}`, address: 'улица Примерна №1' }))])
+    const pair = await Promise.all([submitRequest(filled({ phone })), submitRequest(filled({ phone: `+359 ${phone.slice(1)}` }))])
     const rows = await Promise.all(pair.map((r) => byNumber(r.number)))
     const [a, b] = rows.sort((x, y) => x.number.localeCompare(y.number))
     expect([a!.duplicateOfId, b!.duplicateOfId]).toEqual([null, a!.id])
     expect(a!.clientId).toBe(b!.clientId)
-    expect((await submit({ phone, address: 'ул. Друга 9' })).duplicateOfId).toBeNull()
     await db.request.updateMany({ where: { clientId: a!.clientId }, data: { createdAt: new Date(Date.now() - 25 * 3600_000) } })
     expect((await submit({ phone })).duplicateOfId).toBeNull()
   })
   it('never lets a stranger overwrite the contact behind a known phone', async () => {
     const phone = freshPhone()
-    await submit({ phone, email: 'first@test.invalid' })
-    const second = await submit({ phone, name: 'Друг Човек', email: 'other@test.invalid', address: 'ул. Друга 2' })
+    await submit({ phone })
+    await db.client.updateMany({ where: { phone: `+359${phone.slice(1)}` }, data: { email: 'first@test.invalid' } })
+    const second = await submit({ phone, name: 'Друг Човек' })
     expect(second.client).toMatchObject({ name: 'Тест Купувач', email: 'first@test.invalid' })
     expect(second.internalNote).toContain('Друг Човек')
-    expect(second.internalNote).toContain('other@test.invalid')
-  })
-  it('accepts and labels a place outside the region', async () => {
-    expect((await submit({ city: 'Пловдив' })).outOfRegion).toBe(true)
   })
   it('refuses the honeypot and limits one phone', async () => {
     const before = await db.request.count()
     await expect(submitRequest(filled({ extra: 'http://spam.invalid' }))).rejects.toMatchObject({ code: 'rejected' })
     expect(await db.request.count()).toBe(before)
     const phone = freshPhone()
-    for (let i = 0; i < 5; i++) await submitRequest(filled({ phone, address: `ул. Примерна ${i}` }))
+    for (let i = 0; i < 5; i++) await submitRequest(filled({ phone }))
     await expect(submitRequest(filled({ phone }))).rejects.toMatchObject({ status: 429 })
   })
   it('records the partner behind a link', async () => {
@@ -96,6 +78,19 @@ describe('submission', () => {
     const off = await submit({ ref: 'STOPPED' })
     expect(off.partnerId).toBeNull()
     expect(off.internalNote).toContain('STOPPED')
+  })
+})
+describe('a request from a phone call', () => {
+  it('is written down by an admin and tells nobody', async () => {
+    const admin = await createUser('admin')
+    const actor = { id: admin.id, roles: ['admin' as const] }
+    const { id } = await addCallRequest({ input: { name: 'Тест Обаждане', phone: freshPhone(), note: 'Двустаен' }, actor })
+    const row = await db.request.findUniqueOrThrow({ where: { id }, include: { events: true, messages: true } })
+    expect(row).toMatchObject({ status: 'new', source: 'phone', consentVersion: 'phone', clientNote: 'Двустаен', messages: [] })
+    expect(row.events).toMatchObject([{ toStatus: 'new', actorId: admin.id }])
+    expect(await db.auditLog.count({ where: { entityId: id, action: 'request.added' } })).toBe(1)
+    await expect(addCallRequest({ input: { name: 'Тест', phone: '1' }, actor })).rejects.toThrow()
+    await expect(addCallRequest({ input: { name: 'Тест', phone: freshPhone() }, actor: { id: admin.id, roles: ['engineer'] } })).rejects.toMatchObject({ status: 403 })
   })
 })
 describe('public data', () => {
@@ -114,8 +109,8 @@ describe('public data', () => {
   })
   it('promises an e-mail only to a client who has one', async () => {
     for (const [email, text] of [['klient@demo.invalid', 'на имейла си'], ['', 'Нужен ни е Ваш имейл']] as const) {
-      const r = await submitRequest(filled({ email }))
-      await db.request.update({ where: { number: r.number }, data: { status: 'approved' } })
+      const r = await submitRequest(filled())
+      await db.request.update({ where: { number: r.number }, data: { status: 'approved', client: { update: { email: email || null } } } })
       const view = await trackRequest(r.trackPath.slice(3))
       expect(view!.text).toContain(text)
       expect(JSON.stringify(view)).not.toContain('klient@')

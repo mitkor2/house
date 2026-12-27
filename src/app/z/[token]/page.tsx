@@ -17,9 +17,9 @@ export default async function Page({ params }: { params: Promise<{ token: string
   if (!limited && !view) notFound()
   const rows = view && [
     ['Подадена', formatDate(view.submittedAt)],
-    ['Имот', [PROPERTY_LABEL[view.property.type], view.property.areaDm2 ? formatArea(view.property.areaDm2) : null, view.property.place].filter(Boolean).join(', ')],
+    ['Имот', [view.property.type && PROPERTY_LABEL[view.property.type], view.property.areaDm2 ? formatArea(view.property.areaDm2) : null, view.property.place].filter(Boolean).join(', ') || 'Ще го уточним по телефона'],
     ['Пакет', view.packageName ?? 'Ще го изберем заедно'],
-    ['Крайна цена', view.grossCents === null ? 'По запитване' : `${formatEuro(view.grossCents)} с ДДС`],
+    ['Крайна цена', view.grossCents === null ? 'Ще я уточним по телефона' : `${formatEuro(view.grossCents)} с ДДС`],
   ]
   return (
     <div className="min-h-dvh bg-page">

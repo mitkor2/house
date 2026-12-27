@@ -13,8 +13,8 @@ const CHECKED = [
 ];
 const TRUST = [['clock', 'Доклад на следващия ден'], ['shield', 'Одобрен преди издаване'], ['tag', 'Крайна цена с ДДС'], ['lock', 'Докладът е само Ваш']];
 const STEPS = [
-  ['Заявявате', 'Попълвате кратка форма в четири стъпки.'],
-  ['Обаждаме се', 'Уточняваме адреса, достъпа и точния час. Часът е запазен, когато го потвърдим.'],
+  ['Заявявате', 'Обаждате се или оставяте телефон и ние Ви звъним.'],
+  ['Уговаряме часа', 'По телефона уточняваме адреса, цената и часа на огледа.'],
   ['Инженер прави оглед', 'Проверява стая по стая, мери и снима.'],
   ['Проверка преди издаване', 'Докладът не излиза, преди да бъде прегледан и одобрен.'],
   ['Получавате доклада', 'На следващия ден, с личен линк. Отваря се на телефон и се сваля като PDF.'],
@@ -25,7 +25,7 @@ const FAQ = [
   ['Какво не виждате?', 'Скритите инсталации и зоните зад мебелите. Не разглобяваме и не местим мебели. Каквото не е проверено, стои в доклада като непроверено, с причина.'],
   ['Кой получава доклада?', 'Само Вие. Брокер, агенция или кредитен консултант го виждат, ако Вие им го споделите.'],
   ['Имотът е извън София. Идвате ли?', 'Работим в София, Софийска област и близките региони. Ако сте по-далеч, подайте заявка и ще Ви кажем дали е възможно.'],
-  ['Не знам кой пакет ми трябва.', 'Изберете „Не съм сигурен“ във формата. Ще Ви посъветваме по телефона.'],
+  ['Не знам кой пакет ми трябва.', 'Няма нужда да го знаете. Ще Ви посъветваме по телефона.'],
   ['Плащам ли онлайн?', 'Не. Плащането уточняваме, когато се чуем.'],
 ];
 
@@ -85,7 +85,7 @@ function home(array $packages, array $site): string {
 <h3 class="text-xl"><?= e($p['name']) ?>: цена според имота</h3>
 <dl class="mt-3 grid sm:grid-cols-2 sm:gap-x-12"><?php foreach ($p['tiers'] as $t): ?><div class="flex justify-between gap-4 border-t border-line py-3"><dt><?= e(tierLabel($t)) ?></dt><dd class="whitespace-nowrap font-semibold text-navy"><?= e(formatEuro($t['grossCents'])) ?> с ДДС</dd></div><?php endforeach ?></dl>
 </div><?php endforeach ?>
-<p class="mt-8">Не сте сигурни кой е за Вас? <a class="font-semibold text-navy underline underline-offset-4" href="<?= to('/zayavi?paket=unsure') ?>">Ще Ви посъветваме.</a></p>
+<p class="mt-8">Не сте сигурни кой е за Вас? <a class="font-semibold text-navy underline underline-offset-4" href="<?= to('/zayavi') ?>">Ще Ви посъветваме.</a></p>
 </section>
 
 <section id="kak-protica" class="mt-16 scroll-mt-24 bg-warm py-16 sm:mt-20 sm:py-20">
@@ -115,7 +115,7 @@ function home(array $packages, array $site): string {
 <div class="overflow-hidden rounded-2xl bg-navy text-white md:grid md:grid-cols-[1.2fr_1fr]">
 <div class="px-5 py-10 sm:px-10 sm:py-14">
 <h2 class="text-3xl !text-white sm:text-4xl">Да уговорим оглед</h2>
-<p class="mt-3 max-w-xl">Подайте заявка по всяко време. По телефона сме на линия <?= e(formatDays($hours['days'])) ?>, от <?= e($hours['from']) ?> до <?= e($hours['to']) ?>.</p>
+<p class="mt-3 max-w-xl">Оставете телефон по всяко време. По телефона сме на линия <?= e(formatDays($hours['days'])) ?>, от <?= e($hours['from']) ?> до <?= e($hours['to']) ?>.</p>
 <div class="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
 <?= book(['class' => 'min-h-14 !bg-white px-8 text-lg !text-navy hover:!bg-warm-2']) ?>
 <a href="tel:<?= $phone ?>" class="inline-flex min-h-14 items-center justify-center gap-2 px-4 text-lg font-semibold underline underline-offset-4"><?= icon('phone') . $tel ?></a>

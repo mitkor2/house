@@ -25,7 +25,7 @@ const packages = new Map((await db.package.findMany()).map((p) => [p.level, p]))
 const partner = await db.partner.upsert({ where: { code: 'PRIMER-1' }, update: {}, create: { code: 'PRIMER-1', name: 'Агенция за недвижими имоти „Примерен дом с много дълго име“ ООД', kind: 'agency', contact: 'Измислен Човек, 0888 000 000', discountCents: 1550 } })
 await db.partner.upsert({ where: { code: 'STAR' }, update: {}, create: { code: 'STAR', name: 'Стар партньор', kind: 'other', active: false } })
 
-// New requests of earlier runs would push the rest out of the „Днес“ list.
+// New requests of earlier runs would push the rest out of the first page.
 await db.request.deleteMany({ where: { status: 'new', consentVersion: 'screens' } })
 
 let n = 0

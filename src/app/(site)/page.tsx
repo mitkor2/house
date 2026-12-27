@@ -23,8 +23,8 @@ const TRUST = [
   ['clock', 'Доклад на следващия ден'], ['shield', 'Одобрен преди издаване'], ['tag', 'Крайна цена с ДДС'], ['lock', 'Докладът е само Ваш'],
 ] as const satisfies readonly (readonly [IconName, string])[]
 const STEPS = [
-  ['Заявявате', 'Попълвате кратка форма в четири стъпки.'],
-  ['Обаждаме се', 'Уточняваме адреса, достъпа и точния час. Часът е запазен, когато го потвърдим.'],
+  ['Заявявате', 'Обаждате се или оставяте телефон и ние Ви звъним.'],
+  ['Уговаряме часа', 'По телефона уточняваме адреса, цената и часа на огледа.'],
   ['Инженер прави оглед', 'Проверява стая по стая, мери и снима.'],
   ['Проверка преди издаване', 'Докладът не излиза, преди да бъде прегледан и одобрен.'],
   ['Получавате доклада', 'На следващия ден, с личен линк. Отваря се на телефон и се сваля като PDF.'],
@@ -43,7 +43,7 @@ const FAQ = [
   ['Какво не виждате?', 'Скритите инсталации и зоните зад мебелите. Не разглобяваме и не местим мебели. Каквото не е проверено, стои в доклада като непроверено, с причина.'],
   ['Кой получава доклада?', 'Само Вие. Брокер, агенция или кредитен консултант го виждат, ако Вие им го споделите.'],
   ['Имотът е извън София. Идвате ли?', 'Работим в София, Софийска област и близките региони. Ако сте по-далеч, подайте заявка и ще Ви кажем дали е възможно.'],
-  ['Не знам кой пакет ми трябва.', 'Изберете „Не съм сигурен“ във формата. Ще Ви посъветваме по телефона.'],
+  ['Не знам кой пакет ми трябва.', 'Няма нужда да го знаете. Ще Ви посъветваме по телефона.'],
   ['Плащам ли онлайн?', 'Не. Плащането уточняваме, когато се чуем.'],
 ] as const
 
@@ -52,7 +52,7 @@ export default async function Page() {
   const tel = internationalPhone(phone)
   const phoneOnly = byPhone()
   const steps = phoneOnly ? PHONE_STEPS : STEPS
-  const faq = phoneOnly ? FAQ.map(([q, a]) => [q, a.replace('подайте заявка и ще Ви кажем', 'обадете се и ще Ви кажем').replace('Изберете „Не съм сигурен“ във формата. ', '')] as const) : FAQ
+  const faq = phoneOnly ? FAQ.map(([q, a]) => [q, a.replace('подайте заявка и ще Ви кажем', 'обадете се и ще Ви кажем')] as const) : FAQ
   return (
     <>
       <section className="bg-warm">
@@ -122,7 +122,7 @@ export default async function Page() {
             </dl>
           </div>
         ))}
-        <p className="mt-8">Не сте сигурни кой е за Вас? {phoneOnly ? <a href={`tel:${phone}`} className="font-semibold text-navy underline underline-offset-4">Обадете се, ще Ви посъветваме.</a> : <Link href="/zayavi?paket=unsure" className="font-semibold text-navy underline underline-offset-4">Ще Ви посъветваме.</Link>}</p>
+        <p className="mt-8">Не сте сигурни кой е за Вас? {phoneOnly ? <a href={`tel:${phone}`} className="font-semibold text-navy underline underline-offset-4">Обадете се, ще Ви посъветваме.</a> : <Link href="/zayavi" className="font-semibold text-navy underline underline-offset-4">Ще Ви посъветваме.</Link>}</p>
       </section>
 
       <section id="kak-protica" className="mt-16 scroll-mt-24 bg-warm py-16 sm:mt-20 sm:py-20">
@@ -158,7 +158,7 @@ export default async function Page() {
         <div className="overflow-hidden rounded-2xl bg-navy text-white md:grid md:grid-cols-[1.2fr_1fr]">
           <div className="px-5 py-10 sm:px-10 sm:py-14">
           <h2 className="text-3xl !text-white sm:text-4xl">Да уговорим оглед</h2>
-          <p className="mt-3 max-w-xl">{!phoneOnly && 'Подайте заявка по всяко време. '}По телефона сме на линия {formatDays(hours.days)}, от {hours.from} до {hours.to}.</p>
+          <p className="mt-3 max-w-xl">{!phoneOnly && 'Оставете телефон по всяко време. '}По телефона сме на линия {formatDays(hours.days)}, от {hours.from} до {hours.to}.</p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
             <Book className="min-h-14 !bg-white px-8 text-lg !text-navy hover:!bg-warm-2" />
             <a href={`tel:${phone}`} className="inline-flex min-h-14 items-center justify-center gap-2 px-4 text-lg font-semibold underline underline-offset-4"><Icon name="phone" />{tel}</a>
