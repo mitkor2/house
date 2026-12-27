@@ -157,7 +157,8 @@ describe('search and filters', () => {
     const id = await priced()
     await updateInternal({ requestId: id, input: { engineerFee: '77,77', internalNote: 'тайна' }, actor: admin })
     const out = JSON.stringify(await listRequests(filtersSchema.parse({})))
-    expect(out).not.toMatch(/7777|тайна|engineerFee|partnerDiscount|internalNote/)
+    // The amount as a value: random phones and ids may hold the same digits.
+    expect(out).not.toMatch(/:7777\b|тайна|engineerFee|partnerDiscount|internalNote/)
   })
 })
 

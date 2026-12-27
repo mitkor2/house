@@ -12,6 +12,7 @@ import { eraseClient } from '@/server/maintenance'
 import { createReportVersion } from '@/server/report/version'
 import { seedBase } from '@/server/seed/base'
 import { storage } from '@/server/storage'
+import { tablesHolding } from '../helpers/every-table'
 import { createUser } from '../helpers/factory'
 import { CANARY } from '../helpers/report-example'
 import { seedReportInspection } from '../helpers/report-seed'
@@ -140,12 +141,7 @@ it('erasure leaves no trace of the client in any table', async () => {
   await db.messageLog.create({ data: { requestId, channel: 'email', template: 'client.report_ready', recipient: client.email!, subject: client.name, body: property.address! } })
   await db.request.update({ where: { id: requestId }, data: { status: 'closed', cancelReason: client.name } })
   const personal = [client.phone, client.phone.slice(4), client.email!, client.name, property.address!, CANARY.internal]
-  const found = async () => {
-    const tables = await db.$queryRaw<{ t: string }[]>`SELECT quote_ident(tablename) AS t FROM pg_tables WHERE schemaname = 'public'`
-    const out: string[] = []
-    for (const { t } of tables) for (const p of personal) if ((await db.$queryRawUnsafe<unknown[]>(`SELECT 1 FROM ${t} x WHERE x::text LIKE $1 LIMIT 1`, `%${p}%`)).length) out.push(`${t}: ${p}`)
-    return out
-  }
+  const found = () => tablesHolding(personal)
   expect(new Set((await found()).map((x) => x.split(':')[0]))).toEqual(new Set(['answers', 'call_attempts', 'clients', 'findings', 'inspections', 'message_log', 'properties', 'report_versions', 'request_events', 'requests', 'sync_ops']))
   const admin = await createUser('admin')
   await eraseClient(client.id, { id: admin.id, name: admin.name, email: admin.email, roles: ['admin'] })

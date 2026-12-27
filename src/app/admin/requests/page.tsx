@@ -4,11 +4,12 @@ import { StaffShell } from '@/components/staff-shell'
 import { Icon } from '@/components/icons'
 import { Button, buttonClass, ButtonLink, Card, cx, Empty, Field, inputClass, PageHead, Segmented, StatusBadge } from '@/components/ui'
 import { STATUS_LABEL } from '@/domain/labels'
+import { filtersSchema, type Filters } from '@/domain/request-filters'
 import { STATUSES } from '@/domain/requests'
 import { formatDateTime } from '@/domain/time'
 import { requirePage } from '@/server/auth/session'
-import { db } from '@/server/db'
-import { boardRequests, filtersSchema, listRequests, recentRequestIds, type Filters, type RequestRow } from '@/server/requests/list'
+import { requestFilterLists } from '@/server/pages/requests'
+import { boardRequests, listRequests, recentRequestIds, type RequestRow } from '@/server/requests/list'
 import { Flags, PhoneLink, placeLine, priceText, propertyLine, RequestCard } from './ui'
 import { NewRequestWatcher } from './watcher'
 
@@ -24,11 +25,7 @@ function href(f: Filters, over: Partial<Filters> = {}) {
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requirePage('admin')
   const f = filtersSchema.parse(Object.fromEntries(Object.entries(await searchParams).map(([k, v]) => [k, (Array.isArray(v) ? v[0] : v) || undefined])))
-  const [packages, partners, knownIds] = await Promise.all([
-    db.package.findMany({ orderBy: { sortOrder: 'asc' }, select: { id: true, name: true } }),
-    db.partner.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true } }),
-    recentRequestIds(),
-  ])
+  const [{ packages, partners }, knownIds] = await Promise.all([requestFilterLists(), recentRequestIds()])
   const extra = [f.package, f.partner, f.region, f.duplicate, f.decision, f.from, f.to].filter(Boolean).length
   const check = (name: 'region' | 'duplicate' | 'decision', label: string) => (
     <label className="flex min-h-12 items-center gap-2.5"><input type="checkbox" name={name} value="1" defaultChecked={!!f[name]} className="size-5 accent-navy" />{label}</label>

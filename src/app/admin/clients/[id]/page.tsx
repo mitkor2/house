@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { z } from 'zod'
 import { StaffShell } from '@/components/staff-shell'
 import { BackLink, buttonClass, Card, Notice, StatusBadge } from '@/components/ui'
 import { CONTACT_ROLE_LABEL, PROPERTY_LABEL } from '@/domain/labels'
@@ -9,28 +8,14 @@ import { formatPhone } from '@/domain/phone'
 import { formatDate, formatDateTime } from '@/domain/time'
 import { formatArea, formatEuro } from '@/domain/units'
 import { requirePage } from '@/server/auth/session'
-import { db } from '@/server/db'
+import { clientDetail } from '@/server/pages/clients'
 import { EraseForm } from './erase-form'
 
 export const metadata: Metadata = { title: 'Клиент' }
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const user = await requirePage('admin')
-  const id = z.uuid().safeParse((await params).id)
-  const c = id.success && await db.client.findUnique({
-    where: { id: id.data },
-    select: {
-      id: true, name: true, phone: true, email: true, createdAt: true, anonymizedAt: true,
-      requests: {
-        orderBy: { createdAt: 'desc' },
-        select: {
-          id: true, number: true, status: true, createdAt: true, grossCents: true, contactRole: true, package: { select: { name: true } },
-          property: { select: { type: true, city: true, district: true, address: true, areaDm2: true } },
-          appointments: { where: { status: 'active' }, select: { startsAt: true, engineer: { select: { name: true } } } },
-        },
-      },
-    },
-  })
+  const c = await clientDetail((await params).id)
   if (!c) notFound()
   const open = c.requests.filter((r) => !['sent', 'closed', 'cancelled'].includes(r.status))
   return (

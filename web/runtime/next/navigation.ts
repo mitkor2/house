@@ -17,4 +17,6 @@ export const usePathname = () => useLocation().pathname
 export function useSearchParams() { const { search } = useLocation(); return useMemo(() => new URLSearchParams(search), [search]) }
 export function useParams() { useLocation(); return payload().params }
 /** Never here: actions are addressed by name, not by a build hash. */
-export const unstable_isUnrecognizedActionError = (_e: unknown) => false
+/** Thrown when the page is older than the server and its action is gone. */
+export class OldPageError extends Error {}
+export const unstable_isUnrecognizedActionError = (e: unknown) => e instanceof OldPageError

@@ -15,7 +15,7 @@ function cfg(): array {
       'db_dsn' => 'mysql:host=127.0.0.1;dbname=housecheck;charset=utf8mb4', 'db_user' => '', 'db_password' => '',
       'storage_driver' => 'local', 'storage_dir' => dirname(__DIR__, 3) . '/storage', 's3_endpoint' => '', 's3_region' => 'auto', 's3_bucket' => '', 's3_access_key' => '', 's3_secret_key' => '',
       'mail_driver' => 'smtp', 'mail_dir' => '', 'smtp_host' => 'localhost', 'smtp_port' => 587, 'smtp_user' => '', 'smtp_password' => '', 'mail_from' => 'House Check <noreply@housecheck.invalid>',
-      'sms_driver' => 'fake', 'trust_proxy' => false, 'log_file' => dirname(__DIR__, 3) . '/log/app.log', 'test' => false,
+      'sms_driver' => 'fake', 'trust_proxy' => false, 'tmp_dir' => dirname(__DIR__, 3) . '/tmp', 'log_file' => dirname(__DIR__, 3) . '/log/app.log', 'test' => false,
     ];
     foreach ($c as $k => $v) if (($e = getenv('HC_' . strtoupper($k))) !== false) $c[$k] = is_bool($v) ? $e === 'true' : (is_int($v) ? (int) $e : $e);
     if (strlen($c['app_secret']) < 32) throw new \RuntimeException('app_secret is missing or shorter than 32 characters');

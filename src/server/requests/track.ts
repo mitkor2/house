@@ -7,7 +7,6 @@ import { db } from '../db'
 const STAGE: Record<Status, number> = {
   new: 0, calling: 1, no_answer: 1, scheduled: 2, in_progress: 3, submitted: 4, in_review: 4, returned: 4, approved: 4, sent: 5, closed: 5, cancelled: -1,
 }
-export const TRACK_STEPS = ['Заявка', 'Обаждане', 'Уговорен час', 'Оглед', 'Проверка на доклада', 'Доклад'] as const
 const TEXT: Record<Status, [title: string, text: string]> = {
   new: ['Получихме заявката', 'Ще Ви се обадим, за да уточним точния час.'],
   calling: ['Предстои обаждане', 'Ще Ви се обадим, за да уточним точния час.'],

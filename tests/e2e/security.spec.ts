@@ -5,8 +5,10 @@ import { expect, test, type APIRequestContext } from '@playwright/test'
 type Case = { inspectionId: string; requestId: string; clientId: string; partnerId: string; photoId: string; track: string; token: string; share: string; owner: string; reviewer: string; engineerId: string }
 type Seed = { open: Case; sent: Case; checklistId: string; people: Record<'admin' | 'stranger' | 'noSecondFactor' | 'neverEnrolled' | 'temporary', string>; secrets: string[]; notes: string[] }
 let s: Seed
+/** The hosting copy: load .data/php-<port>/env.sh before the run. */
+const PHP = !!process.env.HC_TEST_URL
 test.beforeAll(() => {
-  const out = execFileSync('npx', ['tsx', '--conditions=react-server', 'tests/e2e/seed-security.ts'], { encoding: 'utf8' })
+  const out = execFileSync(...(PHP ? ['node', ['scripts/php-run.mjs', 'tests/e2e/seed-security.ts']] : ['npx', ['tsx', '--conditions=react-server', 'tests/e2e/seed-security.ts']]) as [string, string[]], { encoding: 'utf8' })
   s = JSON.parse(out.split('\n').find((l) => l.startsWith('SEED'))!.slice(4)) as Seed
 })
 
@@ -78,8 +80,12 @@ test('an unapproved report cannot be opened by any client link', async ({ reques
 test('headers: policy with a fresh nonce, no framing, nothing personal cached', async ({ request }) => {
   const csp = async (url: string) => (await request.get(url)).headers()['content-security-policy']!
   const [a, b] = [await csp('/'), await csp('/')]
-  expect(a).toMatch(/script-src 'self' 'nonce-[^']+';/)
-  expect(a).not.toBe(b)
+  // PHP writes no inline scripts at all, so it needs no nonce.
+  if (PHP) expect(a).toContain("script-src 'self';")
+  else {
+    expect(a).toMatch(/script-src 'self' 'nonce-[^']+';/)
+    expect(a).not.toBe(b)
+  }
   const r = (await request.get(`/r/${s.sent.token}`)).headers()
   expect(r).toMatchObject({ 'cache-control': expect.stringContaining('no-store'), 'referrer-policy': 'no-referrer', 'x-robots-tag': expect.stringContaining('noindex'), 'x-frame-options': 'DENY', 'x-content-type-options': 'nosniff' })
   expect((await request.get('/api/health')).headers()['content-security-policy']).toContain("default-src 'none'")

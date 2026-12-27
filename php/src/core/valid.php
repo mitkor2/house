@@ -36,9 +36,9 @@ final class V {
       return self::each($v, $p, fn($x, $q) => $item->run($x, $q));
     });
   }
-  /** Unknown keys are dropped, or refused with $strict. */
-  public static function obj(array $shape, bool $strict = false): self {
-    return new self(function ($v, $p) use ($shape, $strict) {
+  /** Unknown keys are dropped, refused with $strict, or kept with $loose (z.looseObject). */
+  public static function obj(array $shape, bool $strict = false, bool $loose = false): self {
+    return new self(function ($v, $p) use ($shape, $strict, $loose) {
       if ($v instanceof \stdClass) $v = (array) $v;
       if (!is_array($v) || ($v !== [] && array_is_list($v))) self::fail($p);
       if ($strict && ($x = array_diff_key($v, $shape))) self::fail(self::join($p, (string) array_key_first($x)));
@@ -47,7 +47,7 @@ final class V {
         if (!array_key_exists($k, $v)) { if ($s->hasDefault) { $out[$k] = $s->default; continue; } if ($s->optional) continue; }
         try { $out[$k] = $s->run($v[$k] ?? null, self::join($p, $k)); } catch (Invalid $e) { $bad += $e->fields; }
       }
-      return $bad ? throw new Invalid($bad) : $out;
+      return $bad ? throw new Invalid($bad) : ($loose ? $out + $v : $out);
     });
   }
   /** z.record(). An empty map comes back as stdClass. */

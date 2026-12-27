@@ -16,7 +16,7 @@ CREATE TABLE `users` (
 
     UNIQUE INDEX `users_email_key`(`email`),
     PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `roles` (
@@ -24,7 +24,7 @@ CREATE TABLE `roles` (
     `role` ENUM('admin', 'engineer', 'reviewer') NOT NULL,
 
     PRIMARY KEY (`user_id`, `role`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `sessions` (
@@ -38,7 +38,7 @@ CREATE TABLE `sessions` (
     UNIQUE INDEX `sessions_token_hash_key`(`token_hash`),
     INDEX `sessions_user_id_idx`(`user_id`),
     PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `rate_limits` (
@@ -47,7 +47,7 @@ CREATE TABLE `rate_limits` (
     `window_ends_at` DATETIME(3) NOT NULL,
 
     PRIMARY KEY (`key`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `clients` (
@@ -60,7 +60,7 @@ CREATE TABLE `clients` (
 
     UNIQUE INDEX `clients_phone_key`(`phone`),
     PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `partners` (
@@ -75,7 +75,7 @@ CREATE TABLE `partners` (
 
     UNIQUE INDEX `partners_code_key`(`code`),
     PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `packages` (
@@ -92,7 +92,7 @@ CREATE TABLE `packages` (
 
     UNIQUE INDEX `packages_level_key`(`level`),
     PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `price_rules` (
@@ -104,7 +104,7 @@ CREATE TABLE `price_rules` (
     `net_cents` INTEGER NOT NULL,
 
     PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `properties` (
@@ -130,7 +130,7 @@ CREATE TABLE `properties` (
     `parking_note` TEXT NULL,
 
     PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `requests` (
@@ -174,7 +174,7 @@ CREATE TABLE `requests` (
     INDEX `requests_status_idx`(`status`),
     INDEX `requests_client_id_created_at_idx`(`client_id`, `created_at`),
     PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `request_events` (
@@ -188,7 +188,7 @@ CREATE TABLE `request_events` (
 
     INDEX `request_events_request_id_created_at_idx`(`request_id`, `created_at`),
     PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `call_attempts` (
@@ -202,7 +202,7 @@ CREATE TABLE `call_attempts` (
 
     INDEX `call_attempts_request_id_created_at_idx`(`request_id`, `created_at`),
     PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `appointments` (
@@ -220,7 +220,7 @@ CREATE TABLE `appointments` (
 
     INDEX `appointments_engineer_id_starts_at_idx`(`engineer_id`, `starts_at`),
     PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `checklist_versions` (
@@ -234,7 +234,7 @@ CREATE TABLE `checklist_versions` (
 
     UNIQUE INDEX `checklist_versions_version_key`(`version`),
     PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `inspections` (
@@ -260,7 +260,7 @@ CREATE TABLE `inspections` (
     UNIQUE INDEX `inspections_request_id_key`(`request_id`),
     INDEX `inspections_engineer_id_idx`(`engineer_id`),
     PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `inspection_rooms` (
@@ -274,7 +274,7 @@ CREATE TABLE `inspection_rooms` (
 
     INDEX `inspection_rooms_inspection_id_idx`(`inspection_id`),
     PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `answers` (
@@ -292,7 +292,7 @@ CREATE TABLE `answers` (
 
     UNIQUE INDEX `answers_inspection_id_scope_question_key_key`(`inspection_id`, `scope`, `question_key`),
     PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `sync_ops` (
@@ -303,7 +303,7 @@ CREATE TABLE `sync_ops` (
 
     INDEX `sync_ops_inspection_id_idx`(`inspection_id`),
     PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `measurements` (
@@ -311,16 +311,16 @@ CREATE TABLE `measurements` (
     `inspection_id` CHAR(36) NOT NULL,
     `scope` VARCHAR(191) NOT NULL,
     `entry_id` VARCHAR(191) NOT NULL,
-    `device` VARCHAR(191) NULL,
+    `device` TEXT NULL,
     `place` TEXT NULL,
     `value` TEXT NULL,
-    `unit` VARCHAR(191) NULL,
+    `unit` TEXT NULL,
     `problem` BOOLEAN NOT NULL DEFAULT false,
     `photo_id` CHAR(36) NULL,
 
     UNIQUE INDEX `measurements_inspection_id_scope_entry_id_key`(`inspection_id`, `scope`, `entry_id`),
     PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `photos` (
@@ -345,7 +345,7 @@ CREATE TABLE `photos` (
 
     INDEX `photos_inspection_id_idx`(`inspection_id`),
     PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `findings` (
@@ -361,7 +361,7 @@ CREATE TABLE `findings` (
     `observed` TEXT NOT NULL,
     `measurement` TEXT NULL,
     `recommendation` TEXT NULL,
-    `specialist` VARCHAR(191) NULL,
+    `specialist` TEXT NULL,
     `due` ENUM('before_signing', 'before_moving_in', 'within_month', 'at_renovation') NULL,
     `severity` ENUM('red', 'yellow', 'green', 'info') NOT NULL,
     `suggested_severity` ENUM('red', 'yellow', 'green', 'info') NOT NULL,
@@ -378,7 +378,7 @@ CREATE TABLE `findings` (
 
     UNIQUE INDEX `findings_inspection_id_dedupe_key_key`(`inspection_id`, `dedupe_key`),
     PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `finding_photos` (
@@ -387,7 +387,7 @@ CREATE TABLE `finding_photos` (
     `sort_order` INTEGER NOT NULL DEFAULT 0,
 
     PRIMARY KEY (`finding_id`, `photo_id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `recommendation_templates` (
@@ -395,13 +395,13 @@ CREATE TABLE `recommendation_templates` (
     `match_key` VARCHAR(191) NULL,
     `title` TEXT NOT NULL,
     `text` TEXT NOT NULL,
-    `specialist` VARCHAR(191) NULL,
+    `specialist` TEXT NULL,
     `due` ENUM('before_signing', 'before_moving_in', 'within_month', 'at_renovation') NULL,
     `active` BOOLEAN NOT NULL DEFAULT true,
 
     INDEX `recommendation_templates_match_key_idx`(`match_key`),
     PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `reports` (
@@ -415,7 +415,7 @@ CREATE TABLE `reports` (
     UNIQUE INDEX `reports_inspection_id_key`(`inspection_id`),
     UNIQUE INDEX `reports_number_key`(`number`),
     PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `report_versions` (
@@ -432,7 +432,7 @@ CREATE TABLE `report_versions` (
 
     UNIQUE INDEX `report_versions_report_id_version_key`(`report_id`, `version`),
     PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `report_links` (
@@ -449,7 +449,7 @@ CREATE TABLE `report_links` (
     UNIQUE INDEX `report_links_token_hash_key`(`token_hash`),
     INDEX `report_links_report_id_idx`(`report_id`),
     PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `message_log` (
@@ -468,7 +468,7 @@ CREATE TABLE `message_log` (
 
     UNIQUE INDEX `message_log_dedupe_key_key`(`dedupe_key`),
     PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `settings` (
@@ -477,7 +477,7 @@ CREATE TABLE `settings` (
     `updated_at` DATETIME(3) NOT NULL,
 
     PRIMARY KEY (`key`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `audit_log` (
@@ -492,7 +492,7 @@ CREATE TABLE `audit_log` (
     INDEX `audit_log_entity_entity_id_idx`(`entity`, `entity_id`),
     INDEX `audit_log_created_at_idx`(`created_at`),
     PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- CreateTable
 CREATE TABLE `number_sequences` (
@@ -500,7 +500,7 @@ CREATE TABLE `number_sequences` (
     `last` INTEGER NOT NULL,
 
     PRIMARY KEY (`year`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 
 -- AddForeignKey
 ALTER TABLE `roles` ADD CONSTRAINT `roles_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;

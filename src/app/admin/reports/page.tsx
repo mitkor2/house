@@ -2,9 +2,10 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { StaffShell } from '@/components/staff-shell'
 import { Badge, cx, Empty, PageHead, Segmented, StatusBadge } from '@/components/ui'
+import { REPORT_VIEWS, type ReportViewKey } from '@/domain/report/lists'
 import { formatDate } from '@/domain/time'
 import { requirePage } from '@/server/auth/session'
-import { listReports, REPORT_VIEWS, reportCounts, type ReportViewKey } from '@/server/report/admin'
+import { listReports, reportCounts } from '@/server/report/admin'
 
 export const metadata: Metadata = { title: 'Доклади' }
 

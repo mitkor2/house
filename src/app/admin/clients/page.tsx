@@ -3,36 +3,20 @@ import Link from 'next/link'
 import { z } from 'zod'
 import { StaffShell } from '@/components/staff-shell'
 import { Button, ButtonLink, Field, inputClass, PageHead } from '@/components/ui'
-import { formatPhone, normalizePhone } from '@/domain/phone'
+import { formatPhone } from '@/domain/phone'
+import { CLIENTS_PER_PAGE } from '@/domain/requests'
 import { formatDate } from '@/domain/time'
 import { requirePage } from '@/server/auth/session'
-import { db } from '@/server/db'
+import { clientList } from '@/server/pages/clients'
 
 export const metadata: Metadata = { title: 'Клиенти' }
-const PER_PAGE = 50
 const query = z.object({ q: z.string().trim().max(100).catch(''), page: z.coerce.number().int().min(1).max(10_000).catch(1), erased: z.literal('1').optional().catch(undefined) })
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requirePage('admin')
   const { q, page, erased } = query.parse(await searchParams)
-  // "0877 190" typed from memory: compare digits, with the leading 0 replaced by the country code.
-  const digits = q.replace(/\D/g, '').replace(/^0+/, '')
-  const phone = normalizePhone(q)
-  const where = {
-    ...(erased ? {} : { anonymizedAt: null }),
-    ...(q ? { OR: [
-      { name: { contains: q, mode: 'insensitive' as const } }, { email: { contains: q, mode: 'insensitive' as const } },
-      ...(phone ? [{ phone }] : digits.length >= 3 && !/\p{L}/u.test(q) ? [{ phone: { contains: digits } }] : []),
-    ] } : {}),
-  }
-  const [clients, total] = await Promise.all([
-    db.client.findMany({
-      where, orderBy: { createdAt: 'desc' }, skip: (page - 1) * PER_PAGE, take: PER_PAGE,
-      select: { id: true, name: true, phone: true, email: true, anonymizedAt: true, createdAt: true, _count: { select: { requests: true } }, requests: { orderBy: { createdAt: 'desc' }, take: 1, select: { createdAt: true } } },
-    }),
-    db.client.count({ where }),
-  ])
-  const pages = Math.max(1, Math.ceil(total / PER_PAGE))
+  const { clients, total } = await clientList({ q, page, erased: !!erased })
+  const pages = Math.max(1, Math.ceil(total / CLIENTS_PER_PAGE))
   const href = (n: number) => `/admin/clients?${new URLSearchParams({ ...(q ? { q } : {}), ...(erased ? { erased } : {}), page: String(n) })}`
   return (
     <StaffShell user={user} wide>

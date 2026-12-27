@@ -1,11 +1,10 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { z } from 'zod'
 import { BackLink, Card, Notice } from '@/components/ui'
 import { formatPhone } from '@/domain/phone'
 import { formatScaled } from '@/domain/units'
 import { requirePage } from '@/server/auth/session'
-import { db } from '@/server/db'
+import { personDetail } from '@/server/pages/settings'
 import { ActionForm } from '../../action-form'
 import { resetPasswordAction, resetSecondFactorAction, setActiveAction, updatePersonAction } from '../../actions'
 import { PersonFields } from '../fields'
@@ -15,23 +14,17 @@ export const metadata: Metadata = { title: 'Профил' }
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const me = await requirePage('admin')
   const { id } = await params
-  const p = z.uuid().safeParse(id).success ? await db.user.findUnique({
-    where: { id },
-    select: {
-      id: true, name: true, email: true, phone: true, active: true, feeCents: true, totpEnabledAt: true, roles: { select: { role: true } },
-      _count: { select: { appointments: { where: { status: 'active', startsAt: { gt: new Date() } } } } },
-    },
-  }) : null
+  const p = await personDetail(id)
   if (!p) notFound()
   return (
     <div className="space-y-6">
       <BackLink href="/admin/settings/people">Към всички хора</BackLink>
       <h1 className="text-2xl sm:text-3xl">{p.name}</h1>
       {!p.active && <Notice tone="warn">Профилът е спрян. Човекът не може да влезе.</Notice>}
-      {p._count.appointments > 0 && <Notice>Предстоящи огледи: {p._count.appointments}. Преди да спрете профила, прехвърлете ги на друг инженер.</Notice>}
+      {p.visits > 0 && <Notice>Предстоящи огледи: {p.visits}. Преди да спрете профила, прехвърлете ги на друг инженер.</Notice>}
       <Card>
         <ActionForm action={updatePersonAction.bind(null, p.id)}>
-          <PersonFields value={{ name: p.name, email: p.email, phone: p.phone ? formatPhone(p.phone) : '', fee: p.feeCents === null ? '' : formatScaled(p.feeCents, 2), roles: p.roles.map((r) => r.role) }} />
+          <PersonFields value={{ name: p.name, email: p.email, phone: p.phone ? formatPhone(p.phone) : '', fee: p.feeCents === null ? '' : formatScaled(p.feeCents, 2), roles: p.roles }} />
           <p className="text-sm">При смяна на роля човекът излиза от всички устройства.</p>
         </ActionForm>
       </Card>
@@ -39,8 +32,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         <h2 className="text-lg">Достъп</h2>
         <ActionForm action={resetPasswordAction.bind(null, p.id)} submit="Нова временна парола" variant="secondary" confirm="Старата парола спира да важи и човекът излиза от всички устройства. Продължавате ли?" />
         <div className="border-t border-line pt-6">
-          <p className="mb-3">Двуфакторна защита: <strong className="text-navy">{p.totpEnabledAt ? 'включена' : 'не е настроена'}</strong></p>
-          {p.totpEnabledAt && <ActionForm action={resetSecondFactorAction.bind(null, p.id)} submit="Нулирай втората стъпка" variant="secondary" confirm="Направете го само ако човекът е загубил телефона си. Продължавате ли?" />}
+          <p className="mb-3">Двуфакторна защита: <strong className="text-navy">{p.secondFactor ? 'включена' : 'не е настроена'}</strong></p>
+          {p.secondFactor && <ActionForm action={resetSecondFactorAction.bind(null, p.id)} submit="Нулирай втората стъпка" variant="secondary" confirm="Направете го само ако човекът е загубил телефона си. Продължавате ли?" />}
         </div>
         <div className="border-t border-line pt-6">
           {p.active

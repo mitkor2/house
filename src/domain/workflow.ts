@@ -6,6 +6,9 @@ export type Role = 'admin' | 'engineer' | 'reviewer'
 /** What a reviewer may open: handed in at least once. Before that the inspection is between the engineer and the admins. */
 export const REVIEWABLE: Status[] = ['submitted', 'in_review', 'returned', 'approved', 'sent', 'closed']
 
+/** While the engineer may still change findings. */
+export const ENGINEER_EDITS: Status[] = ['in_progress', 'returned']
+
 export type TransitionFacts = {
   /** Null = the system (jobs, public form). */
   actor: { id: string; roles: readonly Role[] } | null

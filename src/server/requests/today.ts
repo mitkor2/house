@@ -13,12 +13,6 @@ const todaySelect = {
 } satisfies Prisma.RequestSelect
 export type TodayRow = Prisma.RequestGetPayload<{ select: typeof todaySelect }>
 
-/** The report is due by the end of the day after the visit, unless a due time is set on it. */
-export function reportDue(row: Pick<TodayRow, 'inspection' | 'appointments'>): Date | null {
-  const visit = row.appointments[0]?.startsAt
-  return row.inspection?.report?.dueAt ?? (visit ? toSofia(visit).startOf('day').plus({ days: 2 }).toJSDate() : null)
-}
-
 export async function loadToday(now = new Date()) {
   const today = sofiaDay(sofiaToday(now))
   const yesterday = toSofia(today.start).minus({ days: 1 }).toJSDate()

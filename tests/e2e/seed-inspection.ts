@@ -3,9 +3,25 @@ import pg from 'pg'
 
 /** Plain SQL: the server modules cannot be loaded by the Playwright runner. Invented data only. */
 export async function withDb<T>(fn: (c: pg.Client) => Promise<T>): Promise<T> {
+  // The hosting copy: load .data/php-<port>/env.sh before the run.
+  if (process.env.HC_TEST_URL) return withMariaDb(process.env.HC_TEST_URL, fn)
   const c = new pg.Client({ connectionString: process.env.DATABASE_URL })
   await c.connect()
   try { return await fn(c) } finally { await c.end() }
+}
+/** Takes the same PostgreSQL statements and says them in the words of MariaDB. */
+async function withMariaDb<T>(uri: string, fn: (c: pg.Client) => Promise<T>): Promise<T> {
+  const { createConnection } = await import('mysql2/promise')
+  const c = await createConnection({ uri, timezone: 'Z' })
+  await c.query("SET time_zone = '+00:00'")
+  const query = async (text: string, values: unknown[] = []) => {
+    const order: unknown[] = []
+    const sql = text.replace(/::(?:"\w+"|\w+)/g, '').replace(/([\w.]+)->>'(\w+)'/g, "JSON_VALUE($1, '\$.$2')").replace(/= ANY\((\$\d+)\)/g, 'IN ($1)').replace(/\bnow\(\)/g, 'now(3)')
+      .replace(/\$(\d+)/g, (_, n: string) => { order.push(values[Number(n) - 1]); return '?' })
+    const [r] = await c.query(sql, order)
+    return Array.isArray(r) ? { rows: r, rowCount: r.length } : { rows: [], rowCount: r.affectedRows }
+  }
+  try { return await fn({ query } as unknown as pg.Client) } finally { await c.end() }
 }
 /** An opened visit of the demo engineer; `started` = already in progress. */
 export function seedVisit(started: boolean, engineerEmail = 'engineer@demo.invalid') {

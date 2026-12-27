@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { DAY_PART_LABEL } from './labels'
+import { toSofia } from './time'
 import { TRANSITIONS, type Status } from './workflow'
 
 export const STATUSES: Status[] = [
@@ -11,6 +12,14 @@ export const BEFORE_APPROVAL = STATUSES.filter((s) => TRANSITIONS[s]?.cancelled)
 export const TO_CALL: Status[] = ['new', 'calling', 'no_answer']
 /** The inspection has not started, so package and price may still change. */
 export const BEFORE_VISIT: Status[] = [...TO_CALL, 'scheduled']
+export const CLIENTS_PER_PAGE = 50
+/** What the client sees on the tracking page; the stage is an index here. */
+export const TRACK_STEPS = ['Заявка', 'Обаждане', 'Уговорен час', 'Оглед', 'Проверка на доклада', 'Доклад'] as const
+/** The report is due by the end of the day after the visit, unless a due time is set on it. */
+export function reportDue(row: { inspection: { report: { dueAt: Date | null } | null } | null; appointments: { startsAt: Date }[] }): Date | null {
+  const visit = row.appointments[0]?.startsAt
+  return row.inspection?.report?.dueAt ?? (visit ? toSofia(visit).startOf('day').plus({ days: 2 }).toJSDate() : null)
+}
 /** This many unanswered calls send the request to „За решение“. */
 export const NO_ANSWER_LIMIT = 3
 

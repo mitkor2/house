@@ -16,3 +16,4 @@ foreach (['config', 'json', 'db', 'http', 'crypto', 'valid', 'queue', 'router'] 
 foreach (['domain', 'server'] as $dir)
   foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(__DIR__ . "/$dir", \FilesystemIterator::SKIP_DOTS)) as $f)
     if ($f->getExtension() === 'php') require $f->getPathname();
+require __DIR__ . '/site/layout.php';

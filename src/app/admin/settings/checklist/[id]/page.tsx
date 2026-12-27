@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { z } from 'zod'
 import { BackLink, Badge, Card, cx, Notice } from '@/components/ui'
 import { approvals, diffChecklists, groups } from '@/domain/checklist/edit'
 import { parseChecklist } from '@/domain/checklist/schema'
@@ -9,7 +8,7 @@ import type { Checklist, Item } from '@/domain/checklist/types'
 import { SEVERITY_LABEL } from '@/domain/labels'
 import { requirePage } from '@/server/auth/session'
 import { currentChecklist } from '@/server/config/checklist'
-import { db } from '@/server/db'
+import { checklistVersion } from '@/server/pages/settings'
 import { ActionForm, AreaField, CheckField, SelectField, Switch, TextField } from '../../action-form'
 import { addItemAction, approveAction, discardAction, editItemAction, editRuleAction, editSectionAction, publishAction } from '../../actions'
 
@@ -29,7 +28,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   await requirePage('admin')
   const { id } = await params
   const q = await searchParams
-  const v = z.uuid().safeParse(id).success ? await db.checklistVersion.findUnique({ where: { id } }) : null
+  const v = await checklistVersion(id)
   if (!v) notFound()
   const draft = !v.publishedAt
   const c = parseChecklist(v.content)

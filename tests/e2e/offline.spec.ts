@@ -50,6 +50,8 @@ test('visit without a connection: answers, 20 photos and a browser restart arriv
   const { inspectionId, requestId } = await seedVisit(false)
   let { context, page } = await browser(baseURL!)
   await signIn(page, 'engineer@demo.invalid')
+  // The list is saved in the background; without this wait the cable is sometimes pulled first.
+  await keptOffline(page, '/engineer')
   await page.goto(ui.path(inspectionId))
   await expect(ui.save(page)).toHaveText('Записано')
   await keptOffline(page, ui.path(inspectionId))

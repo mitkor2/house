@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import pg from 'pg'
 import { signIn } from './helpers'
+import { withDb } from './seed-inspection'
 
 /** Uses its own admin and requests (invented people), so other specs keep their second-factor enrolment. */
-const db = new pg.Client({ connectionString: process.env.DATABASE_URL })
+const db = { query: (text: string, values?: unknown[]) => withDb((c) => c.query(text, values)) }
 const adminId = randomUUID()
 const email = `${adminId}@demo.invalid`
 const created: { request: string; property: string; client: string }[] = []
@@ -25,7 +25,6 @@ async function addRequest(name: string) {
 }
 
 test.beforeAll(async () => {
-  await db.connect()
   await db.query(`INSERT INTO users (id, email, name, password_hash, updated_at) SELECT $1, $2, 'Демо Обаждания', password_hash, now() FROM users WHERE email = 'admin@demo.invalid'`, [adminId, email])
   await db.query(`INSERT INTO roles (user_id, role) VALUES ($1, 'admin')`, [adminId])
 })
@@ -36,7 +35,6 @@ test.afterAll(async () => {
     await db.query('DELETE FROM clients WHERE id = $1', [c.client])
   }
   await db.query('DELETE FROM users WHERE id = $1', [adminId])
-  await db.end()
 })
 
 test('the call screen works on a phone', async ({ page }) => {

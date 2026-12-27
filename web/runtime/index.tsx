@@ -41,7 +41,8 @@ class Boundary extends Component<{ children: ReactNode; id: number }, { failed: 
 
 let root: Root | undefined
 let draw = 0
-async function show(p: Payload) {
+/** `commit` changes the address together with the page, not while its parts are still loading. */
+async function show(p: Payload, commit?: () => void) {
   setPayload(p)
   const id = ++draw
   const params = Promise.resolve(p.params)
@@ -55,8 +56,10 @@ async function show(p: Payload) {
   const route = p.route ? routes[p.route] : undefined
   const missing = async () => {
     const at = route?.notFound ?? notFoundFor(p.path)
-    const N = (await notFounds[at]!()).default as AnyFn
-    title = 'Не е намерено'
+    const mod = await notFounds[at]!()
+    const N = mod.default as AnyFn
+    const own = (mod as { metadata?: { title?: unknown } }).metadata?.title
+    title = typeof own === 'string' ? own : 'Не е намерено'
     return wrap(<N />, [])
   }
   if (p.error === 'error') node = <RouteError retry={() => location.reload()} error={new Error('server')} />
@@ -74,6 +77,7 @@ async function show(p: Payload) {
     }
   }
   if (id !== draw) return
+  commit?.()
   document.title = title ? `${title} | House Check` : 'House Check'
   root ??= createRoot(document.getElementById('root')!)
   startTransition(() => root!.render(<Boundary id={id}>{node}</Boundary>))
@@ -98,9 +102,7 @@ setLoader(async (url, mode) => {
     if (mode === 'refresh' && next.href === location.href) return
     return (await import('./nav')).load(next.href, mode === 'push' ? 'push' : 'replace')
   }
-  if (mode === 'push') history.pushState(null, '', to)
-  else if (mode === 'replace') history.replaceState(null, '', to)
-  await show(p)
+  await show(p, () => { if (mode === 'push') history.pushState(null, '', to); else if (mode === 'replace') history.replaceState(null, '', to) })
   if (mode === 'push') { if (to.hash) document.getElementById(to.hash.slice(1))?.scrollIntoView(); else scrollTo(0, 0) }
 })
 addEventListener('popstate', () => { void import('./nav').then((n) => n.load(location.href, 'pop')) })

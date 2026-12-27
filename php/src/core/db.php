@@ -38,7 +38,7 @@ final class DB {
     $st = $this->pdo->prepare($sql);
     foreach ($params as $k => $v) {
       $v = $v instanceof \DateTimeInterface ? \DateTimeImmutable::createFromInterface($v)->setTimezone(utc())->format('Y-m-d H:i:s.v') : ($v instanceof \BackedEnum ? $v->value : (is_bool($v) ? (int) $v : $v));
-      $st->bindValue(is_int($k) ? $k + 1 : $k, is_float($v) ? (string) $v : $v, is_int($v) ? \PDO::PARAM_INT : ($v === null ? \PDO::PARAM_NULL : \PDO::PARAM_STR));
+      $st->bindValue(is_int($k) ? $k + 1 : $k, is_float($v) ? json_encode($v) : $v, is_int($v) ? \PDO::PARAM_INT : ($v === null ? \PDO::PARAM_NULL : \PDO::PARAM_STR));
     }
     $st->execute();
     return $st;
@@ -118,6 +118,11 @@ final class DB {
   }
 }
 function db(): DB { static $db; return $db ??= new DB; }
+/** pg_advisory_xact_lock(): $fn runs while nobody else holds $name. Open the transaction inside, so that it ends before the lock does. */
+function locked(string $name, callable $fn): mixed {
+  if ((int) db()->raw("SELECT GET_LOCK(CONCAT(LEFT(DATABASE(), 30), '.', ?), 15) AS ok", [$name])[0]['ok'] !== 1) throw new \RuntimeException("lock $name is busy");
+  try { return $fn(); } finally { db()->raw("SELECT RELEASE_LOCK(CONCAT(LEFT(DATABASE(), 30), '.', ?))", [$name]); }
+}
 /** True for a violation of the named constraint. */
 function violates(\Throwable $e, string $constraint): bool { return $e instanceof \PDOException && str_contains($e->getMessage(), $constraint); }
 function uuid(): string { $b = random_bytes(16); $b[6] = chr(ord($b[6]) & 15 | 64); $b[8] = chr(ord($b[8]) & 63 | 128); return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($b), 4)); }

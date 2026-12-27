@@ -10,10 +10,10 @@ import { PROPERTY_LABEL, STAGE_LABEL } from '@/domain/labels'
 import { formatDateTime } from '@/domain/time'
 import { formatArea } from '@/domain/units'
 import { requirePage } from '@/server/auth/session'
-import { db } from '@/server/db'
 import { AppError } from '@/server/errors'
-import { loadInspectionView, loadTemplates, type PhotoView, type ScopeView } from '@/server/findings/view'
-import { approvalBlockers, assertCanOpenReview } from '@/server/review'
+import type { PhotoView, ScopeView } from '@/server/findings/view'
+import { reviewPage } from '@/server/pages/review'
+import { assertCanOpenReview } from '@/server/review'
 import { Decision, Reopen, ReviewFindings, StartReview, SummaryForm } from './panels'
 
 export const metadata: Metadata = { title: 'Проверка' }
@@ -23,7 +23,7 @@ export default async function Page({ params }: PageProps<'/review/[inspectionId]
   const { inspectionId: id } = await params
   if (!z.uuid().safeParse(id).success) notFound()
   await assertCanOpenReview(user, id).catch((e: unknown) => { if (e instanceof AppError && e.status === 404) notFound(); throw e })
-  const [view, templates, blockers] = await Promise.all([loadInspectionView(id), loadTemplates(), approvalBlockers(db, id)])
+  const { view, templates, blockers } = await reviewPage(id)
   const { status, property: p } = view
   const editable = status === 'in_review' && view.reviewerId === user.id
   const active = view.findings.filter((f) => f.active)

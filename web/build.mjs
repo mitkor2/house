@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { build } from 'esbuild'
+import { siteParts } from './site-parts.mjs'
 
 const root = path.resolve(import.meta.dirname, '..')
 const app = path.join(root, 'src/app')
@@ -38,6 +39,8 @@ function exportsOf(file) {
   const consts = [...s.matchAll(/^export (?:const|class) (\w+)/gm)].map((m) => m[1])
   return { fns, consts }
 }
+/** Server actions post to PHP under "<file>.<function>". */
+const actions = (id, fns) => ({ contents: `import { serverAction } from ${JSON.stringify(path.join(root, 'web/runtime/action.ts'))}\n` + fns.map((n) => `export const ${n} = serverAction(${JSON.stringify(`${id}.${n}`)})`).join('\n'), loader: 'js', resolveDir: root })
 const next = (f) => path.join(root, 'web/runtime/next', f)
 const plugin = {
   name: 'hc',
@@ -51,11 +54,15 @@ const plugin = {
     b.onResolve({ filter: /^(next\/(headers|cache|server)|server-only)$/ }, () => ({ path: next('empty.ts') }))
     b.onResolve({ filter: /^@\/generated\// }, () => ({ path: next('empty.ts') }))
     // Server code never reaches the browser: only its names do.
+    // The hosting copy always takes requests through the form (SITE_BOOKING is for the static export).
+    b.onResolve({ filter: /^@\/server\/env$/ }, () => ({ path: 'env', namespace: 'env' }))
+    b.onLoad({ filter: /.*/, namespace: 'env' }, () => ({ contents: 'export const env = () => ({})', loader: 'js' }))
     b.onResolve({ filter: /^@\/server\// }, (a) => ({ path: a.path.slice('@/server/'.length), namespace: 'server' }))
     b.onLoad({ filter: /.*/, namespace: 'server' }, (a) => {
       const file = resolveFile(path.join(root, 'src/server', a.path))
       if (!file) return { errors: [{ text: `@/server/${a.path} does not exist` }] }
       const { fns, consts } = exportsOf(file)
+      if (/^\s*['"]use server['"]/.test(readFileSync(file, 'utf8'))) return actions(`server/${a.path}`, fns)
       return {
         contents: `import { fromServer } from ${JSON.stringify(path.join(root, 'web/runtime/data.ts'))}\n`
           + [...fns, ...consts].map((n) => `export const ${n} = /* @__PURE__ */ fromServer(${JSON.stringify(a.path)}, ${JSON.stringify(n)})`).join('\n'),
@@ -67,7 +74,7 @@ const plugin = {
       if (!/^\s*['"]use server['"]/.test(s)) return undefined
       const id = path.relative(app, a.path).replace(/\.tsx?$/, '')
       const { fns } = exportsOf(a.path)
-      return { contents: `import { serverAction } from ${JSON.stringify(path.join(root, 'web/runtime/action.ts'))}\n` + fns.map((n) => `export const ${n} = serverAction(${JSON.stringify(`${id}.${n}`)})`).join('\n'), loader: 'js', resolveDir: root }
+      return actions(id, fns)
     })
   },
 }
@@ -79,7 +86,8 @@ const r = await build({
   minify: !dev, sourcemap: dev ? 'inline' : false, metafile: true, entryNames: 'app-[hash]', chunkNames: 'chunk-[hash]', charset: 'utf8', legalComments: 'none', keepNames: false,
   define: { 'process.env.NODE_ENV': dev ? '"development"' : '"production"', 'process.env': '{}' }, plugins: [plugin], alias: { '@': path.join(root, 'src') }, logLevel: 'warning', absWorkingDir: root,
 })
-const js = Object.entries(r.metafile.outputs).find(([, o]) => o.entryPoint)[0]
+// Chunks loaded with import() have an entryPoint as well.
+const js = Object.entries(r.metafile.outputs).find(([, o]) => o.entryPoint === 'web/runtime/index.tsx')[0]
 
 // Styles: the same Tailwind source; the font that next/font served comes from a file next to it.
 const fonts = [['Regular', 400], ['SemiBold', 600], ['Bold', 700]].map(([n, w]) => {
@@ -94,8 +102,9 @@ const css = `${fonts}:root{--font-manrope:Manrope}${readFileSync(tmp, 'utf8')}`
 const cssName = `style-${createHash('sha256').update(css).digest('hex').slice(0, 8)}.css`
 writeFileSync(tmp, css)
 renameSync(tmp, path.join(out, cssName))
-if (out !== path.join(root, 'php/public')) for (const f of ['index.php', '.htaccess']) cpSync(path.join(root, 'php/public', f), path.join(out, f))
+if (out !== path.join(root, 'php/public')) for (const f of ['index.php', '.htaccess', '.user.ini']) cpSync(path.join(root, 'php/public', f), path.join(out, f))
 for (const f of ['brand', 'icons', 'sw.js', 'manifest.webmanifest']) cpSync(path.join(root, 'public', f), path.join(out, f), { recursive: true })
 const chunks = readdirSync(out).filter((f) => /^(app|chunk|style|font)-/.test(f)).map((f) => `/${f}`)
 writeFileSync(path.join(out, 'assets.php'), `<?php return ['js' => '/${path.basename(js)}', 'css' => '/${cssName}', 'all' => [${chunks.map((c) => `'${c}'`).join(', ')}]];\n`)
+writeFileSync(path.join(out, 'site-parts.php'), await siteParts(root))
 console.log(`built ${chunks.length} files, entry ${Math.round(r.metafile.outputs[js].bytes / 1024)} KB`)

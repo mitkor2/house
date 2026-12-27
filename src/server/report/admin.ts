@@ -1,4 +1,5 @@
 import 'server-only'
+import { REPORT_VIEWS, type ReportViewKey } from '@/domain/report/lists'
 import { z } from 'zod'
 import type { ReportSnapshot } from '@/domain/report/types'
 import type { Status } from '@/domain/workflow'
@@ -12,13 +13,7 @@ import { sendApproved } from './deliver'
 import { linkExpiry } from './links'
 import { reportDueAt } from './snapshot'
 
-export const REPORT_VIEWS = {
-  drafts: { label: 'Чернови', statuses: ['in_progress', 'returned'] },
-  review: { label: 'За проверка', statuses: ['submitted', 'in_review'] },
-  approved: { label: 'За изпращане', statuses: ['approved'] },
-  sent: { label: 'Изпратени', statuses: ['sent', 'closed'] },
-} as const satisfies Record<string, { label: string; statuses: Status[] }>
-export type ReportViewKey = keyof typeof REPORT_VIEWS
+export { REPORT_VIEWS, type ReportViewKey }
 
 const OPEN: Status[] = ['in_progress', 'returned', 'submitted', 'in_review', 'approved']
 const ROW = {

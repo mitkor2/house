@@ -18,4 +18,5 @@ php/public/icons
 php/public/sw.js
 php/public/manifest.webmanifest
 php/public/assets.php
+php/public/site-parts.php
 php/public/app.php

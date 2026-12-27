@@ -92,10 +92,16 @@ test('a form opened before an update asks for a reload and keeps what was typed'
   await page.evaluate((draft) => sessionStorage.setItem('hc_request', JSON.stringify({ draft, done: null })), filled())
   await page.goto('/zayavi?stapka=4')
   // The server does not know the action of an older build.
-  await page.route('**/zayavi*', (route) => (route.request().method() === 'POST' ? route.continue({ headers: { ...route.request().headers(), 'next-action': `40${'0'.repeat(40)}` } }) : route.continue()))
+  const php = !!process.env.HC_TEST_URL
+  const posts = php ? '**/_action' : '**/zayavi*'
+  await page.route(posts, (route) => {
+    const r = route.request()
+    if (php) return route.continue({ postData: JSON.stringify({ ...(r.postDataJSON() as object), id: 'gone.fn' }) })
+    return route.continue(r.method() === 'POST' ? { headers: { ...r.headers(), 'next-action': `40${'0'.repeat(40)}` } } : {})
+  })
   await page.getByRole('button', { name: 'Изпратете заявката' }).click()
   await expect(page.getByText(/Презаредете страницата и изпратете отново/)).toBeVisible()
-  await page.unroute('**/zayavi*')
+  await page.unroute(posts)
   await page.reload()
   await expect(page.getByLabel('Име', { exact: true })).toHaveValue('Тест Купувач')
   await page.getByRole('button', { name: 'Изпратете заявката' }).click()

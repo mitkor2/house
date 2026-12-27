@@ -3,12 +3,10 @@ import { notFound } from 'next/navigation'
 import { ReportView } from '@/components/report/report-view'
 import { StaffShell } from '@/components/staff-shell'
 import { Notice } from '@/components/ui'
-import { photosOf } from '@/domain/report/view'
 import { requirePage } from '@/server/auth/session'
 import { AppError } from '@/server/errors'
 import { requireViewer } from '@/server/inspections/access'
-import { loadDraft } from '@/server/report/snapshot'
-import { storage } from '@/server/storage'
+import { draftPage } from '@/server/pages/reports'
 
 export const metadata: Metadata = { title: 'Чернова на доклад' }
 
@@ -17,8 +15,7 @@ export default async function Page({ params }: { params: Promise<{ inspectionId:
   const user = await requirePage()
   const { inspectionId } = await params
   await requireViewer(inspectionId, user).catch((e) => { if (e instanceof AppError) notFound(); throw e })
-  const draft = await loadDraft(inspectionId)
-  const urls = new Map(await Promise.all(photosOf(draft).map(async (p) => [p.id, await storage().signedUrl(p.storageKey, { ttlSec: 1800 })] as const)))
+  const { report: draft, urls } = await draftPage(inspectionId)
   const missing = draft.findings.filter((f) => !f.recommendation).length
   return (
     <StaffShell user={user}>
@@ -29,7 +26,7 @@ export default async function Page({ params }: { params: Promise<{ inspectionId:
         <Notice tone="warn"><strong>Чернова.</strong> Не е одобрена и клиентът не я вижда.</Notice>
         {missing > 0 && <Notice tone="error">Констатации без препоръка: {missing}. Докладът не може да се одобри така.</Notice>}
       </div>
-      <div className="rounded-card border border-line bg-white shadow-card p-4 sm:p-8"><ReportView report={draft} photoUrl={(p) => urls.get(p.id)!} /></div>
+      <div className="rounded-card border border-line bg-white shadow-card p-4 sm:p-8"><ReportView report={draft} photoUrl={(p) => urls[p.id]!} /></div>
     </StaffShell>
   )
 }

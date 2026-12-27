@@ -4,14 +4,14 @@ import { StaffShell } from '@/components/staff-shell'
 import { BackLink, Badge, buttonClass, ButtonLink, Card, Notice, StatusBadge } from '@/components/ui'
 import { formatDate, formatDateTime } from '@/domain/time'
 import { requirePage } from '@/server/auth/session'
-import { reportDetail } from '@/server/report/admin'
+import { reportPage } from '@/server/pages/reports'
 import { ActionButton, SendForm } from '../controls'
 
 export const metadata: Metadata = { title: 'Доклад' }
 
 export default async function Page({ params }: { params: Promise<{ inspectionId: string }> }) {
   const user = await requirePage('admin')
-  const i = await reportDetail((await params).inspectionId)
+  const i = await reportPage((await params).inspectionId)
   if (!i) notFound()
   const { request, report } = i
   const base = `/admin/reports/${i.id}`
@@ -39,7 +39,7 @@ export default async function Page({ params }: { params: Promise<{ inspectionId:
         {request.status === 'approved' && (
           <Card className="space-y-3">
             <h2 className="text-lg">Изпращане</h2>
-            {newest?.pdfKey ? <SendForm inspectionId={i.id} email={request.client.email} /> : (
+            {newest?.pdfReady ? <SendForm inspectionId={i.id} email={request.client.email} /> : (
               <><Notice>PDF файлът се прави. Обикновено отнема под минута.</Notice><ActionButton kind="retryPdf" id={i.id} done="Пуснато е отново.">Направи PDF отново</ActionButton></>
             )}
           </Card>
@@ -54,10 +54,10 @@ export default async function Page({ params }: { params: Promise<{ inspectionId:
           <ul className="divide-y divide-line">
             {report?.versions.map((v) => (
               <li key={v.id} className="space-y-2 py-3">
-                <p><strong className="text-navy">Версия {v.version}</strong>, {formatDateTime(v.createdAt)}, одобрил: {i.approver.get(v.approvedById) ?? 'неизвестен'}</p>
+                <p><strong className="text-navy">Версия {v.version}</strong>, {formatDateTime(v.createdAt)}, одобрил: {v.approvedBy ?? 'неизвестен'}</p>
                 {v.reason && <p>Причина: {v.reason}</p>}
                 <div className="flex flex-wrap gap-3">
-                  {v.pdfKey ? <a className={buttonClass('secondary')} href={`${base}/v/${v.version}/pdf`}>PDF</a> : <span className="self-center text-sm">PDF още няма</span>}
+                  {v.pdfReady ? <a className={buttonClass('secondary')} href={`${base}/v/${v.version}/pdf`}>PDF</a> : <span className="self-center text-sm">PDF още няма</span>}
                   <a className={buttonClass('secondary')} href={`${base}/v/${v.version}/docx`}>Word</a>
                 </div>
               </li>

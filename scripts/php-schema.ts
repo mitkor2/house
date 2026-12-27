@@ -6,7 +6,7 @@
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 
-const LONG = new Set(['body', 'note', 'text', 'observed', 'recommendation', 'summary', 'returnNote', 'clientNote', 'internalNote', 'error', 'severityReason', 'dismissedReason', 'noPhotoReason', 'title', 'caption', 'listingUrl', 'cancelReason', 'reason', 'parkingNote', 'accessPerson', 'address', 'measurement', 'contact', 'subject', 'audience', 'totpSecretEnc', 'value', 'place', 'passwordHash'])
+const LONG = new Set(['body', 'note', 'text', 'observed', 'recommendation', 'summary', 'returnNote', 'clientNote', 'internalNote', 'error', 'severityReason', 'dismissedReason', 'noPhotoReason', 'title', 'caption', 'listingUrl', 'cancelReason', 'reason', 'parkingNote', 'accessPerson', 'address', 'measurement', 'contact', 'subject', 'audience', 'totpSecretEnc', 'value', 'place', 'passwordHash', 'specialist', 'device', 'unit'])
 const src = readFileSync('prisma/schema.prisma', 'utf8')
 const models: Record<string, { table: string; cols: Record<string, [string, string]> }> = {}
 let out = '// Generated from ../schema.prisma by `npm run php:schema`. Do not edit.\n'
@@ -44,4 +44,4 @@ writeFileSync('prisma/mysql/schema.prisma', out)
 const php = Object.values(models).map((m) => `  '${m.table}' => [${Object.entries(m.cols).map(([k, [c, t]]) => `'${k}' => ['${c}', '${t}']`).join(', ')}],`).join('\n')
 writeFileSync('php/src/core/schema.php', `<?php\n// Generated from prisma/schema.prisma by \`npm run php:schema\`. table => [field => [column, type]]\nreturn [\n${php}\n];\n`)
 const ddl = execFileSync('npx', ['prisma', 'migrate', 'diff', '--from-empty', '--to-schema', 'prisma/mysql/schema.prisma', '--script'], { encoding: 'utf8', env: { ...process.env, DATABASE_URL: 'mysql://x:x@localhost:3306/x' } })
-if (process.argv.includes('--init')) writeFileSync('php/migrations/001_init.sql', ddl.replaceAll(' DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci', ' DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin'))
+if (process.argv.includes('--init')) writeFileSync('php/migrations/001_init.sql', ddl.replaceAll(' DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci', ' ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin'))

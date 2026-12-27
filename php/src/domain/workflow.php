@@ -4,6 +4,8 @@ namespace HC\domain\workflow;
 const STATUSES = ['new', 'calling', 'no_answer', 'scheduled', 'in_progress', 'submitted', 'in_review', 'returned', 'approved', 'sent', 'closed', 'cancelled'];
 /** What a reviewer may open: handed in at least once. */
 const REVIEWABLE = ['submitted', 'in_review', 'returned', 'approved', 'sent', 'closed'];
+/** While the engineer may still change findings. */
+const ENGINEER_EDITS = ['in_progress', 'returned'];
 const CANCELLABLE = ['new', 'calling', 'no_answer', 'scheduled', 'in_progress', 'submitted', 'in_review', 'returned'];
 
 /** The only place that defines how a request moves. from => to => [who, note required, needs appointment] */

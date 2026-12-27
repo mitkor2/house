@@ -1,33 +1,14 @@
 import 'server-only'
-import { z } from 'zod'
 import type { Prisma } from '@/generated/prisma/client'
 import { normalizePhone } from '@/domain/phone'
+import type { Filters } from '@/domain/request-filters'
 import { phoneFragments, STATUSES } from '@/domain/requests'
 import { sofiaDay } from '@/domain/time'
-import type { Status } from '@/domain/workflow'
 import { db } from '../db'
 
+export { filtersSchema, type Filters } from '@/domain/request-filters'
 export const PAGE_SIZE = 25
 const BOARD_LIMIT = 15
-
-const flag = z.literal('1').optional().catch(undefined)
-/** Query string of /admin/requests. Anything malformed is ignored rather than refused. */
-export const filtersSchema = z.object({
-  q: z.string().trim().max(100).catch('').default(''),
-  status: z.enum(STATUSES as [Status, ...Status[]]).optional().catch(undefined),
-  /** a package id or 'none' = the client asked for advice */
-  package: z.union([z.uuid(), z.literal('none')]).optional().catch(undefined),
-  /** a partner id, 'any' or 'none' */
-  partner: z.union([z.uuid(), z.enum(['any', 'none'])]).optional().catch(undefined),
-  region: flag,
-  duplicate: flag,
-  decision: flag,
-  from: z.iso.date().optional().catch(undefined),
-  to: z.iso.date().optional().catch(undefined),
-  view: z.enum(['table', 'board']).catch('table').default('table'),
-  page: z.coerce.number().int().min(1).max(100_000).catch(1).default(1),
-})
-export type Filters = z.infer<typeof filtersSchema>
 
 /** Prisma passes % and _ through to ILIKE as wildcards. */
 const like = (s: string) => ({ contains: s.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' as const })

@@ -5,13 +5,13 @@ import { Badge, Empty, PageHead, SeverityBadge, StatusBadge } from '@/components
 import { PROPERTY_LABEL } from '@/domain/labels'
 import { formatDateTime } from '@/domain/time'
 import { requirePage } from '@/server/auth/session'
-import { reviewQueue } from '@/server/review'
+import { reviewLists } from '@/server/pages/review'
 
 export const metadata: Metadata = { title: 'За проверка' }
 
 export default async function Page() {
   const user = await requirePage('reviewer')
-  const [queue, done] = await Promise.all([reviewQueue(user, ['submitted', 'in_review']), reviewQueue(user, ['approved', 'sent', 'closed'], 20)])
+  const { queue, done } = await reviewLists(user)
   const now = new Date()
   return (
     <StaffShell user={user}>
@@ -23,7 +23,7 @@ export default async function Page() {
     </StaffShell>
   )
 }
-function List({ rows, now }: { rows: Awaited<ReturnType<typeof reviewQueue>>; now?: Date }) {
+function List({ rows, now }: { rows: Awaited<ReturnType<typeof reviewLists>>['queue']; now?: Date }) {
   return (
     <ul className="space-y-3">
       {rows.map(({ id, request: r, ...i }) => {

@@ -1,6 +1,6 @@
 import 'server-only'
 import type { Status } from '@/domain/workflow'
-import { TRANSITION_ERROR_LABEL } from '@/domain/workflow'
+import { ENGINEER_EDITS, TRANSITION_ERROR_LABEL } from '@/domain/workflow'
 import type { SessionUser } from '../auth/session'
 import { db, type Tx } from '../db'
 import { AppError, forbidden, notFound } from '../errors'
@@ -8,7 +8,7 @@ import { log } from '../log'
 import { lockInspection } from './index'
 
 export type StaffUser = Pick<SessionUser, 'id' | 'roles'>
-export const ENGINEER_EDITS: Status[] = ['in_progress', 'returned']
+export { ENGINEER_EDITS }
 const wrongState = () => new AppError(409, 'Огледът вече не е в състояние, в което може да го променяте. Презаредете страницата.', 'wrong_state')
 
 const select = {

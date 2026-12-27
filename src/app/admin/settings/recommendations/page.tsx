@@ -1,11 +1,8 @@
 import type { Metadata } from 'next'
 import { Badge, Card } from '@/components/ui'
-import { groups } from '@/domain/checklist/edit'
-import { parseChecklist } from '@/domain/checklist/schema'
 import { DUE_LABEL } from '@/domain/labels'
 import { requirePage } from '@/server/auth/session'
-import { currentChecklist } from '@/server/config/checklist'
-import { db } from '@/server/db'
+import { recommendationLibrary } from '@/server/pages/settings'
 import { ActionForm, AreaField, CheckField, SelectField, TextField } from '../action-form'
 import { deleteRecommendationAction, saveRecommendationAction } from '../actions'
 
@@ -14,13 +11,8 @@ type Value = { matchKey: string | null; title: string; text: string; specialist:
 
 export default async function Page() {
   await requirePage('admin')
-  const [rows, version] = await Promise.all([db.recommendationTemplate.findMany({ orderBy: [{ active: 'desc' }, { title: 'asc' }] }), currentChecklist()])
-  const c = version && parseChecklist(version.content)
-  const targets: [string, string][] = [
-    ['', 'За всяка констатация'],
-    ...(c ? c.rules.map((r): [string, string] => [r.key, `Правило: ${r.text}`]) : []),
-    ...(c ? groups(c).flatMap((g) => g.items.filter((i) => i.type === 'check' || i.type === 'condition').map((i): [string, string] => [i.key, `${g.title}: ${i.label}`])) : []),
-  ]
+  const { rows, targets: known } = await recommendationLibrary()
+  const targets: [string, string][] = [['', 'За всяка констатация'], ...known]
   const name = new Map(targets)
   const fields = (v?: Value) => {
     // A key from an older questionnaire stays selectable, so saving does not lose it.

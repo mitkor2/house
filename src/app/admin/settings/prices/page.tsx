@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { Badge, Card } from '@/components/ui'
 import { formatScaled } from '@/domain/units'
 import { requirePage } from '@/server/auth/session'
-import { db } from '@/server/db'
+import { packagesWithPrices } from '@/server/pages/settings'
 import { getSetting } from '@/server/settings'
 import { ActionForm, AreaField, CheckField, TextField } from '../action-form'
 import { savePackageAction, savePriceRulesAction, saveVat } from '../actions'
@@ -12,10 +12,7 @@ export const metadata: Metadata = { title: 'Пакети и цени' }
 
 export default async function Page() {
   await requirePage('admin')
-  const [vat, packages] = await Promise.all([
-    getSetting('vatRateBp'),
-    db.package.findMany({ orderBy: { sortOrder: 'asc' }, include: { priceRules: { orderBy: [{ propertyType: 'asc' }, { areaOverDm2: { sort: 'asc', nulls: 'first' } }] } } }),
-  ])
+  const [vat, packages] = await Promise.all([getSetting('vatRateBp'), packagesWithPrices()])
   return (
     <div className="space-y-6">
       <h1 className="text-2xl sm:text-3xl">Пакети и цени</h1>

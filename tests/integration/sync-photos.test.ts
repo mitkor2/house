@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import sharp from 'sharp'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { SessionUser } from '@/server/auth/session'
+import { createSession, type SessionUser } from '@/server/auth/session'
 import { sha256 } from '@/server/crypto'
 import { db } from '@/server/db'
 import { env } from '@/server/env'
@@ -11,8 +11,8 @@ import { storage } from '@/server/storage'
 import { createUser } from '../helpers/factory'
 import { asSession, op, phonePhoto, room, runningInspection } from '../helpers/sync-inspection'
 
-const session = vi.hoisted(() => ({ user: null as unknown }))
-vi.mock('@/server/auth/session', () => ({ requireUser: async () => session.user }))
+const jar = vi.hoisted(() => new Map<string, string>())
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: (k: string) => (jar.has(k) ? { value: jar.get(k) } : undefined), set: (k: string, v: string) => void jar.set(k, v), delete: (k: string) => void jar.delete(k) }) }))
 const { POST } = await import('@/app/api/inspections/[id]/photos/route')
 const { GET } = await import('@/app/api/inspections/[id]/photos/[photoId]/route')
 const sync = await import('@/app/api/inspections/[id]/sync/route')
@@ -20,13 +20,18 @@ const files = await import('@/app/api/files/route')
 
 type Running = Awaited<ReturnType<typeof runningInspection>>
 let i: Running
-beforeEach(async () => { i = await runningInspection(); session.user = i.engineer })
+/** An admin counts only with a second factor. */
+async function signIn(u: SessionUser) {
+  await db.user.update({ where: { id: u.id }, data: { totpEnabledAt: new Date() } })
+  await createSession(u.id, true)
+}
+beforeEach(async () => { i = await runningInspection(); await signIn(i.engineer) })
 afterAll(() => db.$disconnect())
 
 const origin = () => new URL(env().APP_URL).origin
 const meta = (over = {}) => ({ id: randomUUID(), scope: 'general', questionKey: null, entryId: null, kind: 'photo', caption: null, annotations: [], takenAt: new Date().toISOString(), ...over })
 async function upload(m: object, data: Buffer | string, headers: Record<string, string> = { Origin: origin() }, user: SessionUser = i.engineer) {
-  session.user = user
+  await signIn(user)
   const form = new FormData()
   form.set('meta', JSON.stringify(m))
   form.set('file', new Blob([typeof data === 'string' ? data : new Uint8Array(data)], { type: 'image/jpeg' }), 'x.jpg')
@@ -34,7 +39,7 @@ async function upload(m: object, data: Buffer | string, headers: Record<string, 
   return { status: res.status, body: (await res.json()) as { id?: string; code?: string } }
 }
 async function open(photoId: string, user: SessionUser, v = '') {
-  session.user = user
+  await signIn(user)
   const res = await GET(new Request(`${origin()}/p?v=${v}`), { params: Promise.resolve({ id: i.inspection.id, photoId }) })
   if (res.status !== 302) return res.status
   return Buffer.from(await (await files.GET(new Request(new URL(res.headers.get('Location')!, origin())))).arrayBuffer())
@@ -96,7 +101,7 @@ describe('photo upload', () => {
     const data = await phonePhoto()
     expect((await upload(meta(), data, {})).status).toBe(403)
     expect((await upload(meta(), data, { Origin: 'https://evil.invalid' })).status).toBe(403)
-    session.user = i.engineer
+    await signIn(i.engineer)
     const forged = await sync.POST(new Request(origin(), { method: 'POST', body: '{}', headers: { Origin: 'https://evil.invalid' } }), { params: Promise.resolve({ id: i.inspection.id }) })
     expect(forged.status).toBe(403)
     const big = await sync.POST(new Request(origin(), { method: 'POST', body: 'x'.repeat(2_000_001), headers: { Origin: origin() } }), { params: Promise.resolve({ id: i.inspection.id }) })
@@ -159,7 +164,7 @@ describe('photo upload', () => {
     expect(await db.photo.findUniqueOrThrow({ where: { id: m.id } })).toMatchObject({ annotatedKey })
   })
   it('drops characters the database cannot store instead of blocking the device', async () => {
-    session.user = i.engineer
+    await signIn(i.engineer)
     const r = room('bedroom', 'Спал\u0000ня \ud800')
     const res = await sync.POST(new Request(origin(), { method: 'POST', body: JSON.stringify({ deviceId: randomUUID(), ops: [op({ t: 'room.add', room: r })] }), headers: { Origin: origin() } }), { params: Promise.resolve({ id: i.inspection.id }) })
     expect(((await res.json()) as { results: { status: string }[] }).results[0]!.status).toBe('applied')

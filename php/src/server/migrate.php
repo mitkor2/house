@@ -2,7 +2,7 @@
 namespace HC;
 
 function migrate(): int {
-  db()->exec('CREATE TABLE IF NOT EXISTS _migrations (name VARCHAR(191) NOT NULL PRIMARY KEY, applied_at DATETIME(3) NOT NULL)');
+  db()->exec('CREATE TABLE IF NOT EXISTS _migrations (name VARCHAR(191) NOT NULL PRIMARY KEY, applied_at DATETIME(3) NOT NULL) ENGINE=InnoDB');
   $done = array_column(db()->raw('SELECT name FROM _migrations'), 'name');
   $n = 0;
   foreach (glob(dirname(__DIR__, 2) . '/migrations/*.sql') as $file) {

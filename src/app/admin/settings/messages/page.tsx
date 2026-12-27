@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
 import { Badge } from '@/components/ui'
+import { TEMPLATES } from '@/domain/messages'
 import { requirePage } from '@/server/auth/session'
 import { getSetting } from '@/server/settings'
 import { ActionForm, AreaField, TextField } from '../action-form'
 import { saveTemplate } from '../actions'
-import { TEMPLATES } from '@/server/messaging/templates'
 
 export const metadata: Metadata = { title: 'Съобщения' }
 

@@ -10,8 +10,10 @@ const SLOW_MS = 6000
 const KEEP_UNUSED_MS = 14 * 24 * 3600_000
 
 const isPage = (path) => path === '/engineer' || path.startsWith('/engineer/')
-const isAsset = (path) => path.startsWith('/_next/static/') || path.startsWith('/brand/') || path.startsWith('/icons/') || path === '/manifest.webmanifest'
-const isHashed = (path) => !DEV && path.startsWith('/_next/static/')
+/** Next puts its files in one folder, the hosting copy (web/build.mjs) next to the pages. Both have a hash in the name. */
+const isBuilt = (path) => path.startsWith('/_next/static/') || /^\/(app|chunk|style|font)-[\w-]+\.(js|css|ttf)$/.test(path)
+const isAsset = (path) => isBuilt(path) || path.startsWith('/brand/') || path.startsWith('/icons/') || path === '/manifest.webmanifest'
+const isHashed = (path) => !DEV && isBuilt(path)
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (e) => {
@@ -146,6 +148,7 @@ function assetUrls(text, from) {
   const out = new Set()
   // Chunk names contain ~ - _ . and may carry a deployment query.
   for (const m of text.matchAll(/(?:\/_next\/)?static\/(?:immutable\/)?(?:chunks|css|media)\/[\w.~\-/%[\]()@]+?\.(?:js|css|woff2?|ttf|otf|png|jpe?g|svg|webp)(?:\?dpl=[\w-]+)?/g)) out.add(m[0].startsWith('/') ? m[0] : `/_next/${m[0]}`)
+  if (!from.startsWith('/_next/')) for (const m of text.matchAll(/["'(]\.?\/((?:app|chunk|style|font)-[\w-]+\.(?:js|css|ttf))["')]/g)) out.add(`/${m[1]}`)
   if (from.endsWith('.css'))
     for (const m of text.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) {
       const u = new URL(m[1], new URL(from, self.location.origin))

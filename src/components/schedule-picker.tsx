@@ -1,42 +1,21 @@
 import type { PreferredSlot } from '@/domain/schedule'
-import { formatDate, formatDateTime, formatTime, sofiaDay, sofiaToday } from '@/domain/time'
+import { formatDate, formatDateTime, formatTime, sofiaToday } from '@/domain/time'
 import { requirePage } from '@/server/auth/session'
-import { db } from '@/server/db'
-import { visitDuration, busySlots } from '@/server/scheduling/appointments'
-import { getSetting } from '@/server/settings'
+import { pickerData } from '@/server/pages/schedule-picker'
 import { PickerForm } from './schedule-picker-form'
 import { Notice } from './ui'
-
-/** How far ahead a visit can be booked from the picker. */
-const HORIZON_DAYS = 120
 
 /** Engineer + hour picker embedded in the admin request screen. Server component. */
 export async function SchedulePicker({ requestId }: { requestId: string }) {
   await requirePage('admin')
-  const request = await db.request.findUnique({
-    where: { id: requestId },
-    select: {
-      status: true, preferredSlots: true, asap: true, signingDeadline: true,
-      client: { select: { email: true } },
-      package: { select: { name: true, durationMin: true } },
-      inspection: { select: { startedAt: true } },
-      appointments: { orderBy: { sequence: 'desc' }, select: { id: true, status: true, startsAt: true, endsAt: true, engineer: { select: { id: true, name: true } } } },
-    },
-  })
-  if (!request) return null
+  const data = await pickerData(requestId)
+  if (!data) return null
+  const { request, engineers, busy, workingHours, travelMin, durationMin, from, to } = data
   const now = new Date()
-  const today = sofiaToday(now)
-  const from = sofiaDay(today).start
-  const to = new Date(from.getTime() + HORIZON_DAYS * 86_400_000)
   const active = request.appointments.find((a) => a.status === 'active')
   const history = request.appointments.filter((a) => a.status !== 'active')
   const moving = request.status === 'scheduled'
   const open = !request.inspection?.startedAt && ['new', 'calling', 'no_answer', 'scheduled'].includes(request.status)
-
-  const [engineers, busy, workingHours, travelMin, durationMin] = await Promise.all([
-    db.user.findMany({ where: { active: true, roles: { some: { role: 'engineer' } } }, orderBy: { name: 'asc' }, select: { id: true, name: true } }),
-    busySlots(from, to), getSetting('workingHours'), getSetting('travelMinutes'), visitDuration(request.package?.durationMin),
-  ])
   return (
     <section aria-label="Час и инженер" className="space-y-4">
       {active && (
@@ -60,7 +39,7 @@ export async function SchedulePicker({ requestId }: { requestId: string }) {
           preferred={(request.preferredSlots as PreferredSlot[] | null) ?? []}
           asap={request.asap}
           deadline={request.signingDeadline?.toISOString().slice(0, 10) ?? null}
-          today={today}
+          today={sofiaToday(from)}
           lastDay={sofiaToday(to)}
           now={now}
           current={moving && active ? { engineerId: active.engineer.id } : null}

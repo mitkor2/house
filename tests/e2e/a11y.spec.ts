@@ -14,7 +14,7 @@ const adminEmail = `${adminId}@demo.invalid`
 
 test.beforeAll(async () => {
   test.setTimeout(180_000)
-  const out = execFileSync('npx', ['tsx', '--conditions=react-server', 'tests/e2e/seed-screens.ts'], { encoding: 'utf8' })
+  const out = execFileSync(...(process.env.HC_TEST_URL ? ['node', ['scripts/php-run.mjs', 'tests/e2e/seed-screens.ts']] : ['npx', ['tsx', '--conditions=react-server', 'tests/e2e/seed-screens.ts']]) as [string, string[]], { encoding: 'utf8' })
   ids = JSON.parse(out.split('\n').find((l) => l.startsWith('{'))!) as Ids
   await withDb(async (c) => {
     await c.query(`INSERT INTO users (id, email, name, password_hash, updated_at) SELECT $1, $2, 'Демо Екрани', password_hash, now() FROM users WHERE email = 'admin@demo.invalid'`, [adminId, adminEmail])

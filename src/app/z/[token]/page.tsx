@@ -4,20 +4,17 @@ import { notFound } from 'next/navigation'
 import { Icon } from '@/components/icons'
 import { buttonClass, cx, Logo, Notice, Ruler } from '@/components/ui'
 import { PROPERTY_LABEL } from '@/domain/labels'
+import { TRACK_STEPS } from '@/domain/requests'
 import { internationalPhone } from '@/domain/site'
 import { formatDate, formatTime, toSofia } from '@/domain/time'
 import { formatArea, formatEuro } from '@/domain/units'
-import { enforceIp } from '@/server/rate-limit'
-import { TRACK_STEPS, trackRequest } from '@/server/requests/track'
-import { getSetting } from '@/server/settings'
+import { trackPage } from '@/server/pages/track'
 
 export const metadata: Metadata = { title: 'Вашата заявка', robots: { index: false, follow: false }, referrer: 'no-referrer' }
 
 export default async function Page({ params }: { params: Promise<{ token: string }> }) {
-  const phone = await getSetting('contactPhone')
-  const allowed = await enforceIp('track-ip', 120, 600).then(() => true, () => false)
-  const view = allowed ? await trackRequest((await params).token) : null
-  if (allowed && !view) notFound()
+  const { phone, limited, view } = await trackPage((await params).token)
+  if (!limited && !view) notFound()
   const rows = view && [
     ['Подадена', formatDate(view.submittedAt)],
     ['Имот', [PROPERTY_LABEL[view.property.type], view.property.areaDm2 ? formatArea(view.property.areaDm2) : null, view.property.place].filter(Boolean).join(', ')],

@@ -1,41 +1,25 @@
 import 'dotenv/config'
-import { existsSync, readFileSync } from 'node:fs'
-import path from 'node:path'
 import { defineConfig } from 'vitest/config'
-
-const root = import.meta.dirname
-/** Test helpers that stay TypeScript: they prepare data or describe errors, the code under test is PHP. */
-const LOCAL = /^server\/(crypto|env|errors|log|seed\/.*)$/
-const file = (p: string) => ['.ts', '.tsx', '/index.ts'].map((x) => path.join(root, 'src', p + x)).find(existsSync)!
+import { phpModule, resolvePhp } from './tests/php/resolve.mjs'
 
 /** Tests import the usual names; functions of src/domain and src/server are answered by php/src. */
 const php = {
   name: 'php-bridge', enforce: 'pre' as const,
   resolveId(id: string, importer?: string) {
-    if (id === 'server-only') return path.join(root, 'tests/server-only.ts')
-    if (id.startsWith('@/generated/prisma/')) return path.join(root, 'src/generated/prisma-mysql/client.ts')
-    if (!id.startsWith('@/')) return null
-    const p = id.slice(2)
-    if (p === 'server/db') return path.join(root, 'tests/php/db.ts')
-    if (p === 'server/queue') return path.join(root, 'tests/php/queue.ts')
-    const fromTest = importer?.startsWith(path.join(root, 'tests/')) || importer?.startsWith('\0php:')
-    if (fromTest && /^(domain|server)\//.test(p) && !LOCAL.test(p)) return `\0php:${p}.ts`
-    return file(p) ?? null
+    const to = resolvePhp(id, importer?.startsWith('\0php:') ? importer.slice(1) : importer)
+    return to?.startsWith('php:') ? `\0${to}.ts` : to
   },
-  load(id: string) {
-    if (!id.startsWith('\0php:')) return null
-    const p = id.slice(5, -3)
-    const src = readFileSync(file(p), 'utf8')
-    const isFn = [...src.matchAll(/^export (?:async )?function (\w+)|^export const (\w+)(?::[^=]*)? = (?:async )?(?:<[^>]*>)?\(/gm)].map((m) => (m[1] ?? m[2])!)
-    const rest = [...src.matchAll(/^export (?:const|class) (\w+)/gm)].map((m) => m[1]!).filter((n) => !isFn.includes(n))
-    const how = p.startsWith('domain/') ? 'callSync' : 'call'
-    return `import { ${how} } from ${JSON.stringify(path.join(root, 'tests/php/bridge.ts'))}\n`
-      + isFn.map((n) => `export const ${n} = (...a) => ${how}(${JSON.stringify(`${p}.${n}`)}, ...a)`).join('\n') + '\n'
-      // Constants and zod schemas come from TypeScript; PHP has its own copy, compared in tests/php.
-      + (rest.length ? `export { ${rest.join(', ')} } from ${JSON.stringify(file(p))}\n` : '')
-  },
+  load(id: string) { return id.startsWith('\0php:') ? phpModule(id.slice(1, -3)) : null },
 }
 const common = { globalSetup: ['tests/php/global-setup.ts'], setupFiles: ['tests/php/isolate.ts'], fileParallelism: false, testTimeout: 30_000 }
 /** Tests that look inside the Node server (its own mocks) have a twin in tests/php instead. */
-const exclude: string[] = []
+const exclude: string[] = [
+  'tests/unit/csp.test.ts', // tests/php/csp.test.ts: no inline scripts, so no nonce
+  'tests/unit/ai-suggest.test.ts', // tests/php/ai-suggest.test.ts: mocks the settings
+  // Mocks of scheduling, messaging, storage and the mail provider: the twins use the real ones and look at the database, the folder of mails and the store.
+  'tests/integration/calls-outcomes.test.ts', 'tests/integration/site-requests.test.ts', 'tests/integration/messaging-delivery.test.ts', 'tests/integration/privacy-erasure.test.ts',
+  'tests/unit/report-html.test.ts', // tests/php/report-html.test.ts: mPDF needs other HTML
+  'tests/integration/report-flow.test.ts', // tests/php/report-flow.test.ts: mocks notify, reads files
+  'tests/integration/review-approval.test.ts', // tests/php/review-approval.test.ts: mocks notify and the version
+]
 export default defineConfig({ plugins: [php], test: { ...common, include: ['tests/unit/**/*.test.ts', 'tests/integration/**/*.test.ts', 'tests/php/**/*.test.ts'], exclude } })

@@ -3,13 +3,13 @@ import { notFound } from 'next/navigation'
 import { z } from 'zod'
 import { StaffShell } from '@/components/staff-shell'
 import { BackLink, ButtonLink, Card, Notice, StatusBadge } from '@/components/ui'
+import { ENGINEER_EDITS } from '@/domain/workflow'
 import { requirePage } from '@/server/auth/session'
-import { db } from '@/server/db'
 import { AppError } from '@/server/errors'
-import { recalculateFindings } from '@/server/findings'
-import { ENGINEER_EDITS, engineerEdits, ownInspection } from '@/server/findings/access'
+import { ownInspection } from '@/server/findings/access'
 import { loadInspectionView, loadTemplates } from '@/server/findings/view'
 import { missingAnswers } from '@/server/inspections/submit'
+import { refreshFindings } from '@/server/pages/findings'
 import { FindingsScreen } from './screen'
 
 export const metadata: Metadata = { title: 'Констатации' }
@@ -21,10 +21,7 @@ export default async function Page({ params }: PageProps<'/engineer/inspections/
   const own = await ownInspection(user, id).catch((e: unknown) => { if (e instanceof AppError && e.status === 404) notFound(); throw e })
   const editable = ENGINEER_EDITS.includes(own.request.status)
   const ready = own.setupConfirmedAt !== null
-  // Suggestions always match the answers the server has now. Idempotent, writes only what changed.
-  if (editable && ready)
-    await db.$transaction(async (tx) => { await engineerEdits(tx, user, id); await recalculateFindings(tx, id) }, { timeout: 20_000 })
-      .catch((e: unknown) => { if (!(e instanceof AppError && e.code === 'wrong_state')) throw e })
+  if (editable && ready) await refreshFindings(user, id)
   const [view, templates, missing] = await Promise.all([loadInspectionView(id), loadTemplates(), editable && ready ? missingAnswers(id) : []])
   const place = [view.property.city, view.property.district, view.property.address].filter(Boolean).join(', ')
   return (

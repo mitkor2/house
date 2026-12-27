@@ -26,7 +26,10 @@ const FEE = '7777'
 const clientEmail = `klient-${run}@demo.invalid`
 const INTERNAL = `Вътрешно ${run}: клиентът бърза`
 const visitDay = nextTuesday()
-const OUTBOX = path.resolve('.data/outbox')
+/** The hosting copy (PHP) keeps its mail in its own folder and sends every server action to one address. */
+const PHP = !!process.env.HC_TEST_URL
+const OUTBOX = path.resolve(process.env.HC_MAIL_DIR ?? '.data/outbox')
+const ACTIONS = PHP ? '**/_action' : '**/review/*'
 
 test.beforeAll(() => withDb(async (c) => {
   await c.query('DELETE FROM rate_limits')
@@ -285,7 +288,7 @@ test('from the public form to the downloaded PDF, and a correction', async ({ br
   await expect(reviewer.getByText('Обобщението е потвърдено.')).toBeVisible()
   await reviewer.getByRole('button', { name: 'Одобри доклада' }).click()
   // The same request is first sent with the engineer's own session.
-  await reviewer.route('**/review/*', async (route) => {
+  await reviewer.route(ACTIONS, async (route) => {
     if (route.request().method() !== 'POST') return route.continue()
     const { cookie: _c, ...headers } = await route.request().allHeaders()
     const r = await site.request.post(route.request().url(), { headers: Object.fromEntries(Object.entries(headers).filter(([k]) => !k.startsWith(':') && k !== 'content-length')), data: route.request().postDataBuffer()! })
@@ -297,7 +300,7 @@ test('from the public form to the downloaded PDF, and a correction', async ({ br
   await reviewer.getByRole('button', { name: 'Да, одобри' }).click()
   await expect(reviewer.getByRole('heading', { name: 'Поправка след одобрение' })).toBeVisible({ timeout: 30_000 })
   expect(refused).toBe(true)
-  await reviewer.unroute('**/review/*')
+  await reviewer.unroute(ACTIONS)
 
   // --- The worker makes the PDF and writes to the client
   await expect.poll(() => reportLinks().length, { timeout: 90_000 }).toBe(1)
@@ -313,7 +316,7 @@ test('from the public form to the downloaded PDF, and a correction', async ({ br
   expect(v1.flat).toContain(mine.number)
   for (const seen of ['Спалня 1', 'Спалня 2', '2,51 м', '0,88 м', 'съдомиялна', 'Климатици']) expect(v1.flat).toContain(seen)
   expect(v1.flat).toContain('Той не е конструктивно становище или сертификат.')
-  v1.pages.forEach((t, n) => expect(t.replace(/\s+/g, ' ')).toContain(`Доклад ${mine.number} housecheck.bg страница ${n + 1} от ${v1.pages.length}`))
+  v1.pages.forEach((t, n) => expect(t.replace(/\s+/g, ' ')).toContain(`Доклад ${PHP ? '№ ' : ''}${mine.number} housecheck.bg страница ${n + 1} от ${v1.pages.length}`))
   for (const text of [v1.flat, page1]) {
     for (const never of ['Спалня 3', 'ТЕЦ', FEE, '77,77', '150 €', 'възнагражд', INTERNAL, staff.admin.email, 'сертифициран', 'гарантираме', 'патентован']) expect(text).not.toContain(never)
   }
@@ -347,7 +350,7 @@ test('from the public form to the downloaded PDF, and a correction', async ({ br
   const old = await admin.request.get(`/admin/reports/${inspectionId}/v/1/pdf`)
   expect(old.ok()).toBe(true)
   expect((await old.body()).subarray(0, 5).toString()).toBe('%PDF-')
-  expect(await withDb(async (c) => (await c.query('SELECT v.version, v.snapshot::text LIKE $2 old FROM report_versions v JOIN reports r ON r.id = v.report_id WHERE r.inspection_id = $1 ORDER BY 1', [inspectionId, '%Открихме липса на дефектнотокова%'])).rows)).toEqual([{ version: 1, old: true }, { version: 2, old: false }])
+  expect(await withDb(async (c) => (await c.query(`SELECT v.version, CASE WHEN v.snapshot::text LIKE $2 THEN 'first' ELSE 'second' END AS text FROM report_versions v JOIN reports r ON r.id = v.report_id WHERE r.inspection_id = $1 ORDER BY 1`, [inspectionId, '%Открихме липса на дефектнотокова%'])).rows)).toEqual([{ version: 1, text: 'first' }, { version: 2, text: 'second' }])
 })
 
 test('no package and no e-mail at first; changed after the engineer opened it; returned once; sent when the address is known', async ({ browser }) => {
@@ -417,7 +420,7 @@ test('no package and no e-mail at first; changed after the engineer opened it; r
   await expect(reviewer.getByRole('heading', { name: 'Поправка след одобрение' })).toBeVisible({ timeout: 30_000 })
 
   // Nothing leaves without an address; the client is told so and the admin has a place for it.
-  await expect.poll(() => withDb(async (c) => (await c.query('SELECT v.pdf_key IS NOT NULL ready FROM report_versions v JOIN reports r ON r.id = v.report_id WHERE r.inspection_id = $1', [inspectionId])).rows[0]?.ready), { timeout: 90_000 }).toBe(true)
+  await expect.poll(() => withDb(async (c) => (await c.query('SELECT v.pdf_key IS NOT NULL ready FROM report_versions v JOIN reports r ON r.id = v.report_id WHERE r.inspection_id = $1', [inspectionId])).rows[0]?.ready), { timeout: 90_000 }).toBeTruthy()
   await client.goto(mine.track)
   await expect(client.getByText(/Нужен ни е Ваш имейл/)).toBeVisible()
   await admin.goto(requestPage)

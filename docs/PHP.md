@@ -26,4 +26,14 @@ The screens are not written twice: `web/build.mjs` bundles the same `src/app` pa
 - `npm run test:php [file]`: the existing unit and integration tests, with every `@/domain/*` and `@/server/*` function answered by PHP (`vitest.php.config.ts`, `tests/php/bridge.ts`). `domain/*` calls are synchronous.
   Database checks in the tests go through a Prisma client for MariaDB. A test that mocks the inside of the Node server is excluded there and has a twin in `tests/php/`.
 - `bash scripts/php-dev.sh 3300 --fresh`: the whole application on http://localhost:3300. End-to-end: `E2E_NO_SERVER=1 APP_URL_E2E=http://localhost:3300 npx playwright test --trace off`.
+- `node scripts/php-run.mjs [port] tests/e2e/seed-x.ts`: runs a TypeScript script against a running copy; its bridge listens on the port + 1000.
 - `php -l` and `npm run typecheck`, `npm run lint`.
+
+## First installation
+`php php/bin/migrate.php`, then `php php/bin/seed.php` (packages, prices, questionnaire, recommendations; never overwrites; `--demo` adds demo people and is refused on https), then `php php/bin/admin.php <e-mail> <name>`: prints a temporary password once.
+
+## On the hosting
+- `bash scripts/php-release.sh` builds `.data/release/app.zip` (unpacked next to `config.php`, outside every web folder) and `public.zip` (unpacked in the web folder of both addresses, each with an `app.php` that returns the path of `php/`).
+- Needs PHP 8.3+ with imagick or gd, intl, mbstring, zip, pdo_mysql, sodium/argon2 and InnoDB. `storage/`, `log/`, `tmp/` next to `config.php` must be writable.
+- Cron, every 5 minutes: `php <path>/php/bin/cron.php` with a PHP 8.3+ binary.
+- `web/site-parts.mjs` draws the data-free parts of the public pages at build time.

@@ -4,18 +4,14 @@ import { Badge, ButtonLink, Card } from '@/components/ui'
 import { CONTACT_ROLE_LABEL } from '@/domain/labels'
 import { formatEuro } from '@/domain/units'
 import { requirePage } from '@/server/auth/session'
-import { db } from '@/server/db'
-import { siteLink } from '@/server/addresses'
+import { partnerList } from '@/server/pages/partners'
 import { CopyLink } from './forms'
 
 export const metadata: Metadata = { title: 'Партньори' }
 
 export default async function Page() {
   const user = await requirePage('admin')
-  const partners = await db.partner.findMany({
-    orderBy: [{ active: 'desc' }, { name: 'asc' }],
-    select: { id: true, code: true, name: true, kind: true, contact: true, discountCents: true, active: true, _count: { select: { requests: true } } },
-  })
+  const partners = await partnerList()
   return (
     <StaffShell user={user}>
       <div className="space-y-6">
@@ -30,10 +26,10 @@ export default async function Page() {
                     <h2 className="text-lg">{p.name} {!p.active && <Badge>Изключен</Badge>}</h2>
                     <p>{CONTACT_ROLE_LABEL[p.kind as keyof typeof CONTACT_ROLE_LABEL] ?? p.kind}{p.contact ? `, ${p.contact}` : ''}</p>
                   </div>
-                  <p className="text-navy"><strong className="text-xl">{p._count.requests}</strong> {p._count.requests === 1 ? 'заявка' : 'заявки'}</p>
+                  <p className="text-navy"><strong className="text-xl">{p.requests}</strong> {p.requests === 1 ? 'заявка' : 'заявки'}</p>
                 </div>
                 <p>Код: <strong className="text-navy">{p.code}</strong>. Отстъпка: {p.discountCents === null ? 'няма' : formatEuro(p.discountCents)}.</p>
-                <CopyLink url={siteLink(`/?ref=${encodeURIComponent(p.code)}`)} />
+                <CopyLink url={p.link} />
                 <ButtonLink variant="quiet" href={`/admin/partners/${p.id}`} className="-ml-5">Редактирай</ButtonLink>
               </Card>
             </li>

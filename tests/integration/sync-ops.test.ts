@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, describe, expect, it } from 'vitest'
 import type { SyncOp } from '@/domain/sync'
 import { db } from '@/server/db'
 import { bootstrapInspection } from '@/server/inspections/bootstrap'
@@ -9,9 +9,6 @@ import { transition } from '@/server/workflow/transition'
 import { createUser } from '../helpers/factory'
 import { asSession, context, op, room, runningInspection, scheduledRequest } from '../helpers/sync-inspection'
 
-const createManualFinding = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => {}))
-vi.mock('@/server/findings', () => ({ createManualFinding }))
-beforeEach(() => { createManualFinding.mockClear() })
 afterAll(() => db.$disconnect())
 
 const deviceId = randomUUID()
@@ -123,9 +120,11 @@ describe('device operations', () => {
     const i = await runningInspection()
     const f = op({ t: 'finding.create', scope: 'general', questionKey: null, title: 'Пукнатина', observed: 'Над вратата', severity: 'yellow', photoIds: [] })
     await send(i, [f])
+    const edited = await db.finding.update({ where: { id: f.id }, data: { title: 'Поправено' } })
     await send(i, [f])
-    expect(createManualFinding).toHaveBeenCalledTimes(1)
-    expect(createManualFinding.mock.calls[0]![1]).toMatchObject({ id: f.id, inspectionId: i.inspection.id, title: 'Пукнатина', photoIds: [] })
+    expect(await db.finding.findMany({ where: { inspectionId: i.inspection.id }, include: { photos: true } })).toMatchObject([
+      { id: f.id, title: 'Поправено', observed: 'Над вратата', severity: 'yellow', source: 'manual', photos: [], updatedAt: edited.updatedAt },
+    ])
     const waits = op({ t: 'finding.create', scope: 'general', questionKey: null, title: 'Теч', observed: '', severity: 'red', photoIds: [randomUUID()] })
     expect((await send(i, [waits])).results[0]).toMatchObject({ status: 'retry' })
   })
