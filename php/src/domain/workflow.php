@@ -30,6 +30,8 @@ const TRANSITION_ERROR_LABEL = [
   'note_required' => 'Напишете причина.',
   'appointment_required' => 'Първо потвърдете час и инженер.',
 ];
+/** Everybody inspects and reviews, an admin also runs the office. Nobody reviews their own inspection. */
+function fullRoles(array $chosen): array { return in_array('admin', $chosen, true) ? ['admin', 'engineer', 'reviewer'] : ['engineer', 'reviewer']; }
 /** @param array $f {actor: ?{id, roles}, engineerId, note?, hasActiveAppointment, hasApprovedVersion?}; a null actor is the system */
 function checkTransition(string $from, string $to, array $f): ?string {
   $edge = TRANSITIONS[$from][$to] ?? ($to === 'cancelled' && in_array($from, CANCELLABLE, true) ? ['admin', true] : null);

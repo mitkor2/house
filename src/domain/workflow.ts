@@ -2,6 +2,8 @@ export type Status =
   | 'new' | 'calling' | 'no_answer' | 'scheduled' | 'in_progress' | 'submitted'
   | 'in_review' | 'returned' | 'approved' | 'sent' | 'closed' | 'cancelled'
 export type Role = 'admin' | 'engineer' | 'reviewer'
+/** The company has two kinds of people: everybody inspects and reviews, an admin also runs the office. Nobody reviews their own inspection. */
+export const fullRoles = (chosen: readonly Role[]): Role[] => (chosen.includes('admin') ? ['admin', 'engineer', 'reviewer'] : ['engineer', 'reviewer'])
 
 /** What a reviewer may open: handed in at least once. Before that the inspection is between the engineer and the admins. */
 export const REVIEWABLE: Status[] = ['submitted', 'in_review', 'returned', 'approved', 'sent', 'closed']

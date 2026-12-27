@@ -13,7 +13,7 @@ if (db()->count('users', 'email = ?', [$email])) $fail('Вече има чове
 $password = server\config\people\temporaryPassword();
 db()->tx(function () use ($email, $name, $password) {
   $id = db()->insert('users', ['email' => $email, 'name' => $name, 'passwordHash' => server\auth\password\hashPassword($password), 'mustChangePassword' => true])['id'];
-  db()->insert('roles', ['userId' => $id, 'role' => 'admin']);
+  foreach (domain\workflow\fullRoles(['admin']) as $role) db()->insert('roles', ['userId' => $id, 'role' => $role]);
   server\audit\audit(null, 'user.create', 'user', $id, ['roles' => ['admin']]);
 });
 echo "Админът е създаден.\nВременна парола (показва се само сега): $password\n";

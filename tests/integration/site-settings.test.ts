@@ -72,7 +72,7 @@ describe('people', () => {
     expect(await sessions(id)).toBe(1)
     expect((await lastAudit()).details).toEqual({ fields: ['phone'] })
     for (const change of [
-      () => updatePerson(admin, id, { ...value, roles: ['engineer', 'reviewer'] }),
+      () => updatePerson(admin, id, { ...value, roles: ['admin'] }),
       () => resetPassword(admin, id),
       () => resetSecondFactor(admin, id),
       () => setPersonActive(admin, id, false),
@@ -81,6 +81,13 @@ describe('people', () => {
       await change()
       expect(await sessions(id)).toBe(0)
     }
+  })
+  it('gives everybody the right to inspect and review, and an admin the office as well', async () => {
+    const rolesOf = async (id: string) => (await db.role.findMany({ where: { userId: id } })).map((r) => r.role).sort()
+    const { id } = await createPerson(admin, person({ roles: ['reviewer'] }))
+    expect(await rolesOf(id)).toEqual(['engineer', 'reviewer'])
+    const chief = await createPerson(admin, person({ roles: ['admin'] }))
+    expect(await rolesOf(chief.id)).toEqual(['admin', 'engineer', 'reviewer'])
   })
   it('keeps the last active admin, even when two admins remove each other at once', async () => {
     await db.user.updateMany({ where: { id: { not: admin }, roles: { some: { role: 'admin' } } }, data: { active: false } })

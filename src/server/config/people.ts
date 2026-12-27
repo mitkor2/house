@@ -2,6 +2,7 @@ import 'server-only'
 import { randomInt } from 'node:crypto'
 import { z } from 'zod'
 import { normalizePhone } from '@/domain/phone'
+import { fullRoles } from '@/domain/workflow'
 import { audit } from '../audit'
 import { hashPassword } from '../auth/password'
 import { db, violates, type Tx } from '../db'
@@ -17,7 +18,7 @@ export const personSchema = z.object({
     if (!p) ctx.addIssue({ code: 'custom', message: 'Проверете телефона.' })
     return p
   }),
-  roles: z.array(z.enum(['admin', 'engineer', 'reviewer'])).min(1, 'Изберете поне една роля.'),
+  roles: z.array(z.enum(['admin', 'engineer', 'reviewer'])).min(1, 'Изберете роля.').transform(fullRoles),
   /** INTERNAL money. Admin only. */
   feeCents: z.number().int().min(0).max(100_000_000).nullable(),
 })
@@ -46,7 +47,7 @@ export async function createPerson(actorId: string, raw: PersonInput): Promise<{
   const password = temporaryPassword()
   const passwordHash = await hashPassword(password)
   const id = await db.$transaction(async (tx) => {
-    const u = await tx.user.create({ data: { ...d, passwordHash, mustChangePassword: true, roles: { create: [...new Set(roles)].map((role) => ({ role })) } }, select: { id: true } })
+    const u = await tx.user.create({ data: { ...d, passwordHash, mustChangePassword: true, roles: { create: roles.map((role) => ({ role })) } }, select: { id: true } })
     await audit({ actorId, action: 'user.create', entity: 'user', entityId: u.id, details: { roles } }, tx)
     return u.id
   }).catch(emailTaken)
@@ -60,7 +61,7 @@ export async function updatePerson(actorId: string, id: string, raw: PersonInput
     const u = await tx.user.findUnique({ where: { id }, select: { name: true, email: true, phone: true, feeCents: true, roles: { select: { role: true } } } })
     if (!u) throw notFound()
     const had = u.roles.map((r) => r.role).sort()
-    const wants = [...new Set(roles)].sort()
+    const wants = roles.sort()
     const rolesChanged = had.join() !== wants.join()
     await tx.user.update({ where: { id }, data: d })
     if (rolesChanged) {

@@ -5,6 +5,7 @@ use function HC\{db, locked, not_found, violates};
 use function HC\domain\phone\normalizePhone;
 use function HC\server\audit\audit;
 use function HC\server\auth\password\hashPassword;
+use function HC\domain\workflow\fullRoles;
 use function HC\server\config\common\{changedFields, emailField};
 
 function personSchema(): V {
@@ -12,7 +13,7 @@ function personSchema(): V {
     'name' => V::str()->trim()->min(2, 'Напишете име.')->max(120),
     'email' => emailField('Проверете имейла.')->lower()->max(200),
     'phone' => V::str()->trim()->max(40)->refine(fn($s) => $s === '' || normalizePhone($s) !== null, 'Проверете телефона.')->map(fn($s) => $s === '' ? null : normalizePhone($s)),
-    'roles' => V::arr(V::enum(['admin', 'engineer', 'reviewer']))->min(1, 'Изберете поне една роля.')->map(fn($r) => array_values(array_unique($r))),
+    'roles' => V::arr(V::enum(['admin', 'engineer', 'reviewer']))->min(1, 'Изберете роля.')->map(fn($r) => fullRoles($r)),
     /** INTERNAL money. Admin only. */
     'feeCents' => V::int()->min(0)->max(100_000_000)->nullable(),
   ]);

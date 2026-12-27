@@ -85,6 +85,22 @@ export function ChecksField({ name, legend, options, defaults }: { name: string;
     </fieldset>
   )
 }
+/** One of a few, each with a line that says what it means. */
+export function ChoiceField({ name, legend, options, value }: { name: string; legend: string; options: readonly (readonly [string, string, string])[]; value: string }) {
+  const f = useField(name)
+  return (
+    <fieldset>
+      <legend className="font-semibold text-navy">{legend}</legend>
+      {options.map(([v, l, about]) => (
+        <label key={v} className="flex min-h-12 cursor-pointer items-start gap-3 py-2 text-navy">
+          <input type="radio" name={name} value={v} defaultChecked={v === value} aria-describedby={`${f.id}-${v}`} className="mt-0.5 size-5 shrink-0 accent-navy" />
+          <span><span className="block font-semibold">{l}</span><span id={`${f.id}-${v}`} className="block text-sm">{about}</span></span>
+        </label>
+      ))}
+      {f.error && <p role="alert" className="text-sm font-semibold text-sev-red">{f.error}</p>}
+    </fieldset>
+  )
+}
 export function Switch({ action, on, label }: { action: (on: boolean) => Promise<ActionResult<Saved>>; on: boolean; label: string }) {
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)

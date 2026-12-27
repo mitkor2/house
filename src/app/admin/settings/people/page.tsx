@@ -23,7 +23,7 @@ export default async function Page() {
               <span className="min-w-0"><span className="block font-semibold text-navy">{p.name}</span><span className="block break-all">{p.email}</span></span>
               <span className="flex flex-wrap gap-2">
                 {!p.active && <Badge tone="red">Спрян</Badge>}
-                {p.roles.map((r) => <Badge key={r}>{ROLE_LABEL[r]}</Badge>)}
+                <Badge>{ROLE_LABEL[p.roles.includes('admin') ? 'admin' : 'reviewer']}</Badge>
               </span>
             </Link>
           </li>
