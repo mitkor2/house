@@ -9,3 +9,13 @@ playwright-report
 next-env.d.ts
 src/generated
 coverage
+php/vendor
+php/public/*-*.js
+php/public/*-*.css
+php/public/*-*.ttf
+php/public/brand
+php/public/icons
+php/public/sw.js
+php/public/manifest.webmanifest
+php/public/assets.php
+php/public/app.php

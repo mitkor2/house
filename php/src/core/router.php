@@ -1,0 +1,92 @@
+<?php
+namespace HC;
+
+use function HC\domain\hosts\otherHost;
+
+/** Every file in src/$dir returns an array; together they are one table. */
+function table(string $dir): array {
+  static $t = [];
+  return $t[$dir] ??= array_merge(...array_map(fn($f) => require $f, glob(dirname(__DIR__) . "/$dir/*.php") ?: ['data:,<?php return [];']));
+}
+/** Finds "/admin/requests/[id]"; a pattern with fewer parameters wins. @return array{0:string,1:array}|null */
+function match_route(array $patterns, string $path): ?array {
+  usort($patterns, fn($a, $b) => substr_count($a, '[') <=> substr_count($b, '['));
+  foreach ($patterns as $p) {
+    $re = '#^' . preg_replace('/\\\\\[(\w+)\\\\\]/', '(?<$1>[^/]+)', preg_quote($p, '#')) . '$#Du';
+    if (preg_match($re, $path, $m)) return [$p, array_filter($m, is_string(...), ARRAY_FILTER_USE_KEY)];
+  }
+  return null;
+}
+function security_headers(string $path): array {
+  $h = ['X-Content-Type-Options' => 'nosniff', 'X-Frame-Options' => 'DENY', 'Referrer-Policy' => 'strict-origin-when-cross-origin', 'Permissions-Policy' => 'camera=(self), microphone=(), geolocation=()'];
+  if (str_starts_with(cfg()['app_url'], 'https://')) $h['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
+  if (str_starts_with($path, '/api/')) $h['Content-Security-Policy'] = "default-src 'none'; frame-ancestors 'none'";
+  // Personal links must neither be indexed nor leak through Referer.
+  if (preg_match('#^/[rz]/#', $path)) $h = ['X-Robots-Tag' => 'noindex, nofollow, noarchive', 'Referrer-Policy' => 'no-referrer', 'Cache-Control' => 'private, no-store'] + $h;
+  return $h;
+}
+/** No inline scripts at all, so no nonce is needed. */
+function csp(): string {
+  $files = cfg()['storage_driver'] === 's3' ? ' ' . origin_of(cfg()['s3_endpoint']) : '';
+  return "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:$files; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+}
+function assets(): array { static $a; return $a ??= is_file($f = rtrim($_SERVER['DOCUMENT_ROOT'] ?? '', '/') . '/assets.php') ? require $f : ['js' => '', 'css' => '']; }
+/** The page shell. The runtime (web/runtime) draws $payload with the same React screens the project already had. */
+function shell(array $payload, int $status): Response {
+  $json = str_replace(['<', "\u{2028}", "\u{2029}"], ['\u003c', '\u2028', '\u2029'], json_tagged($payload));
+  $a = assets();
+  $html = '<!DOCTYPE html><html lang="bg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0B2239">'
+    . '<title>House Check</title><meta name="robots" content="noindex"><link rel="icon" href="/icons/icon-192.png"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">'
+    . "<link rel=\"stylesheet\" href=\"{$a['css']}\"><script type=\"application/json\" id=\"hc-data\">$json</script><script type=\"module\" src=\"{$a['js']}\"></script></head>"
+    . '<body><div id="root"></div><noscript>Включете JavaScript, за да видите страницата.</noscript></body></html>';
+  return new Response($html, $status, ['Content-Type' => 'text/html; charset=utf-8', 'Cache-Control' => 'private, no-store', 'Content-Security-Policy' => csp()]);
+}
+
+function dispatch(): Response {
+  $r = req();
+  $path = $r->path !== '/' ? rtrim($r->path, '/') : '/';
+  if ($r->method === 'GET' && ($to = otherHost($r->header('host'), $path, cfg()['app_url'], cfg()['site_url'] ?: null))) return Response::redirect($to . ($r->query ? '?' . http_build_query($r->query) : ''));
+  if ($path === '/_action' && $r->method === 'POST') return run_action();
+  $routes = table('routes');
+  $mine = array_values(array_filter(array_keys($routes), fn($k) => str_starts_with($k, "$r->method ")));
+  if ($hit = match_route(array_map(fn($k) => substr($k, strlen($r->method) + 1), $mine), $path)) return handle(fn() => $routes["$r->method $hit[0]"]($hit[1]));
+  if ($r->method !== 'GET' && $r->method !== 'HEAD') return Response::json(['ok' => false, 'error' => 'Не е намерено.', 'code' => 'not_found'], 404);
+
+  $pages = table('pages');
+  $hit = match_route(array_keys($pages), $path);
+  $status = 200;
+  $payload = ['route' => $hit[0] ?? null, 'params' => obj($hit[1] ?? []), 'path' => $path, 'query' => obj($r->query), 'data' => new \stdClass];
+  try {
+    if (!$hit) throw new PageNotFound;
+    $payload['data'] = obj($pages[$hit[0]]($hit[1], $r->query));
+  } catch (Redirect $e) {
+    if (!$r->header('x-hc-data')) return Response::redirect($e->to);
+    $payload = ['redirect' => $e->to];
+  } catch (\Throwable $e) {
+    $status = $e instanceof PageNotFound ? 404 : ($e instanceof AppError ? $e->status : ($e instanceof Invalid ? 404 : 500));
+    if ($status >= 500) log_error('page failed', $e);
+    $payload['error'] = $status >= 500 ? 'error' : 'not_found';
+    // The staff "not found" screens show the menu, so they still need to know who is looking.
+    $payload['data'] = ['auth/session.currentUser' => preg_match('#^/(admin|engineer|review)#', $path) ? server\auth\session\currentUser() : null];
+  }
+  return $r->header('x-hc-data') ? new Response(json_tagged($payload), $status, ['Content-Type' => 'application/json; charset=utf-8', 'Cache-Control' => 'private, no-store']) : shell($payload, $status);
+}
+/** POST /_action {id, args}: what a Next server action call was. */
+function run_action(): Response {
+  return handle(function () {
+    assert_same_origin();
+    $in = json_untag(req()->json());
+    $fn = is_string($in['id'] ?? null) ? table('actions')[$in['id']] ?? null : null;
+    if (!$fn || !is_list($in['args'] ?? null)) throw not_found();
+    try { $out = ['value' => $fn(...$in['args'])]; } catch (Redirect $e) { $out = ['redirect' => $e->to]; } catch (PageNotFound) { throw not_found(); }
+    return new Response(json_tagged($out + ['refresh' => Out::$refresh]), 200, ['Content-Type' => 'application/json; charset=utf-8', 'Cache-Control' => 'no-store']);
+  });
+}
+function send(Response $res): void {
+  http_response_code($res->status);
+  header_remove('X-Powered-By');
+  foreach ($res->headers + security_headers(req()->path) as $k => $v) header("$k: $v");
+  foreach (Out::$cookies as $name => [$value, $expires, $secure])
+    setcookie($name, $value, ['expires' => $value === '' ? 1 : ($expires?->getTimestamp() ?? 0), 'path' => '/', 'secure' => $secure, 'httponly' => true, 'samesite' => 'Lax']);
+  is_callable($res->body) && !is_string($res->body) ? ($res->body)() : print($res->body);
+}
