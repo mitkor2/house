@@ -2,6 +2,12 @@
 
 Платформа за заявки, огледи и доклади: сайт, админ, екран за инженера, проверка от втори човек и доклад за клиента.
 
+## Проба в браузъра, без инсталация
+
+[Отворете тестово копие в GitHub Codespaces](https://codespaces.new/mitkor2/house?ref=claude/sharp-goodall-op2aua) и натиснете „Create codespace“. Нужен е GitHub профил. Първото пускане отнема няколко минути.
+
+Платформата се отваря сама, иначе е в раздел „Ports“ на порт 3000. Пощата е на порт 8025. Адресите се отварят само от Вашия GitHub профил. Въвеждайте само измислени данни. Демо профилите са по-долу.
+
 ## Стартиране на Вашия компютър
 
 Нужни са Node.js 22, Docker и Git.
@@ -46,40 +52,55 @@ npm run worker
 - [ ] Избран е доставчик за имейл и SMS
 - [ ] Поне двама души с различни роли: инженер и проверяващ
 
-## Пускане на platform.housecheck.bg
+## Двата адреса
 
-Нужни са сървър в ЕС с Docker, частно S3 хранилище в ЕС с включени версии на файловете и SMTP доставчик.
+- `housecheck.bg`: сайтът за клиенти, проследяване на заявка и доклади.
+- `app.housecheck.bg`: вход за админ, инженери и проверяващи.
 
-1. DNS запис за `platform` към адреса на сървъра. Сегашният сайт на `housecheck.bg` не се променя.
-2. Копирайте `deploy/.env.example` като `deploy/.env` и го попълнете.
-3. Подготовка на базата и старт:
+Това е едно приложение. `APP_URL` е адресът на екипа, `SITE_URL` е сайтът. Ако `SITE_URL` е празно, всичко е на `APP_URL`.
 
-```bash
-docker compose -f deploy/compose.yml --env-file deploy/.env run --rm migrate
-```
+Споделеният хостинг няма Node.js и PostgreSQL, затова платформата иска отделен сървър. Дотогава на хостинга стои статично копие на сайта с телефон вместо форма. Прави се от работещо копие, пуснато с `SITE_BOOKING=phone`, `APP_URL` и `SITE_URL`:
 
 ```bash
-docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
+node scripts/export-site.mjs http://localhost:3000 site-export
 ```
 
-4. Първи админ (паролата се въвежда скрито):
+## Пускане на app.housecheck.bg
+
+Нужен е сървър в ЕС с Ubuntu 24.04, поне 2 ядра и 4 GB памет.
+
+1. Попълнете копие на `deploy/cloud-init.example.yaml` и го сложете в полето „cloud-init“ при създаване на сървъра. Не го качвайте в репото.
+2. Насочете DNS запис `app` от тип A към IPv4 адреса на сървъра. Не добавяйте запис AAAA. Сертификатът за https идва сам. Ако записът е направен след пускането на сървъра, изпълнете командата по-долу, за да не чакате.
+3. Влезте с временната парола. Системата ще поиска нова парола и втора стъпка за вход.
+
+На вече пуснат сървър същото прави (и при нова версия). Паролите и данните остават:
 
 ```bash
-docker compose -f deploy/compose.yml --env-file deploy/.env run --rm web npm run admin:create
+bash /opt/housecheck/deploy/install.sh
 ```
 
-При нова версия повторете стъпка 3.
+Ако инсталацията спре, причината е в `/var/log/housecheck-install.log`. Повторен опит: `bash /root/install.sh`.
+
+Без имейл и временна парола в cloud-init първият админ се създава с:
+
+```bash
+cd /opt/housecheck && docker compose -f deploy/compose.yml --env-file deploy/.env run --rm web npm run -s admin:create
+```
+
+Когато и сайтът за клиенти се мести на сървъра: в `deploy/.env` сложете `DOMAINS='app.housecheck.bg, housecheck.bg, www.housecheck.bg'` и `SITE_URL=https://housecheck.bg`, насочете DNS записите и пуснете същата команда.
+
+Без `SMTP_HOST` имейлите не се изпращат, а се пазят във файл на сървъра.
 
 SMS доставчик още няма: добавя се в `src/server/messaging/providers.ts`. Дотогава SMS не стига до клиента.
 
 ## Архив и възстановяване
 
-`scripts/backup.sh` прави шифрован архив на базата, проверява го и трие архивите над 30 дни. Снимките и PDF файловете се пазят от версиите на S3 хранилището, не от този архив. Задайте в хранилището правило старите версии да се трият след 30 дни, иначе файловете на изтритите клиенти остават там. Ключът за S3 трябва да може и да изброява файловете: изтриването маха цели папки.
+`scripts/backup.sh` прави шифрован архив на базата, проверява го и трие архивите над 30 дни. При `STORAGE_DRIVER=local` снимките и PDF файловете влизат в отделен архив, пази се за последните 3-4 дни. Архивите са на същия сървър, в `/var/backups/housecheck`: копирайте ги редовно и на друго място. При S3 файловете се пазят от версиите на хранилището: задайте в него правило старите версии да се трият след 30 дни, иначе файловете на изтритите клиенти остават там. Ключът за S3 трябва да може и да изброява файловете: изтриването маха цели папки.
 
-Веднъж създайте ключ и пазете копие извън сървъра:
+`install.sh` създава ключа и нощната задача сам. Пазете копие на `/root/housecheck-backup.key` извън сървъра. Без него архивите не се отварят. Ако сървърът не е пуснат с `install.sh`, веднъж създайте ключ:
 
 ```bash
-openssl rand -base64 48 > /root/housecheck-backup.key && chmod 600 /root/housecheck-backup.key
+test -f /root/housecheck-backup.key || (umask 077; openssl rand -base64 48 > /root/housecheck-backup.key)
 ```
 
 Ред за cron всяка нощ (сменете `/opt/housecheck` с Вашата папка):
@@ -98,7 +119,15 @@ docker compose -f deploy/compose.yml --env-file deploy/.env exec db createdb -U 
 docker compose -f deploy/compose.yml --env-file deploy/.env run --rm backup bash -c 'DATABASE_URL="${DATABASE_URL%/*}/housecheck_restored" /scripts/restore.sh /backups/ИМЕ-НА-АРХИВА.dump.enc'
 ```
 
-После насочете `DATABASE_URL` към нея и рестартирайте. Пробвайте го веднъж на тримесечие. Пазете копие на `APP_SECRET` и на ключа за архива отделно. След възстановяване изтрийте отново клиентите, поискали изтриване след датата на архива.
+Снимките и PDF файловете се връщат от архива със същата дата:
+
+```bash
+docker compose -f deploy/compose.yml --env-file deploy/.env run --rm -v housecheck-prod_files:/restore backup bash -o pipefail -c 'openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass file:$BACKUP_PASSPHRASE_FILE -in /backups/ИМЕ-НА-АРХИВА.files.tar.enc | tar -C /restore -xf -'
+```
+
+На нов сървър първо пуснете `install.sh`, после сложете стария ключ в `/root/housecheck-backup.key`, старата стойност на `APP_SECRET` в `deploy/.env` и архивите в `/var/backups/housecheck`.
+
+После в `deploy/.env` сменете края на `DATABASE_URL` на `housecheck_restored` и пуснете `install.sh`. Пробвайте го веднъж на тримесечие. Пазете копие на `APP_SECRET` и на ключа за архива отделно. След възстановяване изтрийте отново клиентите, поискали изтриване след датата на архива.
 
 ## Проверки
 

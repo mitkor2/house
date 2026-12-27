@@ -3,6 +3,7 @@ import { audit } from '../audit'
 import { db, type Tx } from '../db'
 import { AppError, notFound } from '../errors'
 import { flushMessages, notify } from '../messaging/notify'
+import { erased, isErased } from '../requests/access'
 import { transition, type Actor } from '../workflow/transition'
 
 /** Marks everything up to this version as visible for the client. Never earlier than the version itself. */
@@ -27,10 +28,11 @@ export async function resendReport(reportId: string, actorId: string): Promise<v
   const ids = await db.$transaction(async (tx) => {
     const r = await tx.report.findUnique({
       where: { id: reportId },
-      select: { sentAt: true, inspection: { select: { request: { select: { id: true, status: true, client: { select: { email: true } } } } } } },
+      select: { sentAt: true, inspection: { select: { request: { select: { id: true, status: true, trackTokenHash: true, client: { select: { email: true } } } } } } },
     })
     if (!r) throw notFound()
     const request = r.inspection.request
+    if (isErased(request)) throw erased()
     if (!r.sentAt || (request.status !== 'sent' && request.status !== 'closed')) throw new AppError(409, 'Докладът още не е изпратен.', 'not_sent')
     if (!request.client.email) throw new AppError(422, 'Клиентът няма имейл.', 'email_required')
     const v = await tx.reportVersion.findFirstOrThrow({ where: { reportId, pdfKey: { not: null }, createdAt: { lte: r.sentAt } }, orderBy: { version: 'desc' }, select: { id: true } })

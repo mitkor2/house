@@ -36,7 +36,7 @@ export function FindingSheet({ seed }: { seed: FindingSeed }) {
       </Field>
       <div role="group" aria-label="Ниво" className="grid grid-cols-2 gap-2">
         {(['yellow', 'red'] as const).map((s) => (
-          <button key={s} type="button" aria-pressed={severity === s} onClick={() => setSeverity(s)} className={cx('grid min-h-13 place-items-center rounded-md border', severity === s ? 'border-navy ring-2 ring-navy' : 'border-[#8a93a0]')}><SeverityBadge severity={s} /></button>
+          <button key={s} type="button" aria-pressed={severity === s} onClick={() => setSeverity(s)} className={cx('grid min-h-13 place-items-center rounded-md border', severity === s ? 'border-navy ring-2 ring-navy' : 'border-control')}><SeverityBadge severity={s} /></button>
         ))}
       </div>
       <div className="space-y-2">

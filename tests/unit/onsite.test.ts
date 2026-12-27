@@ -60,7 +60,8 @@ describe('number input', () => {
   it('reports what it cannot read or store instead of dropping it', () => {
     for (const s of ['2,5,1', 'abc', '-1', ',5', '9999999']) expect(parseInput(s, 'm').ok, s).toBe(false)
     expect(parseInput('2,5', 'count').ok).toBe(false)
-    expect(parseInput('251', 'm')).toMatchObject({ ok: true, value: 251_000, warning: expect.any(String) })
+    expect(parseInput('251', 'm')).toMatchObject({ ok: false, error: expect.any(String) })
+    expect(parseInput('90', 'm')).toMatchObject({ ok: false })
   })
   it('round-trips', () => {
     expect(formatInput(2510, 'm')).toBe('2,51')

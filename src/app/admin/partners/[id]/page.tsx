@@ -3,8 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { z } from 'zod'
 import { StaffShell } from '@/components/staff-shell'
-import { Badge, Card } from '@/components/ui'
-import { STATUS_LABEL } from '@/domain/labels'
+import { BackLink, Card, StatusBadge } from '@/components/ui'
 import { formatDate } from '@/domain/time'
 import { formatScaled } from '@/domain/units'
 import { requirePage } from '@/server/auth/session'
@@ -30,7 +29,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return (
     <StaffShell user={user}>
       <div className="space-y-6">
-        <Link href="/admin/partners" className="inline-flex min-h-12 items-center text-navy underline underline-offset-4">Към всички партньори</Link>
+        <BackLink href="/admin/partners">Към всички партньори</BackLink>
         <h1 className="text-2xl sm:text-3xl">{partner?.name ?? 'Нов партньор'}</h1>
         <Card>
           <PartnerForm partner={partner && { id: partner.id, name: partner.name, code: partner.code, kind: partner.kind, contact: partner.contact ?? '', discount: partner.discountCents === null ? '' : formatScaled(partner.discountCents, 2), active: partner.active }} />
@@ -39,8 +38,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <section className="space-y-3" aria-labelledby="requests">
             <h2 id="requests" className="text-xl">Заявки ({partner._count.requests})</h2>
             {partner._count.requests === 0 && <><p>Няма заявки по линка на партньора.</p><DeletePartner id={partner.id} /></>}
-            <ul className="divide-y divide-line rounded-card border border-line bg-white empty:hidden">
-              {partner.requests.map((r) => <li key={r.id}><Link href={`/admin/requests/${r.id}`} className="flex min-h-12 flex-wrap items-center gap-3 p-3 hover:bg-warm"><strong className="text-navy">{r.number}</strong><Badge>{STATUS_LABEL[r.status]}</Badge>{formatDate(r.createdAt)}</Link></li>)}
+            <ul className="divide-y divide-line rounded-card border border-line bg-white shadow-card empty:hidden">
+              {partner.requests.map((r) => <li key={r.id}><Link href={`/admin/requests/${r.id}`} className="flex min-h-12 flex-wrap items-center gap-3 p-3 hover:bg-warm"><strong className="text-navy">{r.number}</strong><StatusBadge status={r.status} />{formatDate(r.createdAt)}</Link></li>)}
             </ul>
             {partner._count.requests > SHOWN && <p>Показани са последните {SHOWN}.</p>}
           </section>

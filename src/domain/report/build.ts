@@ -1,4 +1,5 @@
 import { AnswerIndex, isApproved, visibleFields, visibleScopes, type InspectionInput, type VisibleScope } from '../checklist/visibility'
+import { hasNoDoor } from '../checklist/completeness'
 import { numberUnit, type AnswerValue, type Checklist, type Dims, type Item, type Severity } from '../checklist/types'
 import { NOT_A_CERTIFICATE, NOT_CHECKED_LABEL } from '../labels'
 import { formatArea, formatCentimetres, formatMetres } from '../units'
@@ -186,6 +187,9 @@ export function buildReport(b: BuildReportInput): ReportSnapshot {
     defects.some((f) => f.scope === scope && f.questionKey === key && (!entryId || !f.entryId || f.entryId === entryId))
   const hasRow = (scope: string, key: string, entryId?: string) =>
     live.some((f) => f.scope === scope && f.questionKey === key && (!entryId || !f.entryId || f.entryId === entryId))
+  /** The finding of one failed field says nothing about another field of the same window. */
+  const hasFieldRow = (scope: string, key: string, entryId: string, field: string) =>
+    live.some((f) => f.scope === scope && f.questionKey === key && (!f.entryId || f.entryId === entryId) && (!f.dedupeKey.startsWith(`${scope}|${key}.`) || f.dedupeKey.startsWith(`${scope}|${key}.${field}|`)))
 
   const photos = new Map(b.photos.map((p) => [p.id, p]))
   const photo = (id: string | null | undefined): ReportPhoto | null => {
@@ -240,7 +244,7 @@ export function buildReport(b: BuildReportInput): ReportSnapshot {
                 const p = e.fields.photo
                 measurements.push({
                   room: scopeName, device: f('device') ?? '', place: f('place') ?? '', value: [f('value'), f('unit')].filter(Boolean).join(' '),
-                  problem: e.fields.problem?.t === 'yesno' && e.fields.problem.v,
+                  problem: e.fields.problem?.t === 'yesno' ? e.fields.problem.v : null,
                   photo: photo(p?.t === 'photo' ? p.photoId : b.photos.find((x) => x.entryId === e.id)?.id),
                 })
                 return
@@ -262,7 +266,7 @@ export function buildReport(b: BuildReportInput): ReportSnapshot {
               for (const fi of shown) {
                 const fv = e.fields[fi.key]
                 const fl = cleanLabel(fi.label)
-                if (fi.type === 'room_ref' || fv?.t === 'na') continue
+                if (fi.type === 'room_ref' || fv?.t === 'na' || (blank(fv) && hasNoDoor(e.fields))) continue
                 if (fv?.t === 'not_checked' || blank(fv)) {
                   if (isAsked(fi)) {
                     const reason = fv?.t === 'not_checked' ? reasonOf(fv) : UNMARKED
@@ -279,9 +283,9 @@ export function buildReport(b: BuildReportInput): ReportSnapshot {
                   open = true
                   if (!hasRow(s.scope, item.key, e.id)) notes.push({ room: unitName, text: `${entryName}: отбелязано е „${fv.v}“.` })
                 }
-                if (fv!.t === 'check' && fv.v === 'no' && !hasDefect(s.scope, item.key, e.id)) {
-                  if (fi.onNo === 'finding') open = true
-                  if (!hasRow(s.scope, item.key, e.id)) notes.push({ room: unitName, text: `${entryName}, ${lowerFirst(fl)}: отбелязано е „Не“.` })
+                if (fv!.t === 'check' && fv.v === 'no') {
+                  if (fi.onNo === 'finding' && !hasDefect(s.scope, item.key, e.id)) open = true
+                  if (!hasFieldRow(s.scope, item.key, e.id, fi.key)) notes.push({ room: unitName, text: `${entryName}, ${lowerFirst(fl)}: отбелязано е „Не“.` })
                 }
               }
               for (const [reason, list] of gaps) unchecked(`${entryName}: ${list.join(', ')}`, reason)
@@ -334,6 +338,10 @@ export function buildReport(b: BuildReportInput): ReportSnapshot {
               if (!hasRow(s.scope, item.key)) notes.push({ room: unitName, text: `${label}: отбелязано е „${v.v}“.` })
             }
             if (v.t === 'choice' && GOOD_CONDITION.includes(v.v) && !hasDefect(s.scope, item.key)) goodSurfaces.set(v.v, [...(goodSurfaces.get(v.v) ?? []), label])
+          } else if (v.t === 'dimensions') {
+            page.other.push({ label, value: text })
+            const gaps = [v.fact.width == null && 'широчина', v.fact.height == null && 'височина'].filter(Boolean)
+            if (gaps.length) unchecked(`${label.split(':')[0]}: ${gaps.join(', ')}`, UNMARKED)
           } else if (g.key === SURFACE_BLOCK) page.surfaces.push({ label, value: text })
           else if (OUTLET_BLOCKS.includes(g.key)) page.outlets.push({ label, value: text })
           else page.other.push({ label, value: text })

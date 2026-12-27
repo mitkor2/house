@@ -18,7 +18,8 @@ export function parseInput(text: string, unit: InputUnit): ParsedInput {
   const value = parseScaled(s, DECIMALS[unit])
   if (value === null) return { ok: false, error: `Не е число. Пример: ${unit === 'count' ? '4' : unit === 'cm' ? '9,5' : '2,51'}` }
   if (value > MAX || (unit === 'count' && value > 999)) return { ok: false, error: 'Числото е твърде голямо.' }
-  if (unit === 'm' && value > 30_000) return { ok: true, value, warning: 'Над 30 м. Мярката е в метри, проверете я.' }
+  // Centimetres typed as metres would hide a low railing, so this is refused and not only pointed out.
+  if (unit === 'm' && value > 30_000) return { ok: false, error: 'Над 30 м. Мярката е в метри, например 0,90.' }
   if (unit === 'cm' && value > 1_000) return { ok: true, value, warning: 'Над 1 м. Мярката е в сантиметри, проверете я.' }
   return { ok: true, value }
 }

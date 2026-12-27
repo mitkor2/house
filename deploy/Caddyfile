@@ -1,4 +1,7 @@
-platform.housecheck.bg {
+# DOMAINS comes from .env: "app.housecheck.bg", or "app.housecheck.bg, housecheck.bg, www.housecheck.bg" once the public site moves here too.
+{$DOMAINS} {
+	@www host www.housecheck.bg
+	redir @www https://housecheck.bg{uri} permanent
 	encode zstd gzip
 	reverse_proxy web:3000 {
 		# The app trusts only this value when TRUST_PROXY=true.

@@ -5,7 +5,7 @@ import { CONTACT_ROLE_LABEL } from '@/domain/labels'
 import { formatEuro } from '@/domain/units'
 import { requirePage } from '@/server/auth/session'
 import { db } from '@/server/db'
-import { env } from '@/server/env'
+import { siteLink } from '@/server/addresses'
 import { CopyLink } from './forms'
 
 export const metadata: Metadata = { title: 'Партньори' }
@@ -33,7 +33,7 @@ export default async function Page() {
                   <p className="text-navy"><strong className="text-xl">{p._count.requests}</strong> {p._count.requests === 1 ? 'заявка' : 'заявки'}</p>
                 </div>
                 <p>Код: <strong className="text-navy">{p.code}</strong>. Отстъпка: {p.discountCents === null ? 'няма' : formatEuro(p.discountCents)}.</p>
-                <CopyLink url={new URL(`/?ref=${encodeURIComponent(p.code)}`, env().APP_URL).toString()} />
+                <CopyLink url={siteLink(`/?ref=${encodeURIComponent(p.code)}`)} />
                 <ButtonLink variant="quiet" href={`/admin/partners/${p.id}`} className="-ml-5">Редактирай</ButtonLink>
               </Card>
             </li>

@@ -29,7 +29,7 @@ export default async function Page({ params }: { params: Promise<{ inspectionId:
         <Notice tone="warn"><strong>Чернова.</strong> Не е одобрена и клиентът не я вижда.</Notice>
         {missing > 0 && <Notice tone="error">Констатации без препоръка: {missing}. Докладът не може да се одобри така.</Notice>}
       </div>
-      <div className="rounded-card border border-line bg-white p-4 sm:p-8"><ReportView report={draft} photoUrl={(p) => urls.get(p.id)!} /></div>
+      <div className="rounded-card border border-line bg-white shadow-card p-4 sm:p-8"><ReportView report={draft} photoUrl={(p) => urls.get(p.id)!} /></div>
     </StaffShell>
   )
 }

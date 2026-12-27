@@ -15,7 +15,7 @@ export default async function Page() {
     <div className="space-y-6">
       <h1 className="text-2xl sm:text-3xl">Съобщения</h1>
       <p>Всяко съобщение има готов текст. Променете го само ако искате друг. Думите в скоби { } се попълват сами.</p>
-      <div className="rounded-card border border-line bg-white">
+      <div className="rounded-card border border-line bg-white shadow-card">
         {Object.entries(TEMPLATES).map(([k, t]) => (
           <details key={k} className="border-b border-line px-5 last:border-b-0">
             <summary className="flex gap-4 after:ml-auto after:shrink-0 after:text-2xl after:font-normal after:text-sand-dark after:content-['+'] min-h-14 items-center py-2 font-semibold text-navy">{t.label}{own[k] && <Badge>Ваш текст</Badge>}</summary>

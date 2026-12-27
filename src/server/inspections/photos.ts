@@ -48,6 +48,12 @@ const drawOn = (report: Buffer, width: number, height: number, a: Annotation[]) 
 
 const folder = (inspectionId: string, photoId: string) => `inspections/${inspectionId}/photos/${photoId}`
 
+/** Points belong to one drawing; another drawing starts empty. */
+export async function switchPlan(tx: Tx, inspectionId: string, planPhotoId: string | null) {
+  await tx.finding.updateMany({ where: { inspectionId, planX: { not: null } }, data: { planX: null, planY: null } })
+  await tx.inspection.update({ where: { id: inspectionId }, data: { planPhotoId } })
+}
+
 /** Idempotent by the device-made photo id. */
 export async function uploadPhoto(inspectionId: string, user: SessionUser, meta: unknown, data: Buffer): Promise<{ id: string }> {
   const { requestId } = await requireOwnInspection(inspectionId, user)
@@ -85,7 +91,7 @@ export async function uploadPhoto(inspectionId: string, user: SessionUser, meta:
           takenAt: new Date(Math.min(Date.parse(m.takenAt), Date.now())),
         },
       })
-      if (m.kind === 'plan') await tx.inspection.update({ where: { id: inspectionId }, data: { planPhotoId: m.id } })
+      if (m.kind === 'plan') await switchPlan(tx, inspectionId, m.id)
     })
   } catch (e) {
     // The same photo arrived twice at once: the files are identical, the first row stands.
@@ -122,7 +128,7 @@ export async function removePhoto(tx: Tx, inspectionId: string, photoId: string)
   const i = await tx.inspection.findUnique({ where: { id: inspectionId }, select: { planPhotoId: true } })
   if (i?.planPhotoId === photoId) {
     const previous = await tx.photo.findFirst({ where: { inspectionId, kind: 'plan', deletedAt: null }, orderBy: { createdAt: 'desc' }, select: { id: true } })
-    await tx.inspection.update({ where: { id: inspectionId }, data: { planPhotoId: previous?.id ?? null } })
+    await switchPlan(tx, inspectionId, previous?.id ?? null)
   }
   return true
 }

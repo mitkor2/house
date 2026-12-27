@@ -62,6 +62,8 @@ export function roomRows(r: ReportRoom): [string, string][] {
 export const surface = (r: ReportRoom, label: string) => r.surfaces.find((x) => x.label === label)?.value ?? '–'
 export const severityWord = (s: 'red' | 'yellow' | 'green') => SEVERITY_LABEL[s]
 export const GREEN_MEANING = 'Зелено броим проверените помещения и раздели без червена или жълта констатация. Раздел с нещо непроверено не е зелен.'
+/** Unmarked is never printed as „Не“. */
+export const problemWord = (problem: boolean | null) => (problem === null ? 'Не е отбелязано' : problem ? 'Да' : 'Не')
 export const inventoryRow = (i: ReportSnapshot['inventory'][number]) => [i.room, i.name, i.qty != null ? String(i.qty) : '–', i.mount ?? '–', i.condition ?? '–', i.works ?? '–', i.note ?? '']
 export const INVENTORY_HEAD = ['Помещение', 'Предмет', 'Брой', 'Монтаж', 'Състояние', 'Работи', 'Бележка']
 export const companyRows = (s: ReportSnapshot): [string, string][] => [

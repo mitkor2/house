@@ -4,7 +4,7 @@ import type { Annotation, LocalPhoto } from '@/client/inspection/types'
 import { Button, buttonClass, cx, inputClass } from '@/components/ui'
 import { annotationGeometry, clamp01, isMark } from '@/domain/annotations'
 import { useCtx } from './ctx'
-import { Icon } from './icons'
+import { Icon } from '@/components/icons'
 import { Sheet } from './sheet'
 
 function Marks({ marks, w, h, fit }: { marks: Annotation[]; w: number; h: number; fit: 'slice' | 'meet' }) {

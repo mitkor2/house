@@ -53,6 +53,23 @@ describe('photo upload', () => {
     expect(report).toMatchObject({ format: 'jpeg', width: 200, height: 320 })
     expect([report.exif, report.xmp, report.iptc, report.orientation]).toEqual([undefined, undefined, undefined, undefined])
   })
+  it('a new or removed drawing takes the points of the old one with it', async () => {
+    const [first, second] = [meta({ kind: 'plan' }), meta({ kind: 'plan' })]
+    await upload(first, await phonePhoto(1))
+    const id = randomUUID()
+    const place = () => db.finding.updateMany({ where: { id }, data: { planX: 0.25, planY: 0.5 } })
+    const point = async () => (await db.finding.findUniqueOrThrow({ where: { id }, select: { planX: true } })).planX
+    await db.finding.create({ data: { id, inspectionId: i.inspection.id, dedupeKey: `manual:${id}`, scope: 'general', source: 'manual', title: 'Т', observed: 'О', severity: 'yellow', suggestedSeverity: 'yellow' } })
+    await place()
+    await upload(meta(), await phonePhoto(2))
+    expect(await point()).toBe(0.25)
+    await upload(second, await phonePhoto(3))
+    expect(await point()).toBeNull()
+    await place()
+    await syncInspection(i.inspection.id, i.engineer, { deviceId: randomUUID(), ops: [op({ t: 'photo.remove', photoId: second.id })] })
+    expect((await db.inspection.findUniqueOrThrow({ where: { id: i.inspection.id } })).planPhotoId).toBe(first.id)
+    expect(await point()).toBeNull()
+  })
   it('stores a photo once when it is sent again or twice at once', async () => {
     const m = meta()
     const data = await phonePhoto()

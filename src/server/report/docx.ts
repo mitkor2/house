@@ -4,7 +4,7 @@ import path from 'node:path'
 import { AlignmentType, BorderStyle, Document, Footer, HeadingLevel, ImageRun, Packer, PageNumber, Paragraph, ShadingType, Table, TableCell, TableLayoutType, TableRow, TextRun, VerticalAlign, WidthType, convertMillimetersToTwip } from 'docx'
 import { SEVERITY_MEANING } from '@/domain/labels'
 import type { ReportSnapshot } from '@/domain/report/types'
-import { byRoom, companyRows, facts, firstSteps, GREEN_MEANING, INVENTORY_HEAD, inventoryRow, isShort, NO_FINDINGS, noteRows, NOTES_INTRO, notCheckedGroups, orToFill, reportLabel, reportSubtitle, reportTitle, roomRows, severityWord, surface } from '@/domain/report/view'
+import { byRoom, companyRows, facts, firstSteps, GREEN_MEANING, INVENTORY_HEAD, inventoryRow, isShort, NO_FINDINGS, noteRows, NOTES_INTRO, notCheckedGroups, orToFill, problemWord, reportLabel, reportSubtitle, reportTitle, roomRows, severityWord, surface } from '@/domain/report/view'
 import type { PhotoMap } from './photos'
 
 const FONT = 'Manrope BG'
@@ -87,7 +87,7 @@ export async function reportDocx(s: ReportSnapshot, photos: PhotoMap): Promise<B
     ...(s.rooms.length ? [heading('По помещения'), ...(isShort(s)
       ? [table(s.rooms.filter((r) => r.dimensions || r.surfaces.length).map((r) => [r.name, r.dimensions ?? '–', r.area ?? '–', surface(r, 'Стени'), surface(r, 'Таван'), surface(r, 'Под')]), [22, 24, 13, 13, 14, 14], ['Помещение', 'Размери', 'Площ', 'Стени', 'Таван', 'Под'])]
       : s.rooms.flatMap((r) => [heading(r.name, 2), ...(roomRows(r).length ? [table(roomRows(r), [35, 65])] : []), ...(r.conclusion ? [gap(), labelled('Извод', r.conclusion)] : [])]))] : []),
-    ...(s.measurements.length ? [heading('Измервания с уред'), table(s.measurements.map((m) => [m.room, m.device || '–', m.place || '–', m.value || '–', m.problem ? 'Да' : 'Не', m.photo ? image(photos, { ...m.photo, caption: null }, 110, 110) : '–']), [18, 17, 18, 15, 12, 20], ['Помещение', 'Уред', 'Място', 'Показание', 'Показва проблем', 'Снимка'])] : []),
+    ...(s.measurements.length ? [heading('Измервания с уред'), table(s.measurements.map((m) => [m.room, m.device || '–', m.place || '–', m.value || '–', problemWord(m.problem), m.photo ? image(photos, { ...m.photo, caption: null }, 110, 110) : '–']), [18, 17, 18, 15, 12, 20], ['Помещение', 'Уред', 'Място', 'Показание', 'Показва проблем', 'Снимка'])] : []),
     ...(s.inventory.length ? [heading('Опис на мебели и уреди'), table(s.inventory.map(inventoryRow), [14, 16, 8, 14, 18, 14, 16], INVENTORY_HEAD)] : []),
     ...(s.ok.length ? [heading('Какво е наред'), table(s.ok.map((o) => [o.room, o.items.join('; ')]), [25, 75], ['Помещение', 'Проверено и отбелязано като добро'])] : []),
     ...(unchecked.length || s.outOfScope.length ? [heading('Какво не е проверено и защо'),

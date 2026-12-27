@@ -3,7 +3,7 @@ import type { LinkKind } from '@/generated/prisma/client'
 import type { ReportSnapshot } from '@/domain/report/types'
 import { hashToken, newToken } from '../crypto'
 import { db, type Tx } from '../db'
-import { env } from '../env'
+import { siteLink } from '../addresses'
 import { hit } from '../rate-limit'
 import { getSetting } from '../settings'
 
@@ -17,7 +17,7 @@ export async function createReportLink(tx: Tx, a: { reportId: string; kind: Link
     data: { reportId: a.reportId, kind: a.kind, label: a.label?.trim() || null, tokenHash: hashToken(token), expiresAt: await linkExpiry(tx) },
     select: { id: true },
   })
-  return { linkId: link.id, url: `${env().APP_URL.replace(/\/$/, '')}/r/${token}` }
+  return { linkId: link.id, url: siteLink(`/r/${token}`) }
 }
 
 /**

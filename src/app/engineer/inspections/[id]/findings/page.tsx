@@ -1,10 +1,8 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { z } from 'zod'
 import { StaffShell } from '@/components/staff-shell'
-import { Badge, ButtonLink, Card, Notice } from '@/components/ui'
-import { STATUS_LABEL } from '@/domain/labels'
+import { BackLink, ButtonLink, Card, Notice, StatusBadge } from '@/components/ui'
 import { requirePage } from '@/server/auth/session'
 import { db } from '@/server/db'
 import { AppError } from '@/server/errors'
@@ -33,8 +31,8 @@ export default async function Page({ params }: PageProps<'/engineer/inspections/
     <StaffShell user={user}>
       <div className="space-y-6">
         <header className="space-y-2">
-          <Link href={editable ? `/engineer/inspections/${id}` : '/engineer'} className="inline-flex min-h-12 items-center text-navy underline underline-offset-4">{editable ? 'Към въпросника' : 'Към моите огледи'}</Link>
-          <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl sm:text-3xl">Констатации</h1><Badge>{STATUS_LABEL[view.status]}</Badge></div>
+          <BackLink href={editable ? `/engineer/inspections/${id}` : '/engineer'}>{editable ? 'Към въпросника' : 'Към моите огледи'}</BackLink>
+          <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl sm:text-3xl">Констатации</h1><StatusBadge status={view.status} /></div>
           <p>{view.number}, {place}</p>
         </header>
         {view.status === 'returned' && view.returnNote && <Notice tone="warn"><b>Върнат от проверяващия:</b> {view.returnNote}</Notice>}

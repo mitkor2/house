@@ -112,7 +112,16 @@ export async function revokeLink(actorId: string, linkId: string): Promise<void>
   await audit({ actorId, action: 'report.link_revoked', entity: 'report_link', entityId: linkId })
 }
 export async function extendLink(actorId: string, linkId: string): Promise<void> {
-  const { count } = await db.reportLink.updateMany({ where: { id: linkId, revokedAt: null }, data: { expiresAt: await linkExpiry() } })
+  const link = await db.reportLink.findUnique({ where: { id: linkId }, select: { kind: true, reportId: true, revokedAt: true } })
+  if (!link || link.revokedAt) throw notFound()
+  let expiresAt: Date | null = await linkExpiry()
+  if (link.kind === 'share') {
+    // A shared link never outlives the client's own one (D36).
+    const own = await db.reportLink.findFirst({ where: { reportId: link.reportId, kind: 'client', revokedAt: null, expiresAt: { gt: new Date() } }, orderBy: { expiresAt: 'desc' }, select: { expiresAt: true } })
+    if (!own) throw new AppError(409, 'Личният линк на клиента не е активен. Първо удължете него.', 'client_link_closed')
+    expiresAt = own.expiresAt
+  }
+  const { count } = await db.reportLink.updateMany({ where: { id: linkId, revokedAt: null }, data: { expiresAt } })
   if (!count) throw notFound()
   await audit({ actorId, action: 'report.link_extended', entity: 'report_link', entityId: linkId })
 }

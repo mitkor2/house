@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { cx } from '@/components/ui'
-import { Icon } from './icons'
+import { Icon } from '@/components/icons'
 
 /** Modal: from the bottom edge on a phone, centred on a tablet. Native dialog gives focus handling and Esc. */
 export function Sheet({ title, onClose, children, footer, full }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; full?: boolean }) {

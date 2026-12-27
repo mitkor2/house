@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
-import { ButtonLink, Notice, Ruler, SeverityBadge } from '@/components/ui'
+import { Notice, Ruler, SeverityBadge } from '@/components/ui'
 import { NOT_A_CERTIFICATE, SEVERITY_MEANING } from '@/domain/labels'
+import { Book } from '../book'
 import { SAMPLE } from '../sample'
 import { SampleCounts, SampleFinding } from '../sample-parts'
 
@@ -11,7 +12,7 @@ export default function Page() {
     <div className="mx-auto max-w-3xl px-4 py-12">
       <h1 className="text-3xl sm:text-4xl">Примерен доклад</h1>
       <div className="mt-5"><Notice>Това е пример. Имотът и констатациите са измислени. В истинския доклад до всяка констатация стоят снимки от имота.</Notice></div>
-      <div className="mt-8 rounded-card border border-line">
+      <div className="mt-8 overflow-hidden rounded-2xl border border-line bg-white shadow-lift">
         <Ruler />
         <div className="space-y-10 p-5 sm:p-9">
           <div>
@@ -32,7 +33,7 @@ export default function Page() {
           <section><h2 className="mb-2 text-xl">Обхват на доклада</h2><p>{NOT_A_CERTIFICATE}</p></section>
         </div>
       </div>
-      <ButtonLink href="/zayavi" className="mt-8 w-full px-8 sm:w-auto">Заяви оглед</ButtonLink>
+      <Book className="mt-8 w-full px-8 sm:w-auto" />
     </div>
   )
 }

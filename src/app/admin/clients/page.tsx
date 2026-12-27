@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { z } from 'zod'
 import { StaffShell } from '@/components/staff-shell'
-import { Button, ButtonLink, Field, inputClass } from '@/components/ui'
+import { Button, ButtonLink, Field, inputClass, PageHead } from '@/components/ui'
 import { formatPhone, normalizePhone } from '@/domain/phone'
 import { formatDate } from '@/domain/time'
 import { requirePage } from '@/server/auth/session'
@@ -37,17 +37,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return (
     <StaffShell user={user} wide>
       <div className="space-y-6">
-        <h1 className="text-2xl sm:text-3xl">Клиенти</h1>
+        <PageHead title="Клиенти" />
         <form className="grid gap-3 sm:flex sm:items-end" role="search">
           <div className="sm:w-96"><Field id="q" label="Име, телефон или имейл"><input id="q" name="q" type="search" defaultValue={q} maxLength={100} className={inputClass} /></Field></div>
           <Button type="submit" className="mb-1.5">Търси</Button>
           <label className="mb-1.5 flex min-h-12 items-center gap-3"><input type="checkbox" name="erased" value="1" defaultChecked={!!erased} className="size-6 shrink-0 accent-navy" />Покажи и изтритите</label>
         </form>
         <p role="status">{total === 0 ? (q ? 'Няма клиент с тези данни.' : 'Още няма клиенти.') : `Клиенти: ${total}`}</p>
-        <ul className="divide-y divide-line rounded-card border border-line bg-white empty:hidden">
+        <ul className="divide-y divide-line rounded-card border border-line bg-white shadow-card empty:hidden">
           {clients.map((c) => (
             <li key={c.id}>
-              <Link href={`/admin/clients/${c.id}`} className="grid min-h-12 gap-x-6 gap-y-0.5 p-4 hover:bg-warm md:grid-cols-[2fr_1fr_2fr_1fr_1fr]">
+              <Link href={`/admin/clients/${c.id}`} className="grid min-h-12 gap-x-6 gap-y-0.5 p-4 hover:bg-warm md:grid-cols-[2fr_1fr_2fr_auto_auto] md:items-center">
                 <span className="font-bold text-navy">{c.name}</span>
                 {c.anonymizedAt ? <span className="md:col-span-2">Изтрити на {formatDate(c.anonymizedAt)}</span> : <><span>{formatPhone(c.phone)}</span><span className="break-all">{c.email ?? 'няма имейл'}</span></>}
                 <span>Заявки: {c._count.requests}</span>

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { ReportView } from '@/components/report/report-view'
+import { Icon } from '@/components/icons'
 import { buttonClass } from '@/components/ui'
 import { formatDate } from '@/domain/time'
 import { AppError } from '@/server/errors'
@@ -25,7 +26,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
         photoUrl={(p) => `/r/${token}/photo/${p.id}`}
         actions={
           <div className="space-y-4 print:hidden">
-            <a href={`/r/${token}/pdf`} className={buttonClass('primary', 'w-full sm:w-auto')}>Свали PDF</a>
+            <a href={`/r/${token}/pdf`} className={buttonClass('primary', 'w-full sm:w-auto')}><Icon name="report" />Свали PDF</a>
             {shares && <Share token={token} shares={shares.map((s) => ({ id: s.id, label: s.label, created: formatDate(s.createdAt), opened: s.openedAt ? formatDate(s.openedAt) : null, expires: s.expiresAt ? formatDate(s.expiresAt) : null }))} />}
           </div>
         }

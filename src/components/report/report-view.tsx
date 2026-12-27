@@ -8,7 +8,7 @@ type PhotoUrl = (p: ReportPhoto) => string
 const TILE = { red: 'bg-sev-red text-white', yellow: 'bg-sev-yellow text-navy', green: 'bg-sev-green text-white' }
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  return <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-4 space-y-3"><h2 id={`${id}-h`} className="text-xl">{title}</h2>{children}</section>
+  return <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-4 space-y-3"><h2 id={`${id}-h`} className="text-xl sm:text-2xl">{title}</h2>{children}</section>
 }
 function Rows({ rows }: { rows: [string, string][] }) {
   return (
@@ -32,7 +32,7 @@ function Photo({ p, url, alt }: { p: ReportPhoto; url: PhotoUrl; alt: string }) 
 }
 function Finding({ f, url }: { f: ReportFinding; url: PhotoUrl }) {
   return (
-    <article id={`f${f.number}`} className="scroll-mt-4 overflow-hidden rounded-card border border-line bg-white">
+    <article id={`f${f.number}`} className="scroll-mt-4 overflow-hidden rounded-card border border-line bg-white shadow-card">
       <div className={cx('px-4 py-1.5 font-semibold', TILE[f.severity])}>{severityWord(f.severity)}</div>
       <div className="space-y-3 p-4">
         <div><h3 className="break-words text-lg">{f.number}. {f.title}</h3><p className="text-sm text-sand-dark">{f.room}</p></div>
@@ -57,13 +57,15 @@ export function ReportView({ report: s, photoUrl, actions }: { report: ReportSna
         <Logo className="h-14" />
         <div><h1 className="text-2xl sm:text-3xl">{reportTitle}</h1><p className="mt-1 text-sand-dark">{reportSubtitle(s)}</p></div>
         <Ruler />
-        <Rows rows={facts(s)} />
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-card bg-warm p-4 sm:grid-cols-3 sm:p-6">
+          {facts(s).map(([k, v], i) => <div key={i} className={cx('min-w-0', v.length > 40 && 'col-span-2')}><dt className="text-sm">{k}</dt><dd className="whitespace-pre-line break-words font-semibold text-navy">{v}</dd></div>)}
+        </dl>
         {actions}
       </header>
 
       <Section id="nakratko" title="Накратко">
-        <ul className="grid grid-cols-3 overflow-hidden rounded-card text-center font-semibold">
-          {(['red', 'yellow', 'green'] as const).map((k) => <li key={k} className={cx('px-1 py-3', TILE[k])}><span className="block text-3xl font-bold">{s.counts[k]}</span>{severityWord(k)}</li>)}
+        <ul className="grid grid-cols-3 gap-2 text-center font-semibold">
+          {(['red', 'yellow', 'green'] as const).map((k) => <li key={k} className={cx('rounded-card px-1 py-4', TILE[k])}><span className="block text-3xl font-bold">{s.counts[k]}</span>{severityWord(k)}</li>)}
         </ul>
         {!s.findings.length && <p>{NO_FINDINGS}</p>}
         {s.summary && <p className="whitespace-pre-line break-words">{s.summary}</p>}
@@ -108,8 +110,8 @@ export function ReportView({ report: s, photoUrl, actions }: { report: ReportSna
       {s.rooms.length > 0 && (
         <Section id="pomeshtenia" title="По помещения">
           {s.rooms.filter((r) => !isShort(s) || r.dimensions || r.surfaces.length).map((r) => (
-            <details key={r.name} className="rounded-card border border-line bg-white">
-              <summary className="min-h-12 px-4 py-3 font-semibold text-navy">{r.name}{r.area && <span className="font-normal text-ink">, {r.area}</span>}</summary>
+            <details key={r.name} className="rounded-card border border-line bg-white shadow-card">
+              <summary className="min-h-12 rounded-card px-4 py-3 font-semibold text-navy transition-colors duration-150 hover:bg-warm">{r.name}{r.area && <span className="font-normal text-ink">, {r.area}</span>}</summary>
               <div className="space-y-3 px-4 pb-4">
                 <Rows rows={roomRows(isShort(s) ? { ...r, windows: [], doors: [], outlets: [], other: [], surfaces: r.surfaces.filter((x) => ['Стени', 'Таван', 'Под'].includes(x.label)) } : r)} />
                 {!isShort(s) && r.conclusion && <p className="whitespace-pre-line break-words"><strong className="text-navy">Извод:</strong> {r.conclusion}</p>}
@@ -122,7 +124,7 @@ export function ReportView({ report: s, photoUrl, actions }: { report: ReportSna
         <Section id="izmervania" title="Измервания с уред">
           {s.measurements.map((m, i) => (
             <div key={i} className="space-y-2 border-t border-line pt-2">
-              <p><strong className="text-navy">{m.room}{m.place && `, ${m.place}`}:</strong> {[m.device, m.value].filter(Boolean).join(', ') || '–'}. {m.problem ? 'Показва проблем.' : 'Не показва проблем.'}</p>
+              <p><strong className="text-navy">{m.room}{m.place && `, ${m.place}`}:</strong> {[m.device, m.value].filter(Boolean).join(', ') || '–'}. {m.problem === null ? 'Не е отбелязано дали показва проблем.' : m.problem ? 'Показва проблем.' : 'Не показва проблем.'}</p>
               {m.photo && <div className="max-w-xs"><Photo p={m.photo} url={photoUrl} alt="Показание на уреда" /></div>}
             </div>
           ))}
@@ -136,8 +138,8 @@ export function ReportView({ report: s, photoUrl, actions }: { report: ReportSna
       {s.ok.length > 0 && (
         <Section id="nared" title="Какво е наред">
           {s.ok.map((o) => (
-            <details key={o.room} className="rounded-card border border-line bg-white">
-              <summary className="min-h-12 px-4 py-3 font-semibold text-navy">{o.room} <span className="font-normal text-ink">({o.items.length})</span></summary>
+            <details key={o.room} className="rounded-card border border-line bg-white shadow-card">
+              <summary className="min-h-12 rounded-card px-4 py-3 font-semibold text-navy transition-colors duration-150 hover:bg-warm">{o.room} <span className="font-normal text-ink">({o.items.length})</span></summary>
               <ul className="list-disc space-y-1 px-4 pb-4 pl-9">{o.items.map((t) => <li key={t}>{t}</li>)}</ul>
             </details>
           ))}

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { deleteDB, openDB } from 'idb'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { databaseName } from '@/client/inspection/database'
-import { Engine, type Deps } from '@/client/inspection/engine'
+import { Engine, UserError, type Deps } from '@/client/inspection/engine'
 import type { InspectionState } from '@/client/inspection/types'
 import type { Bootstrap, PhotoMeta, StoredAnswer, SyncOp, SyncResult } from '@/domain/sync'
 
@@ -240,6 +240,15 @@ describe('offline store', () => {
     await e.removePhoto(ID, a!.id)
     await saved(e)
     expect(server.photos.size).toBe(0)
+  })
+  it('tells the engineer which photos were not taken and why, and keeps the others', async () => {
+    const e = boot({ resize: async (f) => { if (f.name.endsWith('.heic')) throw new Error('Формат HEIC.'); return f.arrayBuffer() } })
+    await open(e)
+    const failed = e.addPhotos(ID, [file(1), new File(['x'], 'IMG.heic')], { scope: 'general' })
+    // The screen shows the text of a UserError only; anything else reads as a full device.
+    await expect(failed).rejects.toBeInstanceOf(UserError)
+    await expect(failed).rejects.toThrow('Формат HEIC. Записани са 1 от 2 снимки.')
+    expect(state(e).photos).toHaveLength(1)
   })
   it('reports a full device, and only ever evicts copies the server already has', async () => {
     const e = boot()

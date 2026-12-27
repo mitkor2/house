@@ -95,7 +95,7 @@ export function PickerForm(p: Props) {
         <legend className="mb-2 font-semibold text-navy">Инженер</legend>
         <div className="flex flex-wrap gap-2">
           {p.engineers.map((e) => (
-            <label key={e.id} className={cx('flex min-h-12 cursor-pointer items-center gap-2 rounded-md border px-4 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-sand', e.id === engineerId ? 'border-navy bg-navy text-white' : 'border-[#8a93a0] bg-white text-navy')}>
+            <label key={e.id} className={cx('flex min-h-12 cursor-pointer items-center gap-2 rounded-md border px-4 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-sand', e.id === engineerId ? 'border-navy bg-navy text-white' : 'border-control bg-white text-navy')}>
               <input type="radio" name={`engineer-${p.requestId}`} value={e.id} checked={e.id === engineerId} onChange={() => { setEngineer(e.id); setError(null) }} className="sr-only" />
               {e.name}
             </label>
@@ -114,7 +114,7 @@ export function PickerForm(p: Props) {
             const tag = liked ? 'удобен' : off ? 'почивен' : n ? `огледи: ${n}` : ''
             return (
               <button key={d} type="button" aria-pressed={d === date} onClick={() => pick(d)}
-                className={cx('relative flex min-h-20 w-18 shrink-0 flex-col items-center justify-center rounded-md border px-1 py-1', d === date ? 'border-navy bg-navy text-white' : liked ? 'border-2 border-sand bg-warm text-navy' : off ? 'border-line bg-warm-2 text-ink' : 'border-[#8a93a0] bg-white text-navy')}>
+                className={cx('relative flex min-h-20 w-18 shrink-0 flex-col items-center justify-center rounded-md border px-1 py-1', d === date ? 'border-navy bg-navy text-white' : liked ? 'border-2 border-sand bg-warm text-navy' : off ? 'border-line bg-warm-2 text-ink' : 'border-control bg-white text-navy')}>
                 <span className="text-sm">{x.toFormat('ccc')}</span>
                 <span className="text-lg font-bold leading-tight">{x.toFormat('d.MM')}</span>
                 <span className="text-xs">{tag || ' '}</span>
@@ -145,7 +145,7 @@ export function PickerForm(p: Props) {
               <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
                 {list.map((s) => (
                   <button key={s.time} type="button" disabled={s.state === 'busy'} aria-pressed={s.time === time} onClick={() => { setTime(s.time); setError(null) }}
-                    className={cx('min-h-12 rounded-md border font-semibold', s.time === time ? 'border-navy bg-navy text-white' : s.state === 'busy' ? 'cursor-not-allowed border-line bg-warm-2 font-normal text-ink' : 'border-[#8a93a0] bg-white text-navy hover:bg-warm')}>
+                    className={cx('min-h-12 rounded-md border font-semibold', s.time === time ? 'border-navy bg-navy text-white' : s.state === 'busy' ? 'cursor-not-allowed border-line bg-warm-2 font-normal text-ink' : 'border-control bg-white text-navy hover:bg-warm')}>
                     {s.state === 'busy' ? <><s aria-hidden>{s.time}</s><span className="block text-xs">зает</span><span className="sr-only">{s.time}</span></> : s.time}
                   </button>
                 ))}

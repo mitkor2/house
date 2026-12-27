@@ -7,7 +7,7 @@ import { formatAnswer } from '@/domain/checklist/format'
 import type { InputUnit } from '@/domain/checklist/number-input'
 import { numberUnit, type AnswerValue, type Dims, type Item, type NotCheckedReason } from '@/domain/checklist/types'
 import { useCtx } from './ctx'
-import { Icon } from './icons'
+import { Icon } from '@/components/icons'
 import { NumberInput, Options, Stepper } from './inputs'
 import { AddPhotos, PhotoStrip, QuickPhoto } from './photos'
 import { Repeater } from './repeater'
@@ -234,7 +234,7 @@ export function Question({ scope, item }: { scope: string; item: Item }) {
   const action = 'flex min-h-12 items-center gap-1 rounded-md px-1.5 text-sm font-semibold text-navy hover:bg-warm'
 
   return (
-    <article id={`q-${item.key}`} tabIndex={-1} aria-labelledby={id} className="scroll-mt-32 space-y-3 rounded-card border border-line bg-white p-4 focus:outline-none">
+    <article id={`q-${item.key}`} tabIndex={-1} aria-labelledby={id} className="scroll-mt-32 space-y-3 rounded-card border border-line bg-white shadow-card p-4 focus:outline-none">
       <div className="flex items-start justify-between gap-3">
         <h3 id={id} className="text-base leading-snug">{item.label}</h3>
         {item.internal && <Badge>вътрешно</Badge>}

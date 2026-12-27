@@ -1,14 +1,15 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { StaffShell } from '@/components/staff-shell'
-import { Button, buttonClass, ButtonLink, Card, cx, Field, inputClass } from '@/components/ui'
+import { Icon } from '@/components/icons'
+import { Button, buttonClass, ButtonLink, Card, cx, Empty, Field, inputClass, PageHead, Segmented, StatusBadge } from '@/components/ui'
 import { STATUS_LABEL } from '@/domain/labels'
 import { STATUSES } from '@/domain/requests'
 import { formatDateTime } from '@/domain/time'
 import { requirePage } from '@/server/auth/session'
 import { db } from '@/server/db'
 import { boardRequests, filtersSchema, listRequests, recentRequestIds, type Filters, type RequestRow } from '@/server/requests/list'
-import { Flags, PhoneLink, placeLine, priceText, propertyLine, RequestCard, StatusBadge } from './ui'
+import { Flags, PhoneLink, placeLine, priceText, propertyLine, RequestCard } from './ui'
 import { NewRequestWatcher } from './watcher'
 
 export const metadata: Metadata = { title: 'Заявки' }
@@ -34,17 +35,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   )
   return (
     <StaffShell user={user} wide>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <h1 className="text-2xl sm:text-3xl">Заявки</h1>
-        <NewRequestWatcher knownIds={knownIds} />
-      </div>
+      <PageHead title="Заявки"><NewRequestWatcher knownIds={knownIds} /></PageHead>
       {/* The key rebuilds the uncontrolled fields when the filters change through a link. */}
-      <form key={href(f)} action="/admin/requests" className="mb-6">
-        <Card className="space-y-4">
+      <form key={href(f)} action="/admin/requests" className="mb-5 mt-4">
+        <Card className="space-y-2 sm:!p-5">
           {f.view === 'board' && <input type="hidden" name="view" value="board" />}
           <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_14rem_auto] sm:items-start">
-            <Field id="q" label="Търсене" hint="Име, телефон, адрес или номер.">
-              <input id="q" name="q" type="search" defaultValue={f.q} aria-describedby="q-d" className={inputClass} />
+            <Field id="q" label="Търсене" >
+              <span className="relative block"><Icon name="search" className="pointer-events-none absolute left-3.5 top-3.5 size-5 text-ink" /><input id="q" name="q" type="search" defaultValue={f.q} placeholder="Име, телефон, адрес или номер" className={cx(inputClass, "!pl-11")} /></span>
             </Field>
             <Field id="status" label="Състояние">
               <select id="status" name="status" defaultValue={f.status ?? ''} className={inputClass}>
@@ -82,13 +80,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           {(extra > 0 || f.q || f.status) && <Link href={href({ view: f.view, q: '', page: 1 })} className="inline-flex min-h-12 items-center font-semibold text-navy underline underline-offset-4">Изчисти филтрите</Link>}
         </Card>
       </form>
-      <div role="group" aria-label="Изглед" className="mb-4 flex gap-2">
-        {(['table', 'board'] as const).map((view) => (
-          <Link key={view} href={href(f, { view })} aria-current={f.view === view ? 'true' : undefined} className={buttonClass(f.view === view ? 'primary' : 'secondary')}>
-            {view === 'table' ? 'Таблица' : 'Табло'}
-          </Link>
-        ))}
-      </div>
+      <Segmented label="Изглед" current="true" className="mb-4" items={(['table', 'board'] as const).map((view) => ({ href: href(f, { view }), label: view === 'table' ? 'Таблица' : 'Табло', on: f.view === view }))} />
       {f.view === 'board' ? <Board f={f} /> : <Table f={f} />}
     </StaffShell>
   )
@@ -101,8 +93,8 @@ async function Board({ f }: { f: Filters }) {
       {!f.status && <p className="mb-3 text-sm">Приключените и отказаните са в таблицата.</p>}
       <div className="flex gap-4 overflow-x-auto pb-4" tabIndex={0} role="region" aria-label="Табло по състояния">
         {columns.map((c) => (
-          <section key={c.status} aria-labelledby={`col-${c.status}`} className="w-72 shrink-0 space-y-3 rounded-card bg-warm-2 p-3">
-            <h2 id={`col-${c.status}`} className="text-lg">{STATUS_LABEL[c.status]} <span className="text-sand-dark">{c.total}</span></h2>
+          <section key={c.status} aria-labelledby={`col-${c.status}`} className="w-80 shrink-0 space-y-3 rounded-card bg-[#e8e6e1] p-3">
+            <h2 id={`col-${c.status}`} className="flex items-center justify-between px-1 text-lg">{STATUS_LABEL[c.status]} <span className="rounded-full bg-white px-2.5 text-base">{c.total}</span></h2>
             {c.rows.map((r) => <RequestCard key={r.id} r={r} hideStatus extra={visitLine(r)} />)}
             {c.total === 0 && <p className="text-sm">Няма заявки.</p>}
             {c.rows.length < c.total && <Link href={href(f, { view: 'table', status: c.status })} className={buttonClass('secondary', 'w-full')}>Виж всички {c.total}</Link>}
@@ -116,14 +108,14 @@ const visitLine = (r: RequestRow) => r.appointments[0] && `Оглед: ${formatD
 
 async function Table({ f }: { f: Filters }) {
   const { rows, total, page, pages } = await listRequests(f)
-  if (!total) return <Card><p>Няма заявки, които отговарят на търсенето.</p></Card>
+  if (!total) return <Empty icon="search">Няма заявки, които отговарят на търсенето.</Empty>
   const th = 'px-4 py-3 text-left font-semibold text-navy'
   const td = 'px-4 py-3 align-top'
   return (
     <>
       <p className="mb-3">Намерени: {total}</p>
-      <ul className="space-y-3 lg:hidden">{rows.map((r) => <li key={r.id}><RequestCard r={r} extra={visitLine(r)} /></li>)}</ul>
-      <div className="hidden overflow-x-auto rounded-card border border-line bg-white lg:block">
+      <ul className="grid gap-3 md:grid-cols-2 xl:hidden">{rows.map((r) => <li key={r.id}><RequestCard r={r} extra={visitLine(r)} /></li>)}</ul>
+      <div className="hidden overflow-x-auto rounded-card border border-line bg-white shadow-card xl:block">
         <table className="w-full text-sm">
           <thead className="border-b border-line bg-warm">
             <tr><th className={th}>Заявка</th><th className={th}>Клиент</th><th className={th}>Имот</th><th className={th}>Пакет и цена</th><th className={th}>Състояние</th></tr>

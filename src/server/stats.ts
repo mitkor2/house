@@ -31,7 +31,7 @@ export async function stats(from: Date, to: Date) {
   })
   const sources = new Map<string, SourceRow>()
   for (const r of rows) {
-    const label = r.partner ? `Партньор: ${r.partner.name}` : r.source?.trim() || 'Директно или непосочено'
+    const label = r.partner ? `Партньор: ${r.partner.name}` : (r.source === 'site' ? 'Сайт' : r.source?.trim() || 'Директно или непосочено')
     const s = sources.get(label) ?? { label, requests: 0, visits: 0 }
     s.requests++
     if (r.visitAt) s.visits++

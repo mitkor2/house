@@ -1,13 +1,12 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { z } from 'zod'
 import { Dismissed } from '@/components/findings/finding-card'
 import { Thumbs } from '@/components/findings/photo'
 import { PlanBoard } from '@/components/findings/plan-board'
 import { StaffShell } from '@/components/staff-shell'
-import { Badge, ButtonLink, Card, cx, Notice } from '@/components/ui'
-import { PROPERTY_LABEL, STAGE_LABEL, STATUS_LABEL } from '@/domain/labels'
+import { BackLink, Badge, ButtonLink, Card, cx, Notice, StatusBadge } from '@/components/ui'
+import { PROPERTY_LABEL, STAGE_LABEL } from '@/domain/labels'
 import { formatDateTime } from '@/domain/time'
 import { formatArea } from '@/domain/units'
 import { requirePage } from '@/server/auth/session'
@@ -39,8 +38,8 @@ export default async function Page({ params }: PageProps<'/review/[inspectionId]
       <div className="space-y-6">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-2">
-            <Link href="/review" className="inline-flex min-h-12 items-center text-navy underline underline-offset-4">Към списъка за проверка</Link>
-            <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl sm:text-3xl">Проверка {view.number}</h1><Badge>{STATUS_LABEL[status]}</Badge>{version && <Badge>Версия {version}</Badge>}</div>
+            <BackLink href="/review">Към списъка за проверка</BackLink>
+            <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl sm:text-3xl">Проверка {view.number}</h1><StatusBadge status={status} />{version && <Badge>Версия {version}</Badge>}</div>
             <p>{facts.join(', ')}</p>
             <p>Инженер: {view.engineer.name}.{view.submittedAt && ` Предаден на ${formatDateTime(view.submittedAt)}.`}{view.report?.dueAt && ` Срок: ${formatDateTime(view.report.dueAt)}.`}</p>
           </div>
@@ -82,7 +81,7 @@ function Answers({ scopes, photos }: { scopes: ScopeView[]; photos: PhotoView[] 
     const open = items.filter((i) => !i.answered).length
     const loose = photos.filter((p) => p.scope === s.scope && !used.has(p.id))
     return (
-      <details key={s.scope} className="group rounded-card border border-line bg-white">
+      <details key={s.scope} className="group rounded-card border border-line bg-white shadow-card">
         <summary className="flex min-h-14 flex-wrap items-center justify-between gap-2 px-4 py-2 font-semibold text-navy">{s.title}<span className="text-sm font-normal text-ink">{items.length - open} от {items.length} отговора <span aria-hidden className="ml-2 inline-block font-semibold transition group-open:rotate-90">›</span></span></summary>
         <div className="space-y-5 border-t border-line p-4">
           {s.groups.map((g) => (

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { freshPhone, nextTuesday } from '../helpers/submission'
+import { filled, freshPhone, nextTuesday } from '../helpers/submission'
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
@@ -77,4 +77,27 @@ test('settings are closed to visitors and unknown links show nothing', async ({ 
   expect(r!.status()).toBe(404)
   expect(r!.headers()['x-robots-tag']).toContain('noindex')
   await expect(page.getByText('Линкът не е намерен')).toBeVisible()
+})
+
+test('a missing page runs its own scripts', async ({ page }) => {
+  const blocked: string[] = []
+  page.on('console', (m) => { if (m.text().includes('Content Security Policy')) blocked.push(m.text()) })
+  expect((await page.goto('/nyama-takava'))!.status()).toBe(404)
+  await expect(page.getByRole('heading', { name: 'Страницата не е намерена' })).toBeVisible()
+  expect(blocked).toEqual([])
+})
+
+test('a form opened before an update asks for a reload and keeps what was typed', async ({ page }) => {
+  await page.goto('/zayavi')
+  await page.evaluate((draft) => sessionStorage.setItem('hc_request', JSON.stringify({ draft, done: null })), filled())
+  await page.goto('/zayavi?stapka=4')
+  // The server does not know the action of an older build.
+  await page.route('**/zayavi*', (route) => (route.request().method() === 'POST' ? route.continue({ headers: { ...route.request().headers(), 'next-action': `40${'0'.repeat(40)}` } }) : route.continue()))
+  await page.getByRole('button', { name: 'Изпратете заявката' }).click()
+  await expect(page.getByText(/Презаредете страницата и изпратете отново/)).toBeVisible()
+  await page.unroute('**/zayavi*')
+  await page.reload()
+  await expect(page.getByLabel('Име', { exact: true })).toHaveValue('Тест Купувач')
+  await page.getByRole('button', { name: 'Изпратете заявката' }).click()
+  await expect(page.getByTestId('request-number')).toBeVisible()
 })

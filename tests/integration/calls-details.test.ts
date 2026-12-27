@@ -8,6 +8,7 @@ import { loadToday } from '@/server/requests/today'
 import { applyPrice, priceState, setManualPrice, updateDetails, updateInternal } from '@/server/requests/update'
 import { seedBase } from '@/server/seed/base'
 import { createRequest, createUser } from '../helpers/factory'
+import { inspectionFor, reportFor } from '../helpers/visits'
 
 let admin: { id: string; roles: Role[] }
 let packages: Record<string, string>
@@ -71,6 +72,14 @@ describe('price snapshot', () => {
     const { id } = await createRequest()
     await db.request.update({ where: { id }, data: { packageId: packages.full, status: 'sent' } })
     await expect(setManualPrice({ requestId: id, price: '250', expectedGrossCents: null, actor: admin })).rejects.toMatchObject({ status: 409 })
+  })
+  it('stays closed while an approved report is being corrected', async () => {
+    const id = await priced(15_100)
+    const engineer = await createUser('engineer')
+    await reportFor((await inspectionFor(id, engineer.id)).id, admin.id)
+    await db.request.update({ where: { id }, data: { status: 'in_review' } })
+    expect(await priceState(id)).toMatchObject({ canApply: false, canSetManual: false, current: { grossCents: 20_400 } })
+    await expect(applyPrice({ requestId: id, expectedGrossCents: 20_400, actor: admin })).rejects.toMatchObject({ status: 409 })
   })
   it('missing details never offer to erase a price', async () => {
     const id = await priced()
@@ -187,6 +196,8 @@ describe('today', () => {
   it('loads the call screen and answers null for unknown ids', async () => {
     const id = await priced()
     expect(await loadRequest(id)).toMatchObject({ id, price: { agreed: { grossCents: 18_000 } } })
+    await db.messageLog.create({ data: { requestId: id, channel: 'sms', template: 'client.appointment_confirmed_sms', recipient: 'x', body: 'x' } })
+    expect((await loadRequest(id))!.history.map((h) => h.title)).toContain('SMS: Клиент: потвърден час (чака изпращане)')
     expect(await loadRequest('nope')).toBeNull()
     expect(await loadRequest(randomUUID())).toBeNull()
   })

@@ -1,0 +1,21 @@
+#cloud-config
+# Paste into the "cloud-init" / "user data" field when creating an Ubuntu 24.04 server (at least 2 cores and 4 GB of memory, in the EU).
+# Fill in the values first and never commit a filled copy. The server installs everything by itself in about 10 minutes.
+# ADMIN_TEMP_PASSWORD needs at least 12 characters. Passwords must not contain an apostrophe or end with a backslash.
+# On failure the server tries three times; the reason is in /var/log/housecheck-install.log. To try again: bash /root/install.sh
+write_files:
+  - path: /root/housecheck.conf
+    permissions: '0600'
+    content: |
+      APP_DOMAIN=app.housecheck.bg
+      SITE_DOMAIN=
+      ADMIN_NAME=
+      ADMIN_EMAIL=
+      ADMIN_TEMP_PASSWORD=
+      SMTP_HOST=
+      SMTP_PORT=465
+      SMTP_USER=
+      SMTP_PASSWORD=
+      MAIL_FROM="House Check <noreply@housecheck.bg>"
+runcmd:
+  - [bash, -c, "for i in 1 2 3; do curl -fsSL https://raw.githubusercontent.com/mitkor2/house/main/deploy/install.sh -o /root/install.sh && bash /root/install.sh && break; sleep 60; done > /var/log/housecheck-install.log 2>&1"]

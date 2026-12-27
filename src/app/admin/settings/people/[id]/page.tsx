@@ -1,8 +1,7 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { z } from 'zod'
-import { Card, Notice } from '@/components/ui'
+import { BackLink, Card, Notice } from '@/components/ui'
 import { formatPhone } from '@/domain/phone'
 import { formatScaled } from '@/domain/units'
 import { requirePage } from '@/server/auth/session'
@@ -26,7 +25,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!p) notFound()
   return (
     <div className="space-y-6">
-      <Link href="/admin/settings/people" className="inline-flex min-h-12 items-center text-navy underline underline-offset-4">Към всички хора</Link>
+      <BackLink href="/admin/settings/people">Към всички хора</BackLink>
       <h1 className="text-2xl sm:text-3xl">{p.name}</h1>
       {!p.active && <Notice tone="warn">Профилът е спрян. Човекът не може да влезе.</Notice>}
       {p._count.appointments > 0 && <Notice>Предстоящи огледи: {p._count.appointments}. Преди да спрете профила, прехвърлете ги на друг инженер.</Notice>}

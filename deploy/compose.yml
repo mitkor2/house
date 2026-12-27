@@ -1,18 +1,29 @@
 # Production example for one EU server. Secrets come from deploy/.env, which is never committed.
 name: housecheck-prod
+# Without a limit the logs would fill the disk.
+x-log: &log { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+# One image for all three, so that migrations never come from an older build. Only "web" builds it.
 x-app: &app
-  build: ..
+  image: housecheck-app
+  pull_policy: never
   env_file: .env
   restart: unless-stopped
+  logging: *log
+  # Photos and PDF files when STORAGE_DRIVER=local
+  volumes: ["files:/app/.data"]
   depends_on: { db: { condition: service_healthy } }
 services:
   proxy:
     image: caddy:2-alpine
     restart: unless-stopped
+    logging: *log
     ports: ["80:80", "443:443"]
+    environment: { DOMAINS: "${DOMAINS:?}" }
     volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
   web:
     <<: *app
+    build: ..
+    healthcheck: { test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"], interval: 30s, timeout: 10s, start_period: 90s, start_interval: 2s }
   worker:
     <<: *app
     command: npm run worker
@@ -25,13 +36,14 @@ services:
     image: postgres:16
     profiles: [tools]
     env_file: .env
-    environment: { BACKUP_DIR: /backups, BACKUP_PASSPHRASE_FILE: /run/backup.key }
-    volumes: ["../scripts:/scripts:ro", "${BACKUP_HOST_DIR:-/var/backups/housecheck}:/backups", "${BACKUP_KEY_FILE:-/root/housecheck-backup.key}:/run/backup.key:ro"]
+    environment: { BACKUP_DIR: /backups, BACKUP_PASSPHRASE_FILE: /run/backup.key, FILES_DIR: /files }
+    volumes: ["../scripts:/scripts:ro", "files:/files:ro", "${BACKUP_HOST_DIR:-/var/backups/housecheck}:/backups", "${BACKUP_KEY_FILE:-/root/housecheck-backup.key}:/run/backup.key:ro"]
     command: /scripts/backup.sh
   db:
     image: postgres:16-alpine
     restart: unless-stopped
+    logging: *log
     environment: { POSTGRES_USER: hc, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?}", POSTGRES_DB: housecheck }
     volumes: ["db:/var/lib/postgresql/data"]
     healthcheck: { test: ["CMD-SHELL", "pg_isready -U hc -d housecheck"], interval: 5s, retries: 20 }
-volumes: { db: {}, caddy: {} }
+volumes: { db: {}, caddy: {}, files: {} }

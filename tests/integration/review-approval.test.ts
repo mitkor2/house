@@ -208,6 +208,7 @@ describe('return and correction', () => {
     await approveInspection(reviewer, i.id)
     await expect(reopenForCorrection(reviewer, i.id, '')).rejects.toThrow()
     await expect(reopenForCorrection({ ...engineer, roles: ['engineer', 'admin'] }, i.id, 'Поправка')).rejects.toMatchObject({ code: 'own_inspection' })
+    await expect(reopenForCorrection(reviewer, i.id, 'Гарантираме точна площ.')).rejects.toThrow('Не използваме думите')
     await reopenForCorrection(reviewer, i.id, 'Грешна площ.')
     expect(await status(i.requestId)).toBe('in_review')
     await expect(approveInspection(reviewer, i.id)).rejects.toThrow(/Обобщението/)

@@ -11,6 +11,7 @@ import { findingsWhere, quoteTitles } from '../inspections/submit'
 import { flushMessages, notify } from '../messaging/notify'
 import { enqueue } from '../queue'
 import { createReportVersion } from '../report/version'
+import { erased, isErased } from '../requests/access'
 import { transition } from '../workflow/transition'
 
 const REOPENABLE: Status[] = ['approved', 'sent', 'closed']
@@ -100,9 +101,11 @@ export async function approveInspection(user: StaffUser, inspectionId: string) {
 
 /** Correction after approval: back to review with a reason; approving again makes a new version and keeps the old one. */
 export async function reopenForCorrection(user: StaffUser, inspectionId: string, rawReason: string) {
-  const reason = parseReason(rawReason)
+  // Printed in the new version, so it follows the rules for client text.
+  const { reason } = z.object({ reason: clientText(2000, 'Напишете причина.') }).parse({ reason: parseReason(rawReason) })
   await db.$transaction(async (tx) => {
     const i = await reviewerEdits(tx, user, inspectionId, REOPENABLE, false)
+    if (isErased(i.request)) throw erased()
     await transition(tx, { requestId: i.requestId, to: 'in_review', actor: user, note: reason })
     await tx.inspection.update({ where: { id: inspectionId }, data: { reviewerId: user.id, approvedAt: null, summaryConfirmedAt: null } })
   })

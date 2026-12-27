@@ -33,7 +33,7 @@ export default async function Page() {
       <h1 className="text-2xl sm:text-3xl">Настройки</h1>
       <h2 className="mt-8 text-lg">Чака Вашето решение</h2>
       {open.length === 0 ? <p className="mt-2">Всичко е попълнено.</p> : (
-        <ul className="mt-3 overflow-hidden rounded-card border border-line bg-white">
+        <ul className="mt-3 overflow-hidden rounded-card border border-line bg-white shadow-card">
           {open.map(([href, title, text]) => (
             <li key={title} className="border-b border-line last:border-b-0">
               <Link href={`/admin/settings${href}`} className="block px-5 py-4 hover:bg-warm"><span className="block font-semibold text-navy">{title}</span>{text}</Link>

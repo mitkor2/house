@@ -120,6 +120,7 @@ export async function priceState(requestId: string, tx: Tx = db): Promise<PriceS
     where: { id: requestId },
     select: {
       status: true, priceManual: true, netCents: true, vatRateBp: true, grossCents: true,
+      inspection: { select: { report: { select: { _count: { select: { versions: true } } } } } },
       property: { select: { type: true, areaDm2: true } },
       package: { select: { priceRules: { select: { propertyType: true, areaOverDm2: true, areaUpToDm2: true, netCents: true } } } },
     },
@@ -131,7 +132,8 @@ export async function priceState(requestId: string, tx: Tx = db): Promise<PriceS
     ? quote(r.package.priceRules, r.property.type, r.property.areaDm2, await getSetting('vatRateBp', tx))
     : null
   const differs = agreed?.netCents !== current?.netCents || agreed?.vatRateBp !== current?.vatRateBp || agreed?.grossCents !== current?.grossCents
-  const open = !missing && BEFORE_APPROVAL.includes(r.status)
+  // A correction goes back to „На проверка“, but the client already holds a report at the agreed price (D44).
+  const open = !missing && BEFORE_APPROVAL.includes(r.status) && !r.inspection?.report?._count.versions
   const manual = r.priceManual && agreed !== null
   return { agreed, current, missing, manual, canSetManual: open && !current, canApply: open && differs && !(manual && !current) }
 }

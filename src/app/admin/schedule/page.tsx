@@ -3,7 +3,8 @@ import Link from 'next/link'
 import { DateTime } from 'luxon'
 import { z } from 'zod'
 import { StaffShell } from '@/components/staff-shell'
-import { Badge, Button, buttonClass, ButtonLink, Card, cx, Field, inputClass } from '@/components/ui'
+import { Icon } from '@/components/icons'
+import { Badge, Button, buttonClass, ButtonLink, Card, cx, Field, inputClass, PageHead, Segmented } from '@/components/ui'
 import { STATUS_LABEL } from '@/domain/labels'
 import { formatTime, sofiaDay, sofiaToday, toSofia, ZONE } from '@/domain/time'
 import { requirePage } from '@/server/auth/session'
@@ -33,21 +34,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return (
     <StaffShell user={user} wide>
       <div className="space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl">График</h1>
-            <p className="mt-1 text-lg text-navy first-letter:uppercase">{title}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link href={href({ date: iso(at.minus(step)) })} aria-label={q.view === 'week' ? 'Предишна седмица' : 'Предишен ден'} className={buttonClass('secondary', 'px-4')}>‹</Link>
+        <PageHead title="График" sub={title}>
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <Link href={href({ date: iso(at.minus(step)) })} aria-label={q.view === 'week' ? 'Предишна седмица' : 'Предишен ден'} className={buttonClass('secondary', 'px-4')}><Icon name="back" /></Link>
             <ButtonLink variant="secondary" href={href({ date: today })}>Днес</ButtonLink>
-            <Link href={href({ date: iso(at.plus(step)) })} aria-label={q.view === 'week' ? 'Следваща седмица' : 'Следващ ден'} className={buttonClass('secondary', 'px-4')}>›</Link>
-            {(['day', 'week'] as const).map((v) => (
-              <Link key={v} href={href({ view: v })} aria-current={v === q.view ? 'page' : undefined} className={buttonClass(v === q.view ? 'primary' : 'secondary')}>{v === 'day' ? 'Ден' : 'Седмица'}</Link>
-            ))}
+            <Link href={href({ date: iso(at.plus(step)) })} aria-label={q.view === 'week' ? 'Следваща седмица' : 'Следващ ден'} className={buttonClass('secondary', 'px-4')}><Icon name="next" /></Link>
+            <Segmented label="Изглед" items={(['day', 'week'] as const).map((v) => ({ href: href({ view: v }), label: v === 'day' ? 'Ден' : 'Седмица', on: v === q.view }))} />
           </div>
-        </div>
-        <form className="grid gap-3 sm:flex sm:items-end">
+        </PageHead>
+        <form className="grid grid-cols-2 items-end gap-3 sm:flex">
           <input type="hidden" name="view" value={q.view} />
           <Field id="date" label="Дата"><input key={date} id="date" name="date" type="date" defaultValue={date} className={inputClass} /></Field>
           <Field id="engineer" label="Инженер">
@@ -56,7 +51,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               {engineers.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
             </select>
           </Field>
-          <Button type="submit" variant="secondary" className="mb-1.5">Покажи</Button>
+          <Button type="submit" variant="secondary" className="col-span-2 sm:mb-1.5">Покажи</Button>
         </form>
 
         {shown.length === 0 && <p>Още няма инженери. Добавете ги в „Настройки“.</p>}
@@ -65,23 +60,23 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         ) : (
           <>
             {/* Phone: one list, day after day */}
-            <div className="space-y-5 lg:hidden">
+            <div className="divide-y divide-line lg:hidden">
               {days.map((d) => (
-                <section key={iso(d)} aria-label={d.toFormat('cccc, d MMMM')}>
-                  <h2 className="mb-2 text-lg"><Link href={href({ view: 'day', date: iso(d) })} className="inline-block py-3 first-letter:uppercase underline-offset-4 hover:underline">{d.toFormat('cccc, d MMMM')}</Link>{iso(d) === today && <Badge className="ml-2">днес</Badge>}</h2>
+                <section key={iso(d)} className={on(d).length ? 'pb-4' : 'flex items-center justify-between gap-3'} aria-label={d.toFormat('cccc, d MMMM')}>
+                  <h2 className="text-lg"><Link href={href({ view: 'day', date: iso(d) })} className="inline-block py-3 first-letter:uppercase underline-offset-4 hover:underline">{d.toFormat('cccc, d MMMM')}</Link>{iso(d) === today && <Badge className="ml-2">днес</Badge>}</h2>
                   {on(d).length ? <ul className="space-y-2">{on(d).map((v) => <li key={v.id}><VisitCard v={v} engineer={engineers.find((e) => e.id === v.engineerId)?.name} /></li>)}</ul>
                     : <p className="text-sm">{hours.days.includes(d.weekday) ? 'Няма огледи.' : 'Почивен ден.'}</p>}
                 </section>
               ))}
             </div>
-            <div className="hidden overflow-x-auto lg:block">
+            <div className="hidden overflow-x-auto rounded-card border border-line bg-white shadow-card lg:block">
               <table className="w-full table-fixed border-collapse bg-white">
                 <caption className="sr-only">Огледи по инженери и дни</caption>
                 <thead>
                   <tr>
-                    <th scope="col" className="w-36 border border-line p-3 text-left text-navy">Инженер</th>
+                    <th scope="col" className="w-32 border-b border-line bg-warm p-3 text-left text-navy">Инженер</th>
                     {days.map((d) => (
-                      <th key={iso(d)} scope="col" className={cx('border border-line p-3 text-left text-navy', iso(d) === today ? 'bg-warm-2' : !hours.days.includes(d.weekday) && 'bg-warm')}>
+                      <th key={iso(d)} scope="col" className={cx('border-b border-l border-line p-3 text-left text-navy', iso(d) === today ? 'bg-navy text-white' : 'bg-warm')}>
                         <Link href={href({ view: 'day', date: iso(d) })} className="-my-3 inline-block py-3 underline-offset-4 hover:underline">{d.toFormat('ccc, d.MM')}</Link>
                         {iso(d) === today && <span className="block text-sm font-normal">днес</span>}
                       </th>
@@ -91,9 +86,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 <tbody>
                   {shown.map((e) => (
                     <tr key={e.id}>
-                      <th scope="row" className="border border-line p-3 text-left align-top text-navy">{e.name}</th>
+                      <th scope="row" className="border-t border-line p-3 text-left align-top text-navy">{e.name}</th>
                       {days.map((d) => (
-                        <td key={iso(d)} className={cx('h-24 border border-line p-1.5 align-top', !hours.days.includes(d.weekday) && 'bg-warm')}>
+                        <td key={iso(d)} className={cx('h-28 border-l border-t border-line p-1.5 align-top', iso(d) === today && 'bg-warm', !hours.days.includes(d.weekday) && 'bg-page')}>
                           <ul className="space-y-1.5">{on(d).filter((v) => v.engineerId === e.id).map((v) => <li key={v.id}><VisitCard v={v} compact /></li>)}</ul>
                         </td>
                       ))}
@@ -111,7 +106,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
 function VisitCard({ v, engineer, compact }: { v: Visit; engineer?: string; compact?: boolean }) {
   return (
-    <Link href={`/admin/requests/${v.requestId}`} className={cx('block rounded-md border-l-4 border-sand bg-warm text-ink outline-1 outline-line hover:bg-warm-2', compact ? 'p-2 text-sm' : 'bg-white p-3')}>
+    <Link href={`/admin/requests/${v.requestId}`} className={cx('block rounded-lg border-l-4 border-navy bg-blue-soft text-ink transition-colors duration-150 hover:bg-[#d8e3ef]', compact ? 'p-2 text-sm' : 'p-3')}>
       <span className="block font-bold text-navy">{formatTime(v.startsAt)} до {formatTime(v.endsAt)}</span>
       {engineer && <span className="block text-navy">{engineer}</span>}
       <span className="block break-words">{v.address}</span>

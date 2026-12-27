@@ -16,13 +16,13 @@ export default async function Page() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl sm:text-3xl">Хора и роли</h1>
-      <ul className="overflow-hidden rounded-card border border-line bg-white">
+      <ul className="overflow-hidden rounded-card border border-line bg-white shadow-card">
         {people.map((p) => (
           <li key={p.id} className="border-b border-line last:border-b-0">
             <Link href={`/admin/settings/people/${p.id}`} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4 hover:bg-warm">
               <span className="min-w-0"><span className="block font-semibold text-navy">{p.name}</span><span className="block break-all">{p.email}</span></span>
               <span className="flex flex-wrap gap-2">
-                {!p.active && <Badge className="bg-sev-red text-white">Спрян</Badge>}
+                {!p.active && <Badge tone="red">Спрян</Badge>}
                 {p.roles.map((r) => <Badge key={r.role}>{ROLE_LABEL[r.role]}</Badge>)}
               </span>
             </Link>

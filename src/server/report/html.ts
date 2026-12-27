@@ -4,7 +4,7 @@ import path from 'node:path'
 import { SEVERITY_MEANING } from '@/domain/labels'
 import type { ReportFinding, ReportSnapshot } from '@/domain/report/types'
 import {
-  byRoom, companyRows, facts, firstSteps, GREEN_MEANING, INVENTORY_HEAD, inventoryRow, isShort, NO_FINDINGS, noteRows, NOTES_INTRO, notCheckedGroups, orToFill, reportLabel, reportSubtitle, reportTitle, roomRows, severityWord, surface,
+  byRoom, companyRows, facts, firstSteps, GREEN_MEANING, INVENTORY_HEAD, inventoryRow, isShort, NO_FINDINGS, noteRows, NOTES_INTRO, notCheckedGroups, orToFill, problemWord, reportLabel, reportSubtitle, reportTitle, roomRows, severityWord, surface,
 } from '@/domain/report/view'
 import type { PhotoMap } from './photos'
 
@@ -79,8 +79,10 @@ function finding(f: ReportFinding, photos: PhotoMap) {
     ${rest.length > 0 && html`<div class="more">${rest.map((p) => figure(photos, { ...p, caption: `Към ${f.number}. ${p.caption ?? f.title}` }, 55, 60, f.title))}</div>`}</div>`
 }
 const kv = (rows: [string, string][], cls = '') => html`<table class="kv ${cls}">${rows.map(([k, v]) => html`<tr><th scope="row">${k}</th><td class="pre">${v}</td></tr>`)}</table>`
+/** One endless word would push the other columns off the page and shrink the whole document. */
+const breakable = (c: Part): Part => (typeof c === 'string' ? new Safe(c.split(/(?<=\S{25})(?=\S)/u).map(escapeHtml).join('<wbr>')) : c)
 const grid = (head: string[], rows: Part[][], cls = 'w') =>
-  html`<table class="small ${cls}"><thead><tr>${head.map((h) => html`<th scope="col">${h}</th>`)}</tr></thead><tbody>${rows.map((r) => html`<tr>${r.map((c) => html`<td>${c}</td>`)}</tr>`)}</tbody></table>`
+  html`<table class="small ${cls}"><thead><tr>${head.map((h) => html`<th scope="col">${h}</th>`)}</tr></thead><tbody>${rows.map((r) => html`<tr>${r.map((c) => html`<td>${breakable(c)}</td>`)}</tr>`)}</tbody></table>`
 
 /** The whole A4 report as one self-contained document: fonts, logo and photos are data URIs. */
 export function reportHtml(s: ReportSnapshot, photos: PhotoMap): string {
@@ -111,7 +113,7 @@ ${s.rooms.length > 0 && html`<h2>По помещения</h2>${
       ? grid(['Помещение', 'Размери', 'Площ', 'Стени', 'Таван', 'Под'], s.rooms.filter((r) => r.dimensions || r.surfaces.length).map((r) => [r.name, r.dimensions ?? '–', r.area ?? '–', surface(r, 'Стени'), surface(r, 'Таван'), surface(r, 'Под')]))
       : s.rooms.map((r) => html`<div class="${roomRows(r).length <= 30 && (r.conclusion?.length ?? 0) < 800 ? 'room' : ''}"><h3>${r.name}</h3><div class="dl">${roomRows(r).map(([k, v]) => html`<div class="${v.length > 24 ? 'wide' : ''}"><b>${k}</b><span>${v}</span></div>`)}</div>${r.conclusion && html`<p class="pre" style="margin-top:2mm"><strong>Извод:</strong> ${r.conclusion}</p>`}</div>`)
   }`}
-${s.measurements.length > 0 && html`<h2>Измервания с уред</h2>${grid(['Помещение', 'Уред', 'Място', 'Показание', 'Показва проблем', 'Снимка'], s.measurements.map((m) => [m.room, m.device || '–', m.place || '–', m.value || '–', m.problem ? 'Да' : 'Не', m.photo ? figure(photos, { ...m.photo, caption: null }, 32, 32, m.place) : '–']))}`}
+${s.measurements.length > 0 && html`<h2>Измервания с уред</h2>${grid(['Помещение', 'Уред', 'Място', 'Показание', 'Показва проблем', 'Снимка'], s.measurements.map((m) => [m.room, m.device || '–', m.place || '–', m.value || '–', problemWord(m.problem), m.photo ? figure(photos, { ...m.photo, caption: null }, 32, 32, m.place) : '–']))}`}
 ${s.inventory.length > 0 && html`<h2>Опис на мебели и уреди</h2>${grid(INVENTORY_HEAD, s.inventory.map(inventoryRow), 'inv')}`}
 ${s.ok.length > 0 && html`<h2>Какво е наред</h2>${grid(['Помещение', 'Проверено и отбелязано като добро'], s.ok.map((o) => [o.room, o.items.join('; ')]))}`}
 ${(unchecked.length > 0 || s.outOfScope.length > 0) && html`<h2>Какво не е проверено и защо</h2>

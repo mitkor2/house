@@ -12,6 +12,7 @@ Spec: `docs/PROMPT.md`. Owner's answers and defaults: `DECISIONS.md` (they win o
 ## Structure
 - `src/domain` pure logic, no I/O: units, phone, pricing, time, labels, workflow, checklist (types, zod, visibility), rules, report snapshot type
 - `src/server` server only: env, db, auth, settings, storage, messaging, queue, workflow/transition, audit, errors
+- Two addresses, one app: `APP_URL` for the team, `SITE_URL` for clients (`domain/hosts.ts`, `server/addresses.ts`: `siteLink`, `staffLink`)
 - `src/app` routes: `/` site, `/admin`, `/engineer`, `/review`, `/z/[token]` request tracking, `/r/[token]` report
 - `src/components/ui` primitives; `src/components/staff-shell.tsx` header for signed-in screens
 - `worker` queue consumer; `prisma` schema, migrations, seed

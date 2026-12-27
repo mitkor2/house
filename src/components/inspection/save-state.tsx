@@ -5,7 +5,7 @@ import { Button, cx } from '@/components/ui'
 import { formatAnswer } from '@/domain/checklist/format'
 import { formatDateTime } from '@/domain/time'
 import { useCtx } from './ctx'
-import { Icon } from './icons'
+import { Icon } from '@/components/icons'
 import { Sheet } from './sheet'
 
 export function SaveIndicator() {
@@ -41,7 +41,7 @@ export function ConflictNotice() {
   if (!n) return null
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="flex min-h-12 w-full items-center gap-3 border-l-4 border-sev-red bg-[#fbeeee] px-4 py-2 text-left font-semibold text-navy">
+      <button type="button" onClick={() => setOpen(true)} className="flex min-h-12 w-full items-center gap-3 border-l-4 border-sev-red bg-red-soft px-4 py-2 text-left font-semibold text-navy">
         <span className="flex-1">{n === 1 ? 'Един въпрос има различен отговор' : `${n} въпроса имат различен отговор`} от друго устройство. Изберете верния.</span><Icon name="next" />
       </button>
       {open && <Sheet title="Различни отговори" onClose={() => setOpen(false)}>{state.conflicts.map((c) => <ConflictCard key={c.id} conflict={c} />)}</Sheet>}

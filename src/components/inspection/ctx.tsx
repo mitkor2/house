@@ -1,5 +1,6 @@
 'use client'
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { UserError } from '@/client/inspection/engine'
 import type { InspectionActions, InspectionState, LocalPhoto } from '@/client/inspection/types'
 import type { AnswerRecord, AnswerValue } from '@/domain/checklist/types'
 import { AnswerIndex, type InspectionInput } from '@/domain/checklist/visibility'
@@ -63,7 +64,7 @@ export function InspectionProvider({ state, actions, children }: { state: Inspec
   }, [drafts, state.id])
 
   const run = useCallback(async <T,>(p: Promise<T>): Promise<T | undefined> => {
-    try { return await p } catch { setFailure('Последната промяна не се записа на устройството. Проверете свободното място и опитайте отново.') }
+    try { return await p } catch (e) { setFailure(e instanceof UserError ? e.message : 'Последната промяна не се записа на устройството. Проверете свободното място и опитайте отново.') }
   }, [])
   const input = useMemo<InspectionInput>(
     () => ({ checklist: state.checklist, context: state.context, packageLevel: state.packageLevel, rooms: state.rooms, answers: state.answers }),

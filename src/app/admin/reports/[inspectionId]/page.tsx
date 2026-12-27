@@ -1,9 +1,7 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { StaffShell } from '@/components/staff-shell'
-import { Badge, buttonClass, ButtonLink, Card, Notice } from '@/components/ui'
-import { STATUS_LABEL } from '@/domain/labels'
+import { BackLink, Badge, buttonClass, ButtonLink, Card, Notice, StatusBadge } from '@/components/ui'
 import { formatDate, formatDateTime } from '@/domain/time'
 import { requirePage } from '@/server/auth/session'
 import { reportDetail } from '@/server/report/admin'
@@ -22,9 +20,9 @@ export default async function Page({ params }: { params: Promise<{ inspectionId:
   const now = new Date()
   return (
     <StaffShell user={user}>
-      <Link href="/admin/reports" className="inline-flex min-h-12 items-center text-navy underline underline-offset-4">Към всички доклади</Link>
+      <BackLink href="/admin/reports">Към всички доклади</BackLink>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl sm:text-3xl">Доклад {request.number}</h1><Badge>{STATUS_LABEL[request.status]}</Badge>{i.overdue && <Badge className="!bg-sev-red !text-white">Просрочен</Badge>}
+        <h1 className="text-2xl sm:text-3xl">Доклад {request.number}</h1><StatusBadge status={request.status} />{i.overdue && <Badge tone="red">Просрочен</Badge>}
       </div>
       <div className="space-y-5">
         <Card className="space-y-1">
