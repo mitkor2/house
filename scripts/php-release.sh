@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 out="$PWD/.data/release"; rm -rf "$out"; mkdir -p "$out/app/php" "$out/public"
 (cd php && composer install --no-dev --optimize-autoloader --no-interaction -q)
 (cd php && tar cf - --exclude=./public --exclude=./bin/bridge.php --exclude=./vendor/mpdf/mpdf/ttfonts --exclude='./vendor/*/*/tests' --exclude='./vendor/*/*/samples' --exclude='./vendor/*/*/docs' .) | tar xf - -C "$out/app/php"
+cp checklist.json "$out/app/php/"
 mkdir -p "$out/app/php/vendor/mpdf/mpdf/ttfonts"
 HC_PUBLIC="$out/public" node web/build.mjs
 git rev-parse HEAD > "$out/app/php/VERSION"
