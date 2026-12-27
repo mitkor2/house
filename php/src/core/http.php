@@ -31,6 +31,12 @@ function action(callable $fn): array {
   } catch (Redirect $e) { throw $e; } catch (\Throwable $e) { $r = to_result($e); unset($r['status']); return $r; }
 }
 
+/** Bytes that are not UTF-8 become `?`, in names and values. */
+function scrub(array $a): array {
+  $o = [];
+  foreach ($a as $k => $v) $o[is_string($k) ? mb_scrub($k) : $k] = is_array($v) ? scrub($v) : mb_scrub((string) $v);
+  return $o;
+}
 /** One incoming request. Tests replace it. */
 final class Req {
   public function __construct(public string $method, public string $path, public array $query, public array $headers, public array $cookies, private ?string $body = null) {}
@@ -38,7 +44,7 @@ final class Req {
     $h = [];
     foreach ($_SERVER as $k => $v) if (str_starts_with($k, 'HTTP_')) $h[strtolower(strtr(substr($k, 5), '_', '-'))] = $v;
     foreach (['CONTENT_TYPE' => 'content-type', 'CONTENT_LENGTH' => 'content-length'] as $k => $n) if (isset($_SERVER[$k])) $h[$n] = $_SERVER[$k];
-    return new self($_SERVER['REQUEST_METHOD'] ?? 'GET', rawurldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/'), $_GET, $h, $_COOKIE);
+    return new self($_SERVER['REQUEST_METHOD'] ?? 'GET', mb_scrub(rawurldecode(explode('?', $_SERVER['REQUEST_URI'] ?? '/')[0] ?: '/')), scrub($_GET), $h, $_COOKIE);
   }
   public function header(string $n): ?string { return $this->headers[strtolower($n)] ?? null; }
   /** Refuses bodies over the limit before and while reading. */
@@ -82,11 +88,12 @@ function assert_same_origin(): void { if (!in_array(req()->header('origin'), own
 
 /** Ids only: never names, phones, addresses or tokens. */
 function log_line(string $level, string $msg, array $ids = []): void {
-  if (!cfg()['log_file']) return;
-  @file_put_contents(cfg()['log_file'], json_encode(['t' => iso(now()), 'level' => $level, 'msg' => $msg] + $ids, JSON_FLAGS) . "\n", FILE_APPEND | LOCK_EX);
+  if (!($f = cfg()['log_file'])) return;
+  if (!is_dir(dirname($f))) @mkdir(dirname($f), 0700, true);
+  @file_put_contents($f, json_encode(['t' => iso(now()), 'level' => $level, 'msg' => $msg] + $ids, JSON_FLAGS) . "\n", FILE_APPEND | LOCK_EX);
 }
 function log_error(string $msg, \Throwable $e, array $ids = []): void {
   // A database message can quote the values of the row, so only its code is kept.
-  $text = $e instanceof \PDOException ? 'SQL ' . ($e->errorInfo[1] ?? $e->getCode()) : preg_replace(['/[^\s@]+@[^\s@]+/', '/\+?\d[\d\s]{6,}/'], '[…]', $e->getMessage());
+  $text = $e instanceof \PDOException ? 'SQL ' . ($e->errorInfo[1] ?? $e->getCode()) : ($e instanceof \DateMalformedStringException ? 'date' : preg_replace(['/[^\s@]+@[^\s@]+/', '/\+?\d[\d\s]{6,}/'], '[…]', $e->getMessage()));
   log_line('error', $msg, $ids + ['error' => $e::class, 'text' => mb_substr($text, 0, 300), 'at' => basename($e->getFile()) . ':' . $e->getLine()]);
 }

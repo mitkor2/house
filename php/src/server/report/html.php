@@ -41,6 +41,8 @@ function e(string|int $s): string {
   $s = htmlspecialchars(preg_replace('/[\x{10000}-\x{10FFFF}\x{FE00}-\x{FE0F}\x{200B}-\x{200F}\x{2060}\x{FEFF}]/u', '', (string) $s), ENT_QUOTES | ENT_SUBSTITUTE);
   return nl2br(str_replace('{', '&#123;<span></span>', preg_replace(FOREIGN, '<span style="font-family:dejavusanscondensed">$0</span>', $s)), false);
 }
+/** For inside an attribute: no tags. */
+function attr(string $s): string { return htmlspecialchars(preg_replace('/[\x{10000}-\x{10FFFF}\s]+/u', ' ', $s), ENT_QUOTES | ENT_SUBSTITUTE); }
 /** Millimetres that fit a box without cropping: a defect at the edge must stay visible. */
 function fit(array $p, float $maxW, float $maxH): array {
   $k = min($maxW / $p['width'], $maxH / $p['height']);
@@ -49,7 +51,7 @@ function fit(array $p, float $maxW, float $maxH): array {
 function image(array $photos, string $id, float $maxW, float $maxH, string $alt, ?string $var = null): string {
   $img = $photos[$id] ?? throw new \RuntimeException("photo $id was not loaded");
   [$w, $h] = fit($img, $maxW, $maxH);
-  return '<img src="var:' . e($var ?? $id) . '" alt="' . e($alt) . "\" style=\"width:{$w}mm;height:{$h}mm\">";
+  return '<img src="var:' . attr($var ?? $id) . '" alt="' . attr($alt) . "\" style=\"width:{$w}mm;height:{$h}mm\">";
 }
 function figure(array $photos, array $p, float $maxW, float $maxH, string $alt): string {
   return image($photos, $p['id'], $maxW, $maxH, $p['caption'] ?? $alt) . ($p['caption'] !== null ? '<div style="font-size:2pt;line-height:1">&nbsp;</div><div class="cap">' . e($p['caption']) . '</div>' : '');
@@ -112,7 +114,7 @@ function finding(array $f, array $photos, string $before): array {
   $title = '<div class="title">' . e("{$f['number']}. {$f['title']}") . '</div>';
   $head = '<div class="f"></div><table><tr>' . ($first ? '<td class="pic">' . figure($photos, $first, 56, 62, $f['title']) . '</td>' : '')
     . "<td class=\"txt\">$title<div class=\"where\">" . e($f['room']) . '</div>' . ($long ? '' : SPACE . implode(SPACE, array_map(fn($t) => "<div>$t</div>", $text))) . "</td><td class=\"band {$f['severity']}\">" . e(severityWord($f['severity'])) . '</td></tr></table>';
-  $mark = '<bookmark content="' . e("{$f['number']}. {$f['title']}") . '" level="1" />';
+  $mark = '<bookmark content="' . attr("{$f['number']}. {$f['title']}") . '" level="1" />';
   $html = "$before<div class=\"finding\">$mark$head" . ($long ? '<div style="margin-top:2mm">' . implode('', array_map(fn($t) => "<p>$t</p>", $text)) . '</div>' : '') . "$row</div>";
   return [$html, $long || count($rest) > 6 ? "$before<div class=\"finding\">$mark$head</div>" : $html];
 }

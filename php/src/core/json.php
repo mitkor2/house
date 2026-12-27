@@ -20,9 +20,14 @@ function walk_dates(mixed $v, callable $f): mixed {
 /** Reads what the runtime sends: `$d` dates, `$f` form fields. */
 function json_untag(mixed $v): mixed {
   if (!is_array($v)) return $v;
-  if (count($v) === 1 && isset($v['$d'])) return date_utc($v['$d']);
+  if (count($v) === 1 && isset($v['$d'])) return sent_date($v['$d']);
   if (count($v) === 1 && array_key_exists('$f', $v)) return new FormData((array) $v['$f']);
   return array_map(json_untag(...), $v);
+}
+/** Only what Date.toISOString() writes. PHP's own parser takes far more and quotes the text in its error. */
+function sent_date(mixed $s): \DateTimeImmutable {
+  $d = is_string($s) && preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/D', $s) ? date_create_immutable($s, utc()) : false;
+  return $d ?: throw new AppError(400, 'Проверете въведените данни.', 'invalid');
 }
 /** For a map that may be empty: `{}` instead of `[]`. */
 function obj(array $a): array|\stdClass { return $a === [] ? new \stdClass : $a; }

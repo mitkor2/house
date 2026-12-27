@@ -8,5 +8,8 @@ return [
   // 'local' keeps files in ../storage; 's3' needs s3_endpoint, s3_bucket, s3_access_key, s3_secret_key (Cloudflare R2: region auto)
   'storage_driver' => 'local',
   // 'tmp_dir' => '/home/<account>/tmp-housecheck', // working files of the PDF maker; default ../tmp next to php/, never inside a web folder
-  'smtp_host' => 'localhost', 'smtp_port' => 587, 'smtp_user' => '', 'smtp_password' => '', 'mail_from' => 'House Check <...>',
+  // 'trust_proxy' => true, // only when every visitor reaches PHP through a proxy of the hosting, which then writes X-Forwarded-For
+  // 'file' keeps messages in mail_dir instead of sending them; 'smtp' sends. With a login the host must be the name on the mail server's certificate, not localhost.
+  'mail_driver' => 'file', 'mail_dir' => '',
+  'smtp_host' => 'mail.example.bg', 'smtp_port' => 587, 'smtp_user' => '', 'smtp_password' => '', 'mail_from' => 'House Check <...>',
 ];

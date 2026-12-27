@@ -45,6 +45,8 @@ function dispatch(): Response {
   $path = $r->path !== '/' ? rtrim($r->path, '/') : '/';
   // HEAD asks for the headers of a GET; the server leaves the body out.
   $method = $r->method === 'HEAD' ? 'GET' : $r->method;
+  // An address with a line break or another control character is never one of ours, and must not reach a header.
+  if (preg_match('/[\x00-\x1F\x7F]/', $path)) return Response::json(['ok' => false, 'error' => 'Не е намерено.', 'code' => 'not_found'], 404);
   // The JSON API answers on both addresses, like in Next.
   if ($method === 'GET' && !str_starts_with($path, '/api/') && ($to = otherHost($r->header('host'), $path, cfg()['app_url'], cfg()['site_url'] ?: null))) return Response::redirect($to . ($r->query ? '?' . http_build_query($r->query) : ''));
   if ($path === '/_action' && $r->method === 'POST') return run_action();

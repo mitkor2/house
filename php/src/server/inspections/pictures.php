@@ -32,6 +32,7 @@ function orientation(string $b, string $type): int {
   if ($at === false) return 1;
   $t = substr($b, $at + ['jpeg' => 6, 'png' => 4, 'webp' => 8][$type], 65_536);
   if (str_starts_with($t, "Exif\0\0")) $t = substr($t, 6);
+  if (strlen($t) < 8) return 1;
   $little = str_starts_with($t, "II*\0");
   if (!$little && !str_starts_with($t, "MM\0*")) return 1;
   [$u16, $u32] = $little ? ['v', 'V'] : ['n', 'N'];

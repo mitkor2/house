@@ -27,7 +27,7 @@ return [
   },
   '/admin/schedule' => function (array $p, array $query) {
     $user = requirePage('admin');
-    $day = new \DateTimeImmutable(pick($query, 'date', V::date()) ?? sofiaToday(), utc());
+    $day = new \DateTimeImmutable(($asked = pick($query, 'date', V::date())) && $asked > '2000' && $asked < '2100' ? $asked : sofiaToday(), utc());
     $week = pick($query, 'view', V::enum(['day', 'week'])) !== 'day';
     $first = $week ? $day->modify('monday this week') : $day;
     $last = $week ? $first->modify('+6 days') : $day;
