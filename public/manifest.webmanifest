@@ -1,9 +1,9 @@
 {
   "id": "/engineer",
-  "name": "House Check: огледи",
+  "name": "House Check",
   "short_name": "House Check",
   "lang": "bg",
-  "start_url": "/engineer",
+  "start_url": "/home",
   "scope": "/",
   "display": "standalone",
   "background_color": "#FAF7F3",

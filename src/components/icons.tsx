@@ -1,4 +1,5 @@
 const PATHS = {
+  download: 'M12 4v11M7 10.5l5 5 5-5M5 20h14',
   camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
   gallery: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.5h.01',
   note: 'M5 4h14v16H5zM8.5 9h7M8.5 13h7M8.5 17h4',

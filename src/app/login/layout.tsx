@@ -1,5 +1,9 @@
+import type { Metadata } from 'next'
 import { ForgetPages } from '@/client/inspection/forget-pages'
+import { APP_METADATA } from '@/components/app-metadata'
 import { Logo, Ruler } from '@/components/ui'
+
+export const metadata: Metadata = APP_METADATA
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

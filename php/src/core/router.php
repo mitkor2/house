@@ -33,8 +33,10 @@ function shell(array $payload, int $status): Response {
   $a = assets();
   // Pages of the public site that React draws still tell search engines what they are.
   $head = $status === 200 && ($m = site\PAGES[$payload['route'] ?? ''] ?? null) ? site\head($m) : '<title>House Check</title><meta name="robots" content="noindex">';
+  // Only the staff install the platform; clients are never offered it.
+  $app = isset(site\PAGES[$payload['route'] ?? '']) || preg_match('#^/[rz]/#', $payload['path'] ?? '') ? '' : '<link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="House Check">';
   $html = '<!DOCTYPE html><html lang="bg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0B2239">'
-    . $head . '<link rel="icon" href="/icons/icon-192.png"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">'
+    . $head . '<link rel="icon" href="/icons/icon-192.png">' . $app . '<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">'
     . "<link rel=\"stylesheet\" href=\"{$a['css']}\"><script type=\"application/json\" id=\"hc-data\">$json</script><script type=\"module\" src=\"{$a['js']}\"></script></head>"
     . '<body><div id="root"></div><noscript>Включете JavaScript, за да видите страницата.</noscript></body></html>';
   return new Response($html, $status, ['Content-Type' => 'text/html; charset=utf-8', 'Cache-Control' => 'private, no-store', 'Content-Security-Policy' => csp()]);
