@@ -12,6 +12,11 @@ export const reportTitle = 'Доклад от технически оглед'
 export const reportSubtitle = (s: ReportSnapshot) => `${s.packageName} проверка на ${s.property.type === 'house' ? 'къща' : 'апартамент'} преди покупка`
 /** "HC-2026-0001" or "HC-2026-0001 v2" */
 export const reportLabel = (s: Pick<ReportSnapshot, 'number' | 'version'>) => (s.version > 1 ? `${s.number} v${s.version}` : s.number)
+/** Printed on every page of a copy made before the approval. */
+export const DRAFT_NOTE = 'Чернова, не е одобрена'
+export const NO_RECOMMENDATION = 'липсва препоръка'
+/** File name of a downloaded copy. */
+export const fileName = (s: Pick<ReportSnapshot, 'number' | 'version'>, ext: string, draft = false) => `House-Check-${reportLabel(s).replace(' ', '-')}${draft ? '-чернова' : ''}.${ext}`
 
 export function facts(s: ReportSnapshot): [string, string][] {
   const p = s.property

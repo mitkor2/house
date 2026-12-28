@@ -59,8 +59,8 @@ export async function loadReportSnapshot(
     photos: i.photos.map(({ reportKey, annotatedKey, ...p }) => ({ ...p, storageKey: annotatedKey ?? reportKey })),
   })
 }
-/** What the report would look like if it were approved now. */
+/** What the report would look like if it were approved now. Nobody has approved it, so that name stays empty. */
 export async function loadDraft(inspectionId: string): Promise<ReportSnapshot> {
   const last = await db.reportVersion.findFirst({ where: { report: { inspectionId } }, orderBy: { version: 'desc' }, select: { version: true } })
-  return loadReportSnapshot(inspectionId, { version: (last?.version ?? 0) + 1, versionReason: null, issuedAt: new Date() })
+  return loadReportSnapshot(inspectionId, { version: (last?.version ?? 0) + 1, versionReason: null, issuedAt: new Date(), reviewerName: '' })
 }

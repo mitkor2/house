@@ -4,7 +4,7 @@ import path from 'node:path'
 import { AlignmentType, BorderStyle, Document, Footer, HeadingLevel, ImageRun, Packer, PageNumber, Paragraph, ShadingType, Table, TableCell, TableLayoutType, TableRow, TextRun, VerticalAlign, WidthType, convertMillimetersToTwip } from 'docx'
 import { SEVERITY_MEANING } from '@/domain/labels'
 import type { ReportSnapshot } from '@/domain/report/types'
-import { byRoom, companyRows, facts, firstSteps, GREEN_MEANING, INVENTORY_HEAD, inventoryRow, isShort, NO_FINDINGS, noteRows, NOTES_INTRO, notCheckedGroups, orToFill, problemWord, reportLabel, reportSubtitle, reportTitle, roomRows, severityWord, surface } from '@/domain/report/view'
+import { byRoom, companyRows, DRAFT_NOTE, facts, firstSteps, GREEN_MEANING, INVENTORY_HEAD, inventoryRow, isShort, NO_FINDINGS, NO_RECOMMENDATION, noteRows, NOTES_INTRO, notCheckedGroups, orToFill, problemWord, reportLabel, reportSubtitle, reportTitle, roomRows, severityWord, surface } from '@/domain/report/view'
 import type { PhotoMap } from './photos'
 
 const FONT = 'Manrope BG'
@@ -52,13 +52,14 @@ function image(photos: PhotoMap, p: { id: string; caption: string | null }, maxW
 }
 
 /** Editable copy for the team, built from the same frozen snapshot. Clients get the PDF only. */
-export async function reportDocx(s: ReportSnapshot, photos: PhotoMap): Promise<Buffer> {
+export async function reportDocx(s: ReportSnapshot, photos: PhotoMap, draft = false): Promise<Buffer> {
   const file = (f: string) => readFileSync(path.resolve('brand', f))
   const gap = () => new Paragraph({ children: [], spacing: { after: 60 } })
   const unchecked = notCheckedGroups(s)
   const steps = firstSteps(s)
   const severities = ['red', 'yellow', 'green'] as const
   const children: (Paragraph | Table)[] = [
+    ...(draft ? [new Paragraph({ children: [new TextRun({ text: `${DRAFT_NOTE}.`, bold: true, size: 28, color: FILL.red })], spacing: { after: 160 } })] : []),
     new Paragraph({ children: [new ImageRun({ type: 'png', data: file('logo.png'), transformation: { width: 155, height: 64 }, altText: { name: 'logo', title: 'House Check', description: 'House Check' } })], spacing: { after: 200 } }),
     new Paragraph({ text: reportTitle, heading: HeadingLevel.TITLE }), para(reportSubtitle(s)),
     table(facts(s), [27, 73]),
@@ -78,7 +79,7 @@ export async function reportDocx(s: ReportSnapshot, photos: PhotoMap): Promise<B
           new Paragraph({ children: [new TextRun({ text: `${f.number}. ${f.title}`, bold: true, size: 22, color: '0B2239' })] }),
           new Paragraph({ children: [new TextRun({ text: f.room, color: '80592F' })], spacing: { after: 80 } }),
           para(f.observed), ...(f.measurement ? [labelled('Измерено', f.measurement)] : []), ...(f.norm ? [labelled('Норма', f.norm)] : []),
-          labelled('Препоръка', f.recommendation), ...(f.specialist ? [labelled('Специалист', f.specialist)] : []),
+          labelled('Препоръка', f.recommendation || NO_RECOMMENDATION), ...(f.specialist ? [labelled('Специалист', f.specialist)] : []),
         ],
         { severity: f.severity },
       ]), [32, 53, 15]),
@@ -111,7 +112,7 @@ export async function reportDocx(s: ReportSnapshot, photos: PhotoMap): Promise<B
     },
     sections: [{
       properties: { page: { size: { width: convertMillimetersToTwip(210), height: convertMillimetersToTwip(297) }, margin: { top: 900, bottom: 1000, left: convertMillimetersToTwip(18), right: convertMillimetersToTwip(18) } } },
-      footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ size: 16, children: [`Доклад ${reportLabel(s)}   |   housecheck.bg   |   страница `, PageNumber.CURRENT, ' от ', PageNumber.TOTAL_PAGES] })] })] }) },
+      footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ size: 16, children: [`Доклад ${reportLabel(s)}${draft ? `. ${DRAFT_NOTE}` : ''}   |   housecheck.bg   |   страница `, PageNumber.CURRENT, ' от ', PageNumber.TOTAL_PAGES] })] })] }) },
       children,
     }],
   })

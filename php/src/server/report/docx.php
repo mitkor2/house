@@ -3,7 +3,7 @@ namespace HC\server\report\docx;
 use function HC\cfg;
 use function HC\domain\report\view\{byRoom, companyRows, facts, firstSteps, inventoryRow, isShort, notCheckedGroups, noteRows, orToFill, problemWord, reportLabel, reportSubtitle, roomRows, severityWord, surface};
 use const HC\domain\labels\SEVERITY_MEANING;
-use const HC\domain\report\view\{GREEN_MEANING, INVENTORY_HEAD, NO_FINDINGS, NOTES_INTRO, reportTitle};
+use const HC\domain\report\view\{DRAFT_NOTE, GREEN_MEANING, INVENTORY_HEAD, NO_FINDINGS, NO_RECOMMENDATION, NOTES_INTRO, reportTitle};
 
 /** Word file written as OOXML by hand: a fixed set of paragraphs and tables is less code than a library around it. */
 const FONT = 'Manrope BG';
@@ -101,7 +101,7 @@ function body(array $s, array $photos, Media $m): string {
     $o .= table($rows, [28, 56, 16], ['Помещение', 'Констатация', 'Ниво']) . heading('Констатации и препоръки') . table(array_map(fn($f) => [
       $f['photos'] ? new Blocks(implode('', array_map(fn($p) => $m->photo($photos, $p, 190, 210), $f['photos']))) : '–',
       new Blocks(p(text("{$f['number']}. {$f['title']}", ['bold' => true, 'color' => NAVY, 'size' => 22])) . p(text($f['room'], ['color' => '80592F']), after(80)) . para($f['observed'])
-        . ($f['measurement'] ? labelled('Измерено', $f['measurement']) : '') . ($f['norm'] ? labelled('Норма', $f['norm']) : '') . labelled('Препоръка', $f['recommendation']) . ($f['specialist'] ? labelled('Специалист', $f['specialist']) : '')),
+        . ($f['measurement'] ? labelled('Измерено', $f['measurement']) : '') . ($f['norm'] ? labelled('Норма', $f['norm']) : '') . labelled('Препоръка', $f['recommendation'] ?: NO_RECOMMENDATION) . ($f['specialist'] ? labelled('Специалист', $f['specialist']) : '')),
       ['severity' => $f['severity']],
     ], $s['findings']), [32, 53, 15]);
   }
@@ -144,9 +144,9 @@ function obfuscated(string $font, string $guid): string {
 }
 
 /** Editable copy for the team, built from the same frozen snapshot. Clients get the PDF only. */
-function reportDocx(array $s, array $photos): string {
+function reportDocx(array $s, array $photos, bool $draft = false): string {
   $m = new Media;
-  $body = body($s, $photos, $m);
+  $body = ($draft ? p(text(DRAFT_NOTE . '.', ['bold' => true, 'size' => 28, 'color' => FILL['red']]), after(160)) : '') . body($s, $photos, $m);
   $rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
   $rels = fn(array $list) => HEAD . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' . implode('', array_map(fn($r) => "<Relationship Id=\"$r[0]\" Type=\"$r[1]\" Target=\"$r[2]\"/>", $list)) . '</Relationships>';
   $links = [['rStyles', "$rel/styles", 'styles.xml'], ['rNumbering', "$rel/numbering", 'numbering.xml'], ['rFonts', "$rel/fontTable", 'fontTable.xml'], ['rSettings', "$rel/settings", 'settings.xml'], ['rFooter', "$rel/footer", 'footer1.xml']];
@@ -158,7 +158,7 @@ function reportDocx(array $s, array $photos): string {
     '_rels/.rels' => $rels([['rId1', "$rel/officeDocument", 'word/document.xml'], ['rId2', 'http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties', 'docProps/core.xml']]),
     'docProps/core.xml' => HEAD . '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:creator>House Check</dc:creator><dc:title>' . x(reportTitle . ' ' . reportLabel($s)) . '</dc:title></cp:coreProperties>',
     'word/document.xml' => HEAD . '<w:document ' . NS . "><w:body>$body<w:sectPr><w:footerReference w:type=\"default\" r:id=\"rFooter\"/><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"900\" w:right=\"1020\" w:bottom=\"1000\" w:left=\"1020\" w:header=\"708\" w:footer=\"500\" w:gutter=\"0\"/></w:sectPr></w:body></w:document>",
-    'word/footer1.xml' => HEAD . '<w:ftr ' . NS . '>' . p(text('Доклад ' . reportLabel($s) . '   |   housecheck.bg   |   страница ', ['size' => 16]) . field('PAGE') . text(' от ', ['size' => 16]) . field('NUMPAGES'), '<w:jc w:val="center"/>') . '</w:ftr>',
+    'word/footer1.xml' => HEAD . '<w:ftr ' . NS . '>' . p(text('Доклад ' . reportLabel($s) . ($draft ? '. ' . DRAFT_NOTE : '') . '   |   housecheck.bg   |   страница ', ['size' => 16]) . field('PAGE') . text(' от ', ['size' => 16]) . field('NUMPAGES'), '<w:jc w:val="center"/>') . '</w:ftr>',
     'word/styles.xml' => styles(),
     'word/settings.xml' => HEAD . '<w:settings ' . NS . '><w:embedTrueTypeFonts/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>',
     'word/numbering.xml' => HEAD . '<w:numbering ' . NS . '><w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="360" w:hanging="240"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>',

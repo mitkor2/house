@@ -2,7 +2,7 @@
 namespace HC;
 use function HC\server\auth\session\requirePage;
 use function HC\server\inspections\access\requireViewer;
-use function HC\server\pages\reports\{clientReport, draftPage, reportPage};
+use function HC\server\pages\reports\{clientReport, draftPage, reportPage, versionPage};
 use function HC\server\pages\review\reviewPage;
 use function HC\server\report\admin\{listReports, reportCounts};
 use function HC\server\review\assertCanOpenReview;
@@ -20,6 +20,7 @@ return [
     try { requireViewer($p['inspectionId'], $user); } catch (AppError) { throw new PageNotFound; }
     return ['auth/session.requirePage' => $user, 'inspections/access.requireViewer' => null, 'pages/reports.draftPage' => draftPage(strtolower($p['inspectionId']))];
   },
+  '/admin/reports/[inspectionId]/v/[version]' => fn(array $p) => ['auth/session.requirePage' => requirePage('admin'), 'pages/reports.versionPage' => versionPage($p['inspectionId'], $p['version']) ?? throw new PageNotFound],
   '/review' => function () {
     requirePage('admin');
     throw new Redirect('/admin/reports');

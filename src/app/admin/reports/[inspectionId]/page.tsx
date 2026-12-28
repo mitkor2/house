@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { StaffShell } from '@/components/staff-shell'
-import { BackLink, Badge, buttonClass, ButtonLink, Card, Notice, StatusBadge } from '@/components/ui'
+import { BackLink, Badge, ButtonLink, Card, Notice, StatusBadge } from '@/components/ui'
 import { formatDate, formatDateTime } from '@/domain/time'
 import { requirePage } from '@/server/auth/session'
 import { reportPage } from '@/server/pages/reports'
 import { ActionButton, SendForm } from '../controls'
+import { Downloads } from '../downloads'
 
 export const metadata: Metadata = { title: 'Доклад' }
 
@@ -32,10 +33,16 @@ export default async function Page({ params }: { params: Promise<{ inspectionId:
           {i.due && <p>Срок: {formatDate(i.due)}{report?.sentAt && `. Изпратен: ${formatDateTime(report.sentAt)}`}</p>}
           <div className="flex flex-wrap gap-3 pt-3">
             <ButtonLink href={`/admin/requests/${request.id}`} variant="secondary">Към заявката</ButtonLink>
-            {!isSent && request.status !== 'approved' && <ButtonLink href={`${base}/preview`} variant="secondary">Виж черновата</ButtonLink>}
           </div>
         </Card>
 
+        {!isSent && request.status !== 'approved' && (
+          <Card className="space-y-3">
+            <h2 className="text-lg">Чернова</h2>
+            <p>Докладът, както изглежда сега. Клиентът не го вижда, а на файла пише, че е чернова.</p>
+            <div className="flex flex-wrap gap-3"><ButtonLink href={`${base}/preview`} variant="secondary" prefetch={false}>Преглед</ButtonLink><Downloads href={`${base}/draft`} word /></div>
+          </Card>
+        )}
         {request.status === 'approved' && (
           <Card className="space-y-3">
             <h2 className="text-lg">Изпращане</h2>
@@ -57,8 +64,8 @@ export default async function Page({ params }: { params: Promise<{ inspectionId:
                 <p><strong className="text-navy">Версия {v.version}</strong>, {formatDateTime(v.createdAt)}, одобрил: {v.approvedBy ?? 'неизвестен'}</p>
                 {v.reason && <p>Причина: {v.reason}</p>}
                 <div className="flex flex-wrap gap-3">
-                  {v.pdfReady ? <a className={buttonClass('secondary')} href={`${base}/v/${v.version}/pdf`}>PDF</a> : <span className="self-center text-sm">PDF още няма</span>}
-                  <a className={buttonClass('secondary')} href={`${base}/v/${v.version}/docx`}>Word</a>
+                  <ButtonLink href={`${base}/v/${v.version}`} variant="secondary" prefetch={false} aria-label={`Преглед на версия ${v.version}`}>Преглед</ButtonLink>
+                  <Downloads href={`${base}/v/${v.version}`} pdf={v.pdfReady} word of={`версия ${v.version}`} />
                 </div>
               </li>
             ))}

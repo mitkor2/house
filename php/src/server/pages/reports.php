@@ -1,11 +1,11 @@
 <?php
 namespace HC\server\pages\reports;
-use HC\AppError;
+use HC\{AppError, V};
 use function HC\domain\report\view\photosOf;
 use function HC\domain\time\formatDate;
 use function HC\obj;
 use function HC\server\rate_limit\enforceIp;
-use function HC\server\report\admin\reportDetail;
+use function HC\server\report\admin\{isDraft, reportDetail, storedVersion};
 use function HC\server\report\links\{listShares, openReportLink};
 use function HC\server\report\snapshot\loadDraft;
 use function HC\server\storage\storage;
@@ -16,6 +16,11 @@ function withoutKeys(mixed $v): mixed {
   unset($v['storageKey']);
   foreach ($v as $k => $x) $v[$k] = withoutKeys($x);
   return $v;
+}
+function onScreen(array $s): array {
+  $urls = [];
+  foreach (photosOf($s) as $p) $urls[$p['id']] = storage()->signedUrl($p['storageKey'], 1800);
+  return ['report' => withoutKeys($s), 'urls' => obj($urls)];
 }
 /** /admin/reports/[inspectionId]; admin only. */
 function reportPage(string $inspectionId): ?array {
@@ -28,10 +33,13 @@ function reportPage(string $inspectionId): ?array {
 }
 /** What the client would get if the report were approved now. The caller has checked requireViewer(). */
 function draftPage(string $inspectionId): array {
-  $draft = loadDraft($inspectionId);
-  $urls = [];
-  foreach (photosOf($draft) as $p) $urls[$p['id']] = storage()->signedUrl($p['storageKey'], 1800);
-  return ['report' => withoutKeys($draft), 'urls' => obj($urls)];
+  return onScreen(loadDraft($inspectionId)) + ['canDownload' => isDraft($inspectionId)];
+}
+/** /admin/reports/[inspectionId]/v/[version]; admin only. */
+function versionPage(string $inspectionId, string $version): ?array {
+  if (!V::safe(V::uuid(), $inspectionId)[0] || !preg_match('/^\d{1,4}$/D', $version)) return null;
+  try { $v = storedVersion(strtolower($inspectionId), (int) $version); } catch (AppError $e) { if ($e->status === 404) return null; throw $e; }
+  return onScreen($v['snapshot']) + ['pdfReady' => $v['pdfKey'] !== null];
 }
 /** /r/[token]; null when the visitor may not see a report. */
 function clientReport(string $token): ?array {

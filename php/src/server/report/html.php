@@ -2,7 +2,7 @@
 namespace HC\server\report\html;
 use function HC\domain\report\view\{byRoom, companyRows, facts, firstSteps, inventoryRow, isShort, noteRows, notCheckedGroups, orToFill, problemWord, reportLabel, reportSubtitle, roomRows, severityWord, surface};
 use const HC\domain\labels\SEVERITY_MEANING;
-use const HC\domain\report\view\{GREEN_MEANING, INVENTORY_HEAD, NO_FINDINGS, NOTES_INTRO, reportTitle};
+use const HC\domain\report\view\{DRAFT_NOTE, GREEN_MEANING, INVENTORY_HEAD, NO_FINDINGS, NO_RECOMMENDATION, NOTES_INTRO, reportTitle};
 
 /**
  * The report for mPDF: the same sections, order and texts as src/server/report/html.ts, laid out with tables because mPDF has no flex or grid.
@@ -100,7 +100,7 @@ function grid(string $before, array $head, array $rows, array $widths): array {
 const SPACE = '<div class="s">&nbsp;</div>';
 function finding(array $f, array $photos, string $before): array {
   $line = fn(string $label, ?string $v) => $v !== null && $v !== '' ? ['<b>' . e($label) . ':</b> ' . e($v)] : [];
-  $text = [e($f['observed']), ...$line('Измерено', $f['measurement']), ...$line('Норма', $f['norm']), '<b>Препоръка:</b> ' . e($f['recommendation']), ...$line('Специалист', $f['specialist'])];
+  $text = [e($f['observed']), ...$line('Измерено', $f['measurement']), ...$line('Норма', $f['norm']), '<b>Препоръка:</b> ' . e($f['recommendation'] ?: NO_RECOMMENDATION), ...$line('Специалист', $f['specialist'])];
   // A cell cannot be split between pages: a very long text goes under the head.
   $long = mb_strlen($f['observed'] . $f['recommendation']) > 1600;
   $rest = $f['photos'];
@@ -142,7 +142,7 @@ function ruler(): string {
   for ($x = 0; $x <= 1740; $x += 20) $d .= "M$x 0V" . ($x % 100 ? 15 : 30);
   return '<img alt="" style="width:' . WIDTH . 'mm;height:3.2mm" src="data:image/svg+xml;base64,' . base64_encode("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1740\" height=\"32\" viewBox=\"0 0 1740 32\"><path d=\"$d\" stroke=\"#A97C50\" stroke-width=\"2.5\" fill=\"none\"/></svg>") . '">';
 }
-function footer(array $s): string { return '<table class="foot"><tr><td>Доклад № ' . e(reportLabel($s)) . '</td><td style="text-align:center">housecheck.bg</td><td style="text-align:right">страница {PAGENO} от {nb}</td></tr></table>'; }
+function footer(array $s, bool $draft = false): string { return '<table class="foot"><tr><td>Доклад № ' . e(reportLabel($s)) . ($draft ? '<br>' . DRAFT_NOTE : '') . '</td><td style="text-align:center">housecheck.bg</td><td style="text-align:right">страница {PAGENO} от {nb}</td></tr></table>'; }
 
 /**
  * Parts written one after another, so memory stays low. The second string of a part is what must not be torn apart by the end of a page:

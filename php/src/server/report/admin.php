@@ -6,7 +6,7 @@ use function HC\server\audit\audit;
 use function HC\server\messaging\notify\flushMessages;
 use function HC\server\report\deliver\sendApproved;
 use function HC\server\report\links\linkExpiry;
-use function HC\server\report\snapshot\reportDueAt;
+use function HC\server\report\snapshot\{loadDraft, reportDueAt};
 use const HC\domain\report\lists\REPORT_VIEWS;
 
 const OPEN = ['in_progress', 'returned', 'submitted', 'in_review', 'approved'];
@@ -63,6 +63,17 @@ function reportDetail(string $inspectionId): ?array {
 function storedVersion(string $inspectionId, int $version): array {
   $report = db()->one('reports', 'inspection_id = ?', [$inspectionId], ['id']) ?? throw not_found();
   return db()->one('report_versions', 'report_id = ? AND version = ?', [$report['id'], $version], ['id', 'version', 'pdfKey', 'snapshot']) ?? throw not_found();
+}
+
+/** Whether the report is still being worked on; after the approval only the stored versions count. */
+function isDraft(string $inspectionId): bool {
+  $i = db()->get('inspections', $inspectionId, ['requestId']) ?? throw not_found();
+  return !in_array(db()->get('requests', $i['requestId'], ['status'])['status'], ['approved', 'sent', 'closed'], true);
+}
+/** The draft for a download. The caller has checked requireViewer(). */
+function openDraft(string $inspectionId): array {
+  if (!isDraft($inspectionId)) throw new AppError(409, 'Докладът вече е одобрен. Изтеглете одобрената версия.', 'not_allowed');
+  return loadDraft($inspectionId);
 }
 
 /** "Изпрати" for an approved report that waited for an e-mail address. */

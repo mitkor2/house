@@ -21,6 +21,8 @@ import { setSetting } from '@/server/settings'
 import { storage } from '@/server/storage'
 import { transition } from '@/server/workflow/transition'
 import { GET as download } from '@/app/admin/reports/[inspectionId]/v/[version]/[format]/route'
+import { GET as draftFile } from '@/app/admin/reports/[inspectionId]/draft/[format]/route'
+import { draftPage, versionPage } from '@/server/pages/reports'
 import { createUser } from '../helpers/factory'
 import { leaks, seedReportInspection } from '../helpers/report-seed'
 import { browser, call } from './bridge'
@@ -111,6 +113,44 @@ describe('pdf job and sending', () => {
     expect(leaks(pdf.toString('latin1'))).toEqual([])
     expect(execFileSync('pdffonts', [f], { encoding: 'utf8' })).toMatch(/Manrope\S+\s+CID TrueType\s+Identity-H\s+yes/)
     expect(execFileSync('pdffonts', [f], { encoding: 'utf8' })).not.toMatch(/Identity-H\s+no|Type 1\s/)
+  })
+  it('gives a draft in every phase before the approval, marked on every page, and the frozen version after it', async () => {
+    const s = await seedReportInspection()
+    await db.finding.updateMany({ where: { inspectionId: s.inspectionId, severity: 'red' }, data: { recommendation: '' } })
+    await signIn(s.reviewer.id)
+    const get = (format: string, inspectionId = s.inspectionId) => draftFile(new Request('http://localhost/x'), { params: Promise.resolve({ inspectionId, format }) })
+    for (const phase of ['in_progress', 'submitted', 'returned', 'in_review'] as const) {
+      await db.request.update({ where: { id: s.request.id }, data: { status: phase } })
+      expect((await get('docx')).status, phase).toBe(200)
+      expect((await draftPage(s.inspectionId)).canDownload, phase).toBe(true)
+    }
+    const r = await get('pdf')
+    expect(r.headers.get('content-type')).toBe('application/pdf')
+    expect(r.headers.get('content-disposition')).toBe(`attachment; filename*=UTF-8''${encodeURIComponent(`House-Check-${s.request.number}-чернова.pdf`)}`)
+    const f = file('d.pdf', Buffer.from(await r.arrayBuffer()))
+    const pages = execFileSync('pdftotext', ['-layout', f, '-'], { encoding: 'utf8' }).split('\f').slice(0, -1)
+    expect(pages.length).toBeGreaterThan(1)
+    for (const p of pages) expect(p).toContain('Чернова, не е одобрена')
+    expect(pages.join('')).toContain('липсва препоръка')
+    // Nobody has approved it yet, so nobody is named as the one who did.
+    expect(pages.join('')).not.toContain('Рая Образцова')
+    expect(leaks(pages.join(''))).toEqual([])
+    const xml = execFileSync('unzip', ['-p', file('d.docx', Buffer.from(await (await get('docx')).arrayBuffer())), 'word/document.xml', 'word/footer1.xml'], { encoding: 'utf8', maxBuffer: 1e8 })
+    expect(xml.match(/Чернова, не е одобрена/g)).toHaveLength(2)
+    expect(leaks(xml)).toEqual([])
+    expect((await get('exe')).status).toBe(404)
+    await signIn((await createUser('engineer')).id)
+    expect((await get('pdf')).status).toBe(404)
+
+    await db.finding.updateMany({ where: { inspectionId: s.inspectionId, severity: 'red' }, data: { recommendation: 'Нов парапет.' } })
+    await approve(s)
+    await signIn(s.reviewer.id)
+    expect((await get('pdf')).status).toBe(409)
+    expect((await draftPage(s.inspectionId)).canDownload).toBe(false)
+    const v = (await versionPage(s.inspectionId, '1'))!
+    expect(v).toMatchObject({ pdfReady: false, report: { version: 1, reviewerName: 'Рая Образцова' } })
+    expect(JSON.stringify(v.report)).not.toContain('storageKey')
+    for (const [id, n] of [[s.inspectionId, '2'], [s.inspectionId, 'x'], ['x', '1']] as const) expect(await versionPage(id, n)).toBeNull()
   })
   it('makes a Word copy without internal data', async () => {
     const s = await seedReportInspection()

@@ -17,6 +17,6 @@ export async function htmlToPdf(html: string): Promise<Buffer> {
     await browser.close()
   }
 }
-export async function renderPdf(s: ReportSnapshot, photos?: PhotoMap): Promise<Buffer> {
-  return htmlToPdf(reportHtml(s, photos ?? (await loadPhotos(s))))
+export async function renderPdf(s: ReportSnapshot, photos?: PhotoMap, draft = false): Promise<Buffer> {
+  return htmlToPdf(reportHtml(s, photos ?? (await loadPhotos(s)), draft))
 }

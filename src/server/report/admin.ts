@@ -11,7 +11,7 @@ import { flushMessages } from '../messaging/notify'
 import { enqueue } from '../queue'
 import { sendApproved } from './deliver'
 import { linkExpiry } from './links'
-import { reportDueAt } from './snapshot'
+import { loadDraft, reportDueAt } from './snapshot'
 
 export { REPORT_VIEWS, type ReportViewKey }
 
@@ -74,6 +74,19 @@ export async function storedVersion(inspectionId: string, version: number) {
   const v = await db.reportVersion.findFirst({ where: { version, report: { inspectionId } }, select: { id: true, version: true, pdfKey: true, snapshot: true } })
   if (!v) throw notFound()
   return { ...v, snapshot: v.snapshot as unknown as ReportSnapshot }
+}
+
+const APPROVED: Status[] = ['approved', 'sent', 'closed']
+/** Whether the report is still being worked on; after the approval only the stored versions count. */
+export async function isDraft(inspectionId: string): Promise<boolean> {
+  const i = await db.inspection.findUnique({ where: { id: inspectionId }, select: { request: { select: { status: true } } } })
+  if (!i) throw notFound()
+  return !APPROVED.includes(i.request.status)
+}
+/** The draft for a download. The caller has checked requireViewer(). */
+export async function openDraft(inspectionId: string): Promise<ReportSnapshot> {
+  if (!(await isDraft(inspectionId))) throw new AppError(409, 'Докладът вече е одобрен. Изтеглете одобрената версия.', 'not_allowed')
+  return loadDraft(inspectionId)
 }
 
 /** "Изпрати" for an approved report that waited for an e-mail address. */

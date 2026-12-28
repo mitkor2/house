@@ -68,7 +68,7 @@ test('admin', async ({ browser }) => {
   const page = await phone(browser, adminEmail)
   await screens(page, [
     '/admin/requests', '/admin/requests?tab=visits', '/admin/requests?tab=all', '/admin/requests/new', '/admin/requests?q=nyamatakava', `/admin/requests/${ids.calling}`, `/admin/requests/${ids.booked}`, '/admin/requests/nyama', '/admin/schedule', '/admin/schedule?view=day',
-    '/admin/reports', `/admin/reports/${ids.sent}`, `/admin/reports/${ids.review}/preview`, '/admin/clients', `/admin/clients/${ids.client}`, '/admin/partners', `/admin/partners/${ids.partner}`, '/admin/stats', '/password',
+    '/admin/reports', `/admin/reports/${ids.sent}`, `/admin/reports/${ids.sent}/v/1`, `/admin/reports/${ids.review}`, `/admin/reports/${ids.review}/preview`, '/admin/clients', `/admin/clients/${ids.client}`, '/admin/partners', `/admin/partners/${ids.partner}`, '/admin/stats', '/password',
     ...['', '/prices', '/work', '/people', '/messages', '/company', '/recommendations', '/checklist', '/audit'].map((p) => `/admin/settings${p}`),
   ])
   // The menu says where we are, also on a deeper page.

@@ -34,8 +34,8 @@ function loadReportSnapshot(string $inspectionId, array $meta): array {
     'photos' => array_map(fn($p) => ['storageKey' => $p['annotatedKey'] ?? $p['reportKey']] + $p, $photos),
   ]);
 }
-/** What the report would look like if it were approved now. */
+/** What the report would look like if it were approved now. Nobody has approved it, so that name stays empty. */
 function loadDraft(string $inspectionId): array {
   $last = db()->raw('SELECT MAX(v.version) AS n FROM report_versions v JOIN reports r ON r.id = v.report_id WHERE r.inspection_id = ?', [$inspectionId])[0]['n'];
-  return loadReportSnapshot($inspectionId, ['version' => (int) $last + 1, 'versionReason' => null, 'issuedAt' => now()]);
+  return loadReportSnapshot($inspectionId, ['version' => (int) $last + 1, 'versionReason' => null, 'issuedAt' => now(), 'reviewerName' => '']);
 }

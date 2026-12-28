@@ -14,6 +14,7 @@ import { AppError } from '@/server/errors'
 import type { PhotoView, ScopeView } from '@/server/findings/view'
 import { reviewPage } from '@/server/pages/review'
 import { assertCanOpenReview } from '@/server/review'
+import { Downloads } from '../../admin/reports/downloads'
 import { Decision, Reopen, ReviewFindings, StartReview, SummaryForm } from './panels'
 
 export const metadata: Metadata = { title: 'Проверка' }
@@ -33,6 +34,7 @@ export default async function Page({ params }: PageProps<'/review/[inspectionId]
   const list = (findings: typeof active) => <ReviewFindings id={id} findings={findings} photos={view.photos} templates={templates} editable={editable} />
   const facts = [p.type && PROPERTY_LABEL[p.type], STAGE_LABEL[view.stage], p.areaDm2 && formatArea(p.areaDm2), [p.city, p.district, p.address].filter(Boolean).join(', ')].filter(Boolean)
   const version = view.report?.versions[0]?.version
+  const approved = status === 'approved' || status === 'sent' || status === 'closed'
   return (
     <StaffShell user={user} wide>
       <div className="space-y-6">
@@ -43,7 +45,10 @@ export default async function Page({ params }: PageProps<'/review/[inspectionId]
             <p>{facts.join(', ')}</p>
             <p>Инженер: {view.engineer.name}.{view.submittedAt && ` Предаден на ${formatDateTime(view.submittedAt)}.`}{view.report?.dueAt && ` Срок: ${formatDateTime(view.report.dueAt)}.`}</p>
           </div>
-          <ButtonLink variant="secondary" href={`/admin/reports/${id}/preview`} prefetch={false}>Виж черновата</ButtonLink>
+          <div className="flex flex-wrap gap-3">
+            <ButtonLink variant="secondary" href={approved ? `/admin/reports/${id}/v/${version}` : `/admin/reports/${id}/preview`} prefetch={false}>{approved ? 'Виж доклада' : 'Виж черновата'}</ButtonLink>
+            {!approved && <Downloads href={`/admin/reports/${id}/draft`} />}
+          </div>
         </header>
         {status === 'submitted' && <StartReview id={id} label="Започни проверката" text="Огледът чака проверка. Когато я започнете, другите админи виждат, че я водите Вие." />}
         {status === 'in_review' && !editable && <StartReview id={id} label="Поеми проверката" text={`Проверката се води от ${view.reviewer?.name ?? 'друг човек'}. Ако я поемете, обобщението трябва да се потвърди отново.`} />}
@@ -65,7 +70,7 @@ export default async function Page({ params }: PageProps<'/review/[inspectionId]
           <div className="min-w-0 space-y-6">
             {editable && <SummaryForm key={view.summary ?? ''} id={id} saved={view.summary ?? ''} confirmed={view.summaryConfirmedAt !== null} />}
             {editable && <Decision id={id} blockers={blockers} />}
-            {(status === 'approved' || status === 'sent' || status === 'closed') && <Reopen id={id} />}
+            {approved && <Reopen id={id} />}
           </div>
         </div>
       </div>

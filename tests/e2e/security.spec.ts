@@ -38,11 +38,14 @@ const REPORT = ['/r/[token]', '/r/[token]/pdf', '/r/[token]/photo/[photoId]']
 const OWN = ['/api/inspections/[id]', '/engineer/inspections/[id]', '/engineer/inspections/[id]/findings']
 const STAFF_FILE = ['/admin/reports/[inspectionId]/preview', '/api/inspections/[id]/photos/[photoId]']
 const VERSION = '/admin/reports/[inspectionId]/v/[version]/[format]'
+const VERSION_PAGE = '/admin/reports/[inspectionId]/v/[version]'
+/** Only while there is something to correct; after the approval the versions take its place. */
+const DRAFT = '/admin/reports/[inspectionId]/draft/[format]'
 
 test('each person opens exactly what their role allows, and nobody but the admin receives internal data', async ({ request }) => {
   for (const [name, c] of [['open', s.open], ['sent', s.sent]] as const) {
     const report = name === 'sent' ? REPORT : []
-    const version = name === 'sent' ? [VERSION] : []
+    const version = name === 'sent' ? [VERSION] : [DRAFT]
     const who: Record<string, [token: string | null, allowed: string[]]> = {
       anonymous: [null, []], noSecondFactor: [s.people.noSecondFactor, ['/login/verify']], neverEnrolled: [s.people.neverEnrolled, []], temporary: [s.people.temporary, ['/password']],
       stranger: [s.people.stranger, ['/engineer', '/password']],
@@ -64,7 +67,7 @@ test('each person opens exactly what their role allows, and nobody but the admin
     }
     // The admin sees the money, so the canaries above are really in the database.
     expect((await open(request, `/admin/requests/${c.requestId}`, s.people.admin)).body).toContain('КАНАРЧЕ-ОФИС')
-    for (const { template, url } of addresses(c).filter((a) => a.template.startsWith('/admin/') && (name === 'sent' || a.template !== VERSION)))
+    for (const { template, url } of addresses(c).filter((a) => a.template.startsWith('/admin/') && (name === 'sent' ? a.template !== DRAFT : ![VERSION, VERSION_PAGE].includes(a.template))))
       expect((await open(request, url, s.people.admin)).allowed, `admin ${template}`).toBe(true)
     expect((await open(request, `/review/${c.inspectionId}`, c.owner)).allowed).toBe(false)
   }

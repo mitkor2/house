@@ -12,6 +12,9 @@ const NO_DUE = 'Без определен срок';
 const GREEN_MEANING = 'Зелено броим проверените помещения и раздели без червена или жълта констатация. Раздел с нещо непроверено не е зелен.';
 const INVENTORY_HEAD = ['Помещение', 'Предмет', 'Брой', 'Монтаж', 'Състояние', 'Работи', 'Бележка'];
 const NOTES_INTRO = 'Отбелязано от инженера, без да е оценено като червено или жълто.';
+/** Printed on every page of a copy made before the approval. */
+const DRAFT_NOTE = 'Чернова, не е одобрена';
+const NO_RECOMMENDATION = 'липсва препоръка';
 const NO_FINDINGS = 'Няма констатации с ниво Червено или Жълто.';
 
 function orToFill(string $s): string { return js_trim($s) ?: TO_FILL; }
@@ -20,7 +23,7 @@ function reportSubtitle(array $s): string { return "{$s['packageName']} пров
 /** "HC-2026-0001" or "HC-2026-0001 v2" */
 function reportLabel(array $s): string { return $s['version'] > 1 ? "{$s['number']} v{$s['version']}" : $s['number']; }
 /** File name of a downloaded copy. */
-function fileName(array $s, string $ext): string { return 'House-Check-' . preg_replace('/ /', '-', reportLabel($s), 1) . ".$ext"; }
+function fileName(array $s, string $ext, bool $draft = false): string { return 'House-Check-' . preg_replace('/ /', '-', reportLabel($s), 1) . ($draft ? '-чернова' : '') . ".$ext"; }
 
 /** @return list<array{0:string,1:string}> */
 function facts(array $s): array {

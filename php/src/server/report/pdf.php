@@ -69,11 +69,16 @@ final class Height {
   }
 }
 /** @param ?array $photos what loadPhotos() gives */
-function renderPdf(array $s, ?array $photos = null): string {
+function renderPdf(array $s, ?array $photos = null, bool $draft = false): string {
   $photos ??= loadPhotos($s);
   $level = error_reporting(E_ERROR | E_PARSE); // mPDF's own notices are not errors of ours
   try {
-    $pdf = mpdf(footer($s));
+    $pdf = mpdf(footer($s, $draft));
+    if ($draft) {
+      $pdf->SetWatermarkText('ЧЕРНОВА', 0.09);
+      $pdf->watermark_font = 'manropebold';
+      $pdf->showWatermarkText = true;
+    }
     $pdf->SetTitle(reportTitle . ' ' . reportLabel($s));
     $pdf->SetCreator('House Check');
     $pdf->currentLang = 'bg-BG';

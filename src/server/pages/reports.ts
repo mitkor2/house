@@ -1,16 +1,21 @@
 import 'server-only'
+import { z } from 'zod'
 import type { ReportSnapshot } from '@/domain/report/types'
 import { photosOf } from '@/domain/report/view'
 import { formatDate } from '@/domain/time'
 import { AppError } from '../errors'
 import { enforceIp } from '../rate-limit'
-import { reportDetail } from '../report/admin'
+import { isDraft, reportDetail, storedVersion } from '../report/admin'
 import { listShares, openReportLink } from '../report/links'
 import { loadDraft } from '../report/snapshot'
 import { storage } from '../storage'
 
 /** The addresses in the store stay on the server; screens take their pictures from photoUrl. */
 const withoutKeys = (s: ReportSnapshot): ReportSnapshot => JSON.parse(JSON.stringify(s, (k, v) => (k === 'storageKey' ? undefined : v)))
+async function onScreen(s: ReportSnapshot) {
+  const urls = Object.fromEntries(await Promise.all(photosOf(s).map(async (p) => [p.id, await storage().signedUrl(p.storageKey, { ttlSec: 1800 })] as const)))
+  return { report: withoutKeys(s), urls }
+}
 
 /** /admin/reports/[inspectionId]; admin only. */
 export async function reportPage(inspectionId: string) {
@@ -21,9 +26,15 @@ export async function reportPage(inspectionId: string) {
 }
 /** What the client would get if the report were approved now. The caller has checked requireViewer(). */
 export async function draftPage(inspectionId: string) {
-  const draft = await loadDraft(inspectionId)
-  const urls = Object.fromEntries(await Promise.all(photosOf(draft).map(async (p) => [p.id, await storage().signedUrl(p.storageKey, { ttlSec: 1800 })] as const)))
-  return { report: withoutKeys(draft), urls }
+  return { ...(await onScreen(await loadDraft(inspectionId))), canDownload: await isDraft(inspectionId) }
+}
+/** /admin/reports/[inspectionId]/v/[version]; admin only. */
+export async function versionPage(inspectionId: string, version: string) {
+  if (!z.uuid().safeParse(inspectionId).success || !/^\d{1,4}$/.test(version)) return null
+  try {
+    const v = await storedVersion(inspectionId, Number(version))
+    return { ...(await onScreen(v.snapshot)), pdfReady: !!v.pdfKey }
+  } catch (e) { if (e instanceof AppError && e.status === 404) return null; throw e }
 }
 /** /r/[token]; null when the visitor may not see a report. */
 export async function clientReport(token: string) {

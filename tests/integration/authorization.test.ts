@@ -44,6 +44,7 @@ const ACTIONS: Record<string, Rule> = {
 }
 const ROUTES: Record<string, Rule> = {
   'app/admin/clients/[id]/export/route.ts': 'admin',
+  'app/admin/reports/[inspectionId]/draft/[format]/route.ts': 'any',
   'app/admin/reports/[inspectionId]/v/[version]/[format]/route.ts': 'any',
   'app/api/admin/requests/recent/route.ts': 'admin',
   'app/api/files/route.ts': { open: ['GET'] },

@@ -4,7 +4,7 @@ import path from 'node:path'
 import { SEVERITY_MEANING } from '@/domain/labels'
 import type { ReportFinding, ReportSnapshot } from '@/domain/report/types'
 import {
-  byRoom, companyRows, facts, firstSteps, GREEN_MEANING, INVENTORY_HEAD, inventoryRow, isShort, NO_FINDINGS, noteRows, NOTES_INTRO, notCheckedGroups, orToFill, problemWord, reportLabel, reportSubtitle, reportTitle, roomRows, severityWord, surface,
+  byRoom, companyRows, DRAFT_NOTE, facts, firstSteps, GREEN_MEANING, INVENTORY_HEAD, inventoryRow, isShort, NO_FINDINGS, NO_RECOMMENDATION, noteRows, NOTES_INTRO, notCheckedGroups, orToFill, problemWord, reportLabel, reportSubtitle, reportTitle, roomRows, severityWord, surface,
 } from '@/domain/report/view'
 import type { PhotoMap } from './photos'
 
@@ -50,6 +50,7 @@ figure{margin:0;break-inside:avoid}figure img{display:block}figcaption{font-size
 .dot{position:absolute;width:6.4mm;height:6.4mm;margin:-3.2mm 0 0 -3.2mm;border-radius:50%;border:.5mm solid #fff;text-align:center;line-height:5.4mm;font-weight:700;font-size:8.5pt}
 .room{break-inside:avoid}.dl{display:grid;grid-template-columns:1fr 1fr;column-gap:8mm;font-size:9pt;border-top:.25mm solid #DCD5CC}.dl>div{display:flex;gap:3mm;border-bottom:.25mm solid #DCD5CC;padding:1.2mm 0;break-inside:avoid;overflow-wrap:anywhere}.dl>.wide{grid-column:1/-1}.dl b{width:38mm;flex:none}.dl span{flex:1;min-width:0;white-space:pre-line}ul{margin:0;padding-left:4.5mm}li{margin:0 0 1mm;break-inside:avoid}
 .keep{break-inside:avoid}.sign{display:flex;gap:10mm;margin-top:7mm;break-inside:avoid}.sign>div{flex:1}.line{border-bottom:.25mm solid #3B4A5A;height:13mm;margin-bottom:1.5mm}
+.draft{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:92pt;font-weight:700;color:#0B2239;opacity:.09;transform:rotate(-45deg)}
 `
 
 const word = (s: 'red' | 'yellow' | 'green') => html`<span class="word ${s}">${severityWord(s)}</span>`
@@ -73,7 +74,7 @@ function finding(f: ReportFinding, photos: PhotoMap) {
       <p class="pre">${f.observed}</p>
       ${f.measurement && html`<p><strong>Измерено:</strong> ${f.measurement}</p>`}
       ${f.norm && html`<p><strong>Норма:</strong> ${f.norm}</p>`}
-      <p class="pre"><strong>Препоръка:</strong> ${f.recommendation}</p>
+      <p class="pre"><strong>Препоръка:</strong> ${f.recommendation || NO_RECOMMENDATION}</p>
       ${f.specialist && html`<p><strong>Специалист:</strong> ${f.specialist}</p>`}
     </div><div class="band ${f.severity}">${severityWord(f.severity)}</div></div>
     ${rest.length > 0 && html`<div class="more">${rest.map((p) => figure(photos, { ...p, caption: `Към ${f.number}. ${p.caption ?? f.title}` }, 55, 60, f.title))}</div>`}</div>`
@@ -85,13 +86,13 @@ const grid = (head: string[], rows: Part[][], cls = 'w') =>
   html`<table class="small ${cls}"><thead><tr>${head.map((h) => html`<th scope="col">${h}</th>`)}</tr></thead><tbody>${rows.map((r) => html`<tr>${r.map((c) => html`<td>${breakable(c)}</td>`)}</tr>`)}</tbody></table>`
 
 /** The whole A4 report as one self-contained document: fonts, logo and photos are data URIs. */
-export function reportHtml(s: ReportSnapshot, photos: PhotoMap): string {
+export function reportHtml(s: ReportSnapshot, photos: PhotoMap, draft = false): string {
   const b = brand()
   const planImg = s.plan && photos.get(s.plan.photo.id)
   const planSize = planImg && fit(planImg, 173, 150)
   const steps = firstSteps(s)
   const unchecked = notCheckedGroups(s)
-  const body = html`
+  const body = html`${draft && html`<div class="draft">ЧЕРНОВА</div>`}
 <img class="logo" alt="House Check" src="${b.logo}">
 <h1>${reportTitle}</h1><p class="sub">${reportSubtitle(s)}</p><div class="ruler"></div>
 ${kv(facts(s))}
@@ -126,5 +127,5 @@ ${s.outOfScope.length > 0 && html`<ul style="margin-top:3mm">${s.outOfScope.map(
 
   const footer = `font-family:Manrope;font-size:8pt;color:#3B4A5A;vertical-align:top;padding-top:4mm;white-space:nowrap`
   return `<!DOCTYPE html><html lang="bg"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'"><title>${escapeHtml(`${reportTitle} ${reportLabel(s)}`)}</title><style>${b.fonts}${CSS}
-@page{size:A4;margin:15mm 18mm 20mm;@bottom-left{content:${cssString(`Доклад ${reportLabel(s)}`)};${footer}}@bottom-center{content:"housecheck.bg";${footer}}@bottom-right{content:"страница " counter(page) " от " counter(pages);${footer}}}</style></head><body>${body.s}</body></html>`
+@page{size:A4;margin:15mm 18mm 20mm;@bottom-left{content:${cssString(`Доклад ${reportLabel(s)}${draft ? `. ${DRAFT_NOTE}` : ''}`)};${footer}}@bottom-center{content:"housecheck.bg";${footer}}@bottom-right{content:"страница " counter(page) " от " counter(pages);${footer}}}</style></head><body>${body.s}</body></html>`
 }
